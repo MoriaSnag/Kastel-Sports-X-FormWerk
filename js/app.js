@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.11.0';
+const VERSION = '2.12.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -387,6 +387,7 @@ PAGES.profile = () => head('Profil') + ME.profileCard() + ONB.levelCard(LVL, day
   <section class="card"><h3>Training</h3><label class="fld">Körpergewicht in kg<input type="number" inputmode="decimal" value="${S.profile.kg}" data-c="kg"></label><p class="hint">Wird nur für die Kalorien-Schätzung gebraucht.</p>
   <label class="fld chk"><input type="checkbox" ${S.profile.sound ? 'checked' : ''} data-c="sound"> Signaltöne für Timer und Pausen</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.en ? 'checked' : ''} data-c="pset" data-k="en"> Übungsnamen auf Englisch</label>
+  <label class="fld chk"><input type="checkbox" ${S.profile.wold ? 'checked' : ''} data-c="pset" data-k="wold"> Bisheriger Trainingsablauf (direkt in die Übung, Übersicht nur auf Wunsch)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.strict ? 'checked' : ''} data-c="pset" data-k="strict"> Strenge Pause – erst ablaufen lassen (andere Muskeln dürfen weiter)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.voice ? 'checked' : ''} data-c="pset" data-k="voice"> Sprachansagen („Weiter mit …“, „Ziel erreicht“)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.cd === 0 ? '' : 'checked'} data-c="pset" data-k="cd"> 3-Sekunden-Countdown vor Halteübungen</label>
@@ -531,6 +532,12 @@ function paceAt(it, el) {
   return { rep, i, name: ph[i][0], f, left: Math.ceil(ph[i][1] - x), t: i === 0 ? sm : i === 1 ? 1 : 1 - sm };
 }
 setPace((e) => { const c = S.cur; if (!c || !c.pace || U.page !== 'workout') return null; const it = c.items[c.i]; if (!it || it.ex !== e.id || !it.tempo) return null; const el = (Date.now() - c.pace) / 1000; return el < 0 ? 0 : paceAt(it, el).t; });
+/** Trainingsablauf: Standard wie Kastel Sports (Start in der Übersicht, nach jeder fertigen Übung zurück dorthin).
+ *  S.profile.wold = 1 → bisheriger Ablauf (direkt in die Übung, Übersicht nur auf Wunsch). */
+const ovMode = () => S.profile.ov || (S.profile.wold ? 'no' : 'ex');
+/** Fortschritt des laufenden Trainings in Prozent: erledigte Sätze (Paare bei einseitigen Übungen) von allen nicht übersprungenen. */
+const pctDone = (c) => { const L = c.items.filter((x) => !x.skip), all = L.reduce((a, x) => a + nSets(x), 0); return all ? Math.round(L.reduce((a, x) => a + Math.min(nDone(x), nSets(x)), 0) / all * 100) : 0; };
+const progBar = (c) => { const p = pctDone(c); return `<div class="wprog" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i><span>${p} % erledigt</span></div>`; };
 function startWorkout() {
   const p = active(), di = p.next % p.days.length, d = p.days[di], del = deload();
   S.cur = { plan: p.id, pname: p.name, di, name: d.name, start: Date.now(), i: 0, rest: 0, hold: 0, circ: d.circ ? 1 : 0, del: del ? 1 : 0,
@@ -544,7 +551,7 @@ function startWorkout() {
       return { ex: it.ex, t: it.t, tgt: tg, rest: it.rest, w0: w, up, tempo: it.t ? '' : it.tempo || '', ss: !d.circ && it.ss && ix < d.items.length - 1 ? 1 : 0, sets: mkSets(del ? Math.max(1, Math.ceil(it.sets * 0.6)) : it.sets, tg, w, isUni(X(it.ex))) };
     }) };
   if (S.profile.warm !== 0) S.cur.items.unshift(...warmup(d));
-  seek(0); save(); beep([660]); go(S.profile.ov && S.profile.ov !== 'no' ? 'wover' : 'workout'); if (S.cur.items[0]) say('Los geht’s. Erste Übung: ' + X(S.cur.items[0].ex).n);
+  seek(0); save(); beep([660]); go(!S.profile.wold || (S.profile.ov && S.profile.ov !== 'no') ? 'wover' : 'workout'); if (S.cur.items[0]) say('Los geht’s. Erste Übung: ' + X(S.cur.items[0].ex).n);
 }
 const setIdx = (it) => it.skip ? -1 : it.sets.findIndex((x) => !x.done);
 function seek(i) { const c = cur(); c.i = i; c.hold = 0; c.pace = 0; const it = c.items[i], k = setIdx(it); c.in = k < 0 ? null : { v: it.sets[k].v, w: it.sets[k].w }; }
@@ -566,7 +573,7 @@ function logSet(v) {
   c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.restEx = it.ex; c.beeped = 0;
   seek(nx); save();
   // Zurück zur Übersicht: nach jedem Satz (Supersätze), nach jeder fertigen Übung oder nie.
-  const ov = S.profile.ov || 'no';
+  const ov = ovMode();
   if (ov === 'set' || (ov === 'ex' && !more)) go('wover'); else render();
 }
 PAGES.workout = () => {
@@ -589,7 +596,7 @@ PAGES.workout = () => {
     act = it.tempo ? `<button class="btn big" data-a="pstart"${lock}>${IC.play} Im Takt · ${it.tempo}</button>` : `<button class="btn big" data-a="setdone"${lock}>${sd ? SIDE[sd] + ' fertig ✓' : 'Satz fertig ✓'}</button>`; }
   // Satzreihe: erledigt ✓, aktuell ●, offen ○
   const row = it.skip ? '' : `<div class="sets">${it.sets.map((x, i) => x.done ? `<button class="sc ok" data-a="undo" data-i="${done.indexOf(x)}" aria-label="Satz ${i + 1} zurücknehmen"><small>${i + 1}</small>✓ ${sdl(x)}${it.t ? fmt(x.v) : x.v}${x.w ? `<em>${kg(x.w)} kg</em>` : ''}</button>` : `<span class="sc${i === k ? ' cur' : ''}"><small>${i + 1}</small>${i === k ? '●' : '○'} ${it.t ? fmt(it.tgt) : it.tgt}</span>`).join('')}</div>`;
-  return `<header class="hd w"><button class="ic" data-a="wquit" aria-label="Training minimieren">${IC.down}</button><h1>${esc(c.name)}</h1><button class="chip ovb" data-a="wov">${IC.grid} Übersicht</button><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>
+  return `<header class="hd w"><button class="ic" data-a="wquit" aria-label="Training minimieren">${IC.down}</button><h1>${esc(c.name)}</h1><button class="chip ovb" data-a="wov">${IC.grid} Übersicht</button><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>${progBar(c)}
     <div class="dots">${c.items.map((x, i) => `<button data-a="wjump" data-i="${i}" class="${i === c.i ? 'on' : ''} ${x.skip ? 'sk' : setIdx(x) < 0 ? 'dd' : ''}">${i + 1}</button>`).join('')}</div>
     <div id="rest" class="rest" style="display:none"><div><small>Pause</small><b id="restt">0:00</b></div><div class="rbar"><i id="restbar"></i></div><button data-a="rsub">−15 s</button><button data-a="radd">+15 s</button>${S.profile.strict ? '' : '<button data-a="rskip">Weiter</button>'}</div>
     <section class="wcard">${media(e, 'anim')}
@@ -612,10 +619,12 @@ PAGES.wover = () => {
   const left = (x) => { const d = nDone(x), o = nSets(x) - d; return `${d} von ${nSets(x)} Sätzen${isU(x) ? ' je Seite' : ''} · ${o ? o + ' übrig' : 'fertig ✓'}`; };
   const fresh = c.items.every((x) => !x.sets.some((s) => s.done)), rs = resting();
   // Mitte: während der Pause groß der Pausen-Timer, sonst Fortschritt und Weiter-Knopf.
-  const mid = rs ? `<div class="rc rp"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="restring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><span>Pause</span><b id="restc">${fmt((c.rest - Date.now()) / 1000)}</b><div><button data-a="rsub">−15</button><button data-a="radd">+15</button></div></div>`
-    : `<button class="rc" data-a="wback"><b>${dn}<small>/${n}</small></b><span>Übungen fertig</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button>`;
-  const ov = S.profile.ov || 'no', ovb = (k, t) => `<button class="${ov === k ? 'on' : ''}" data-a="wovm" data-k="${k}">${t}</button>`;
-  return `<header class="hd w"><button class="ic" data-a="wback">‹</button><h1>${esc(c.name)}</h1><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>
+  // Außen der Fortschritt in Prozent (Sätze), innen während der Pause der Pausen-Timer, sonst Prozent und Weiter-Knopf.
+  const pc = pctDone(c), pg = `<svg class="pgr" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48"/><circle cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pc}"${pc ? '' : ' opacity="0"'}/></svg>`;
+  const mid = rs ? `<div class="rc rp">${pg}<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="restring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><span>Pause</span><b id="restc">${fmt((c.rest - Date.now()) / 1000)}</b><em class="pct">${pc} % erledigt</em><div><button data-a="rsub">−15</button><button data-a="radd">+15</button>${S.profile.strict ? '' : `<button class="rgo" data-a="wback" aria-label="Weiter mit Übung ${c.i + 1}">▶</button>`}</div></div>`
+    : `<button class="rc pgc" data-a="wback">${pg}<b>${pc}<small>%</small></b><span>${dn} von ${n} Übungen</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button>`;
+  const ov = ovMode(), ovb = (k, t) => `<button class="${ov === k ? 'on' : ''}" data-a="wovm" data-k="${k}">${t}</button>`;
+  return `<header class="hd w"><button class="ic" data-a="wback">‹</button><h1>${esc(c.name)}</h1><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>${progBar(c)}
     <div class="ring" style="--sz:${sz}%">${c.items.map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<button class="rn ${itState(x, i, c)}" style="left:${50 + Math.cos(a) * R}%;top:${50 + Math.sin(a) * R}%" data-a="wo" data-i="${i}">${media(X(x.ex), '', 1)}<i>${i + 1}</i><em>${x.skip ? '–' : sets(x)}</em></button>`; }).join('')}
       ${mid}</div>
     <p class="hint">Tippe eine Übung an: Dort startest du sie, änderst Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor. Übungen für andere Muskeln passen gut in eine Pause – sie sind grün gestrichelt umrandet.</p>
