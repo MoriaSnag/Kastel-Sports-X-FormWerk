@@ -215,7 +215,7 @@ high_knees|High Knees;Kniehebelauf|-|hiit|ganz|none|t|1|a|Auf der Stelle laufen,
 mountain|Mountain Climbers|Mountain Climbers|hiit|ganz|none|t|1|a|In der Liegestütz die Knie schnell abwechselnd zur Brust.
 bear_crawl|Bear Crawl|-|hiit|ganz|none|t|1|a|Auf Händen und Füßen, Knie knapp über dem Boden.
 schattenboxen|Shadow Boxing;Schattenboxen|Shadow Boxing|hiit|ganz|none|t|1|a|Locker auf den Füßen, Schläge in die Luft.
-box_jump|Box Jumps|Front Box Jump|plyo|quad|none|r|2|a|Beidbeinig hochspringen, weich landen, absteigen statt abspringen.
+box_jump|Box Jumps|Front Box Jump|plyo|quad|box|r|2|a|Beidbeinig hochspringen, weich landen, absteigen statt abspringen.
 skater|Skater Jumps;Skater-Sprünge|Lateral Bound|plyo|quad|none|r|1|a|Seitlich von Bein zu Bein springen.
 kb_thruster|Kettlebell Thrusters;Kettlebell-Thruster|Kettlebell Thruster|hiit|ganz|kb|r|2|a|Kniebeuge und Überkopfdrücken in einer Bewegung.
 katze_kuh|Cat-Cow;Katze-Kuh|Cat Stretch|mob|ruecken_u|none|t|1|m|Im Vierfüßlerstand die Wirbelsäule abwechselnd runden und strecken.
@@ -271,9 +271,9 @@ weitsprung|Standing Broad Jump;Standweitsprung|-|plyo|quad|none|r|1|m|Arme schwu
 seitsprung|Lateral Line Hops;Seitsprünge über eine Linie|-|plyo|waden|none|t|1|m|Füße geschlossen, schnell und flach seitlich über eine Linie hin und her springen.
 einbeinsprung|Single-Leg Hops;Einbeinige Sprünge|-|plyo|waden|none|r|2|m|Auf einem Bein federnd nach vorn hüpfen, Knie bleibt stabil über dem Fuß. Seiten wechseln.
 # Physio / Reha – 11. Feld = Körperpartie (schulter, nacken, ruecken, huefte, knie, fuss)
-aussenrot_band|Band External Rotation;Schulter-Außenrotation mit Band|-|physio|schulter|band|r|1|p|Ellbogen bleibt am Körper (Handtuch einklemmen), Unterarm langsam nach außen drehen und kontrolliert zurück.|schulter
-innenrot_band|Band Internal Rotation;Schulter-Innenrotation mit Band|-|physio|schulter|band|r|1|p|Band seitlich befestigen, Ellbogen am Körper, Unterarm zum Bauch drehen.|schulter
-aussenrot_90|90° Band External Rotation;Außenrotation 90° mit Band|-|physio|schulter|band|r|2|p|Oberarm auf Schulterhöhe, Ellbogen 90° gebeugt, Unterarm von waagerecht nach oben drehen.|schulter
+aussenrot_band|Band External Rotation;Schulter-Außenrotation mit Band|-|physio|schulter|thera|r|1|p|Ellbogen bleibt am Körper (Handtuch einklemmen), Unterarm langsam nach außen drehen und kontrolliert zurück.|schulter
+innenrot_band|Band Internal Rotation;Schulter-Innenrotation mit Band|-|physio|schulter|thera|r|1|p|Band seitlich befestigen, Ellbogen am Körper, Unterarm zum Bauch drehen.|schulter
+aussenrot_90|90° Band External Rotation;Außenrotation 90° mit Band|-|physio|schulter|thera|r|2|p|Oberarm auf Schulterhöhe, Ellbogen 90° gebeugt, Unterarm von waagerecht nach oben drehen.|schulter
 wandengel|Wall Slides (Wall Angels);Wand-Engel (Wall Slides)|-|physio|schulter|none|r|1|p|Rücken und Arme an der Wand, Arme langsam hoch- und wieder runtergleiten lassen.|schulter
 y_heben|Prone Y Raises;Y-Heben in Bauchlage|-|physio|schulter|none|r|1|p|Arme in Y-Form, Daumen nach oben, Schulterblätter nach hinten-unten ziehen und Arme leicht anheben.|schulter
 pendel|Pendulum Swings;Pendelübung|-|physio|schulter|none|t|1|p|Vorgebeugt abstützen, den freien Arm locker hängen und kleine Kreise pendeln lassen.|schulter
@@ -286,7 +286,7 @@ bird_dog|Bird Dog;Vierfüßler Arm-Bein-Strecken (Bird Dog)|-|physio|ruecken_u|n
 becken_kippen|Pelvic Tilts;Beckenkippen in Rückenlage|-|physio|ruecken_u|none|r|1|p|Knie aufgestellt, unteren Rücken sanft in den Boden drücken und wieder lösen.|ruecken
 mckenzie|Prone Press-up (McKenzie);Rückenstreckung in Bauchlage (McKenzie)|-|physio|ruecken_u|none|r|1|p|Becken bleibt am Boden, mit den Armen nur den Oberkörper hochdrücken.|ruecken
 knie_brust|Knee to Chest;Knie zur Brust|-|physio|ruecken_u|none|t|1|p|In Rückenlage beide Knie mit den Händen sanft zur Brust ziehen.|ruecken
-monster_walk|Lateral Band Walk;Seitgehen mit Miniband|-|physio|po|band|r|1|p|Band um die Knöchel, leicht in die Knie, seitliche Schritte mit Spannung im Band.|huefte
+monster_walk|Lateral Band Walk;Seitgehen mit Miniband|-|physio|po|thera|r|1|p|Band um die Knöchel, leicht in die Knie, seitliche Schritte mit Spannung im Band.|huefte
 hueft_abd|Standing Hip Abduction;Hüftabduktion im Stehen|-|physio|po|none|r|1|p|Aufrecht stehen, gestrecktes Bein langsam zur Seite heben, Oberkörper bleibt gerade.|huefte
 fire_hydrant|Fire Hydrants;Vierfüßler Knie seitlich heben|-|physio|po|none|r|1|p|Im Vierfüßlerstand das gebeugte Knie zur Seite heben, Becken nicht kippen.|huefte
 bein_gestreckt|Straight Leg Raise;Gestrecktes Beinheben|-|physio|quad|none|r|1|p|Ein Knie aufgestellt, das andere Bein gestreckt anspannen und auf Kniehöhe anheben.|knie
@@ -296,3 +296,12 @@ step_down|Step-downs;Stufenabstieg (Step-down)|-|physio|quad|none|r|2|p|Auf eine
 einbeinstand|Single-Leg Balance;Einbeinstand|-|physio|waden|none|t|1|p|Auf einem Bein stehen, Knie leicht gebeugt, Blick nach vorn. Schwerer: Augen schließen.|fuss
 waden_exz|Eccentric Calf Lowers;Exzentrisches Wadenabsenken|-|physio|waden|none|r|2|p|Auf beiden Zehen hoch, dann auf einem Bein langsam die Ferse unter die Stufe senken.|fuss
 knie_wand|Knee-to-Wall Ankle Mobilization;Knie-zur-Wand (Sprunggelenk)|-|physio|waden|none|r|1|p|Im Ausfallschritt vor der Wand das vordere Knie zur Wand schieben, Ferse bleibt unten.|fuss
+
+# ---- Zusatzgeräte: Plyo-Box und Faszienrolle ----
+box_squat|Box Squats;Kniebeugen auf die Box|-|knee|quad|box|r|1|c|Box hinter dir, Po kontrolliert nach hinten unten bis zur Box, kurz antippen (nicht absacken) und kräftig aufstehen. Höhere Box = leichter.
+depth_jump|Depth Jumps;Niedersprünge|Depth Jump Leap|plyo|quad|box|r|3|a|Von der Box nach vorn absteigen, beidbeinig landen und sofort so hoch wie möglich abspringen. Kurzer Bodenkontakt, Knie zeigen nach außen.
+rolle_quad|Foam Roll Quads;Faszienrolle Oberschenkel vorne|Quadriceps-SMR|mob|quad|rolle|t|1|m|Bauchlage auf den Unterarmen, Rolle unter den Oberschenkeln. Langsam zwischen Hüfte und Knie rollen, an festen Stellen ein paar Atemzüge liegen bleiben.
+rolle_beinb|Foam Roll Hamstrings;Faszienrolle Beinbeuger|Hamstring-SMR|mob|beinb|rolle|t|1|m|Im Sitz, Hände hinter dir, Rolle unter der Rückseite der Oberschenkel. Po anheben und langsam vom Gesäß bis kurz vor die Kniekehle rollen.
+rolle_wade|Foam Roll Calves;Faszienrolle Waden|Calves-SMR|mob|waden|rolle|t|1|m|Im Sitz, Hände hinter dir, Rolle unter den Waden. Po anheben und langsam rollen. Mehr Druck: ein Bein über das andere legen.
+rolle_ruecken|Foam Roll Upper Back;Faszienrolle oberer Rücken|Rhomboids-SMR|mob|ruecken|rolle|t|1|m|Rolle quer unter den Schulterblättern, Hände hinter dem Kopf, Po leicht angehoben. Bis zum unteren Rippenrand rollen – nicht über den unteren Rücken.
+rolle_po|Foam Roll Glutes;Faszienrolle Gesäß|Piriformis-SMR|mob|po|rolle|t|1|m|Auf die Rolle setzen, Hände hinter dir. Für mehr Druck ein Fußgelenk aufs andere Knie legen und das Gewicht zu dieser Seite verlagern.

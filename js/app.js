@@ -1,6 +1,6 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
+import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, EQ_EXTRA, eqOf, placeOf, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, lowers, moveByKey, moveKeyOf } from './anim.js';
@@ -13,7 +13,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.8.1';
+const VERSION = '2.9.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -131,7 +131,17 @@ const IC = {
   drop: sv('<path d="M12 3.5s6 6.4 6 10.6a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/>'),
   scale: sv('<rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0L13 12"/>'),
   moon: sv('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'),
+  heim: sv('<path d="M4 11 12 4.5l8 6.5"/><path d="M6.5 9.5V19.5h11V9.5"/><path d="M10.5 19.5v-5h3v5"/>'),
+  park: sv('<path d="M4 20h16"/><path d="M6.5 20V7M17.5 20V7M5 7h14"/><path d="M12 20v-6"/>'),
+  studio: sv('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'),
 };
+/** Trainingsort (Zuhause/Fitnesspark/Studio) + optionale Zusatzgeräte (aus Kastel Sports 0.22). */
+function eqPick(set, extra, act, tog, title = 'Wo trainierst du?') {
+  const pl = placeOf(set), base = pl ? pl.eq : [], x = EQ_EXTRA.filter((k) => !base.includes(k));
+  return `<p class="lead">${title}</p><div class="grid3">${EQ_SETS.map((s) => `<button class="opt sm place ${pl && pl.id === s.id ? 'on' : ''}" data-a="${act}" data-k="set" data-v="${s.id}" data-id="${s.id}"><i>${IC[s.id]}</i><span><b>${s.n}</b><small>${s.d}</small></span></button>`).join('')}</div>
+  ${pl ? `<p class="lead">Zusätzliche Geräte <span class="opt-l">optional</span></p><p class="hint left">${pl.id === 'studio' ? 'Im Studio rechnen wir mit allen gängigen Geräten. Hast du noch etwas anderes?' : 'Was hast du ' + (pl.id === 'park' ? 'außer Stange und Dip-Stangen dabei' : 'zu Hause') + '? Alles, was du antippst, kommt in deine Pläne.'}</p>
+  <div class="chips">${x.map((k) => `<button class="chip ${(extra || []).includes(k) ? 'on' : ''}" data-a="${tog}" data-id="${k}">${EQ[k]}</button>`).join('')}</div>` : ''}`;
+}
 // Umschalter im Bereich Training
 const tseg = (on) => `<div class="seg">${[['plans', 'Pläne'], ['lib', 'Übungen'], ['skills', 'Skill-Pfade']].map(([p, n]) => `<button ${p === on ? 'class="on"' : `data-a="go" data-p="${p}"`}>${n}</button>`).join('')}</div>`;
 const hello = (st = 0) => `<header class="hd hi"><div><small>${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</small><h1>${S.profile.name ? 'Hallo ' + esc(S.profile.name) : 'Heute'}</h1></div>${st > 1 ? `<span class="streak">${IC.flame}${st} Wochen</span>` : ''}</header>`;
@@ -203,8 +213,7 @@ PAGES.wizard = () => {
     <p class="lead">Dein Stand</p><div class="seg">${[1, 2, 3].map((l) => `<button data-a="wset" data-k="lvl" data-v="${l}" class="${w.lvl === l ? 'on' : ''}">${LVL[l]}</button>`).join('')}</div>
     <button class="lnk fitl" data-a="fit">${S.profile.fit ? 'Einstufung wiederholen' : 'Unsicher? Kurzer Test in 30 Sekunden'}</button>
     <p class="lead">Trainingstage pro Woche</p><div class="seg">${[2, 3, 4, 5, 6].map((l) => `<button data-a="wset" data-k="days" data-v="${l}" class="${w.days === l ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <p class="lead">Was hast du zur Verfügung?</p><div class="grid2">${EQ_SETS.map((s) => `<button class="opt sm ${w.set === s.id ? 'on' : ''}" data-a="weq" data-id="${s.id}"><span><b>${s.n}</b><small>${s.d}</small></span></button>`).join('')}</div>
-    <div class="chips">${Object.keys(EQ).filter((k) => k !== 'none').map((k) => `<button class="chip ${w.eq.includes(k) ? 'on' : ''}" data-a="wtog" data-id="${k}">${EQ[k]}</button>`).join('')}</div>
+    ${eqPick(w.set, w.extra, 'weq', 'wtog')}
     <button class="btn big" data-a="wstep" data-s="3">Plan vorschlagen</button>`;
   else {
     const p = generate({ ...w, done: S.skills }, all()); U.draft = p; const fitN = S.profile.fit ? adapt(p, S.profile.fit, BY) : 0;
@@ -404,7 +413,7 @@ function fitSheet() {
     ${FIT.map(([k, n, o]) => `<p class="lead">${n}</p><div class="chips fitq">${o.map((x, i) => `<button class="chip ${a[k] === i ? 'on' : ''}" data-a="fitset" data-k="${k}" data-v="${i}">${x}</button>`).join('')}</div>`).join('')}
     ${full ? `<section class="card fitr"><small>Dein Stand</small><h2>${LVL[l]}</h2><p class="hint">${['', 'Wir starten mit einfachen Varianten und steigern Schritt für Schritt.', 'Die Grundlagen sitzen – der Plan nutzt die normalen Varianten.', 'Du bekommst auch schwere Varianten und Skills.'][l]}</p></section><button class="btn big" data-a="fitok">Übernehmen</button>` : `<p class="hint">Noch ${FIT.filter(([k]) => a[k] == null).length} Antworten offen.</p>`}`);
 }
-function eqHave() { const p = active(); return new Set(['none', ...((S.wiz && S.wiz.eq) || []), ...(p ? p.days.flatMap((d) => d.items.map((it) => X(it.ex).e)) : [])]); }
+function eqHave() { const p = active(); return new Set(['none', ...eqOf(S.profile.set, S.profile.extra), ...((S.wiz && S.wiz.eq) || []), ...(p ? p.days.flatMap((d) => d.items.map((it) => X(it.ex).e)) : [])]); }
 function exSheet(id) {
   gmark('tip');
   const e = X(id), se = ST.series(S.log, id, BY), pk = U.page === 'lib' && U.arg.pick;
@@ -746,14 +755,14 @@ const A = {
     seek(c.i); save(); render();
     toast(msg + ' · rückgängig', () => { c.items[c.i] = JSON.parse(snap); if (pit) pit.ex = old; seek(c.i); save(); render(); });
   },
-  wiz: () => { S.wiz = S.wiz && S.wiz.eq ? { ...S.wiz, step: 0 } : { step: 0, goal: null, focus: null, lvl: S.profile.lvl || 1, days: S.profile.days || 3, set: 'nix', eq: [] }; go('wizard'); },
+  wiz: () => { const P = S.profile, set = placeOf(P.set) ? placeOf(P.set).id : 'heim', extra = [...(P.extra || [])]; S.wiz = S.wiz && S.wiz.extra ? { ...S.wiz, step: 0 } : { step: 0, goal: null, focus: null, lvl: P.lvl || 1, days: P.days || 3, set, extra, eq: eqOf(set, extra) }; go('wizard'); },
   wstep: (d) => { S.wiz.step = +d.s; render(); main.scrollTop = 0; },
   wgoal: (d) => { const g = GOALS.find((x) => x.id === d.id); Object.assign(S.wiz, { goal: d.id, focus: g.focus.length === 1 ? g.focus[0].id : null, step: g.focus.length === 1 ? 2 : 1 }); render(); main.scrollTop = 0; },
   wfocus: (d) => { Object.assign(S.wiz, { focus: d.id, step: 2 }); render(); main.scrollTop = 0; },
   wset: (d) => { S.wiz[d.k] = +d.v; render(); },
-  weq: (d) => { S.wiz.set = d.id; S.wiz.eq = [...EQ_SETS.find((s) => s.id === d.id).eq]; render(); },
-  wtog: (d) => { const q = S.wiz.eq, i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); S.wiz.set = ''; render(); },
-  wtake: () => { S.plans.push(U.draft); S.active = U.draft.id; save(); go('home'); toast('Plan übernommen'); },
+  weq: (d) => { const w = S.wiz; w.set = d.id; w.extra = w.extra || []; w.eq = eqOf(w.set, w.extra); render(); },
+  wtog: (d) => { const w = S.wiz, q = w.extra || (w.extra = []), i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); w.eq = eqOf(w.set, q); render(); },
+  wtake: () => { if (S.wiz && placeOf(S.wiz.set)) { S.profile.set = S.wiz.set; S.profile.extra = [...(S.wiz.extra || [])]; } S.plans.push(U.draft); S.active = U.draft.id; save(); go('home'); toast('Plan übernommen'); },
   newplan: () => { const p = { id: 'p' + Date.now().toString(36), name: 'Mein Plan', info: 'Eigener Plan', next: 0, days: [{ name: 'Tag 1', items: [] }] }; S.plans.push(p); if (!S.active) S.active = p.id; save(); go('plan', { id: p.id }); },
   pickday: (d) => { active().next = +d.i; save(); render(); },
   eday: (d) => { U.arg.day = +d.i; render(); },

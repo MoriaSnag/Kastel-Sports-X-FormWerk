@@ -363,6 +363,21 @@ Object.assign(BY_ID, {
   froschsprung: 'frogjump', hocksprung: 'tuckjump', weitsprung: 'broadjump', seitsprung: 'sidehop', einbeinsprung: 'hop1',
 });
 BY_PAT.animal = 'crawl';
+// ---------- Zusatzgeräte: Plyo-Box und Faszienrolle ----------
+// ['roll', x, Körperteil] = Faszienrolle quer auf dem Boden; die 3D-Figur legt sie unter thigh/calf/back/pelvis, x gilt für die 2D-Figur.
+const ROLL = (x, k) => ['roll', x, k];
+Object.assign(MOVES, {
+  rollquad: { a: { h: [46, 79], s: [72, 74], ha: [84, 88], f: [16, 86] }, b: { h: [38, 79], s: [64, 74], ha: [76, 88], f: [8, 86] }, p: [FLOOR, ROLL(36, 'thigh')], an: 'h', lin: 1, dur: 3 },
+  rollham: { a: { h: [36, 80], s: [32, 55], ha: [24, 88], f: [80, 84] }, b: { h: [46, 80], s: [42, 55], ha: [34, 88], f: [90, 84] }, p: [FLOOR, ROLL(57, 'thigh')], an: 'h', lin: 1, dur: 3 },
+  rollcalf: { a: { h: [24, 79], s: [20, 54], ha: [12, 88], f: [68, 83] }, b: { h: [34, 79], s: [30, 54], ha: [22, 88], f: [78, 83] }, p: [FLOOR, ROLL(58, 'calf')], an: 'h', lin: 1, dur: 3 },
+  rollback: { a: { h: [56, 79], s: [32, 81.5], ha: [26, 70], f: [72, 90] }, b: { h: [62, 80], s: [38, 81.5], ha: [32, 70] }, p: [FLOOR, ROLL(36, 'back')], an: 'f', lin: 1, dur: 3 },
+  rollglute: { a: { h: [44, 80], s: [38, 55], ha: [28, 88], f: [70, 90] }, b: { h: [50, 80], s: [44, 55], ha: [32, 88] }, p: [FLOOR, ROLL(45, 'pelvis')], an: 'f', lin: 1, dur: 3 },
+  boxsquat: { a: { ...STAND, ha: [62, 44] }, b: { h: [40, 67], s: [53, 46], ha: [72, 48] }, p: [FLOOR, ['box', 27, 71, 18]] },
+  depthjump: { a: { h: [36, 40], s: [37, 14], ha: [38, 39], f: [36, 72] }, b: { h: [62, 74], s: [70, 52], ha: [80, 62], f: [70, 90] }, p: [FLOOR, ['box', 24, 72, 24]], dur: 1.6 },
+});
+Object.assign(BY_ID, {
+  rolle_quad: 'rollquad', rolle_beinb: 'rollham', rolle_wade: 'rollcalf', rolle_ruecken: 'rollback', rolle_po: 'rollglute', box_squat: 'boxsquat', depth_jump: 'depthjump',
+});
 // Baukasten erwartet bei ed-Bewegungen vollständige Haltungen in a und b.
 for (const m of Object.values(MOVES)) if (m.ed) m.b = { ...m.a, ...m.b };
 // Eigene Animation aus dem Baukasten (e.anim): eine Arbeitskopie, damit Zwischenwerte der 3D-Figur nicht mitgespeichert werden.
@@ -500,6 +515,7 @@ function props(m, vb) {
     if (p[0] === 'bars') return `<path class="pr" d="M${p[1] - 12} ${p[2] + 3}H${p[1] + 12}M${p[1]} ${p[2] + 3}V93"/>`;
     if (p[0] === 'grip') return `<path class="pr" d="M${p[1] - 5} ${p[2] + 3.5}H${p[1] + 5}"/>`;
     if (p[0] === 'box') return `<rect class="bx" x="${p[1]}" y="${p[2] + 3.5}" width="${p[3]}" height="${Math.max(3, 90 - p[2])}" rx="2"/>`;
+    if (p[0] === 'roll') return `<circle class="pr" cx="${p[1]}" cy="87" r="3"/>`;
     if (p[0] === 'wall') return `<path class="fl" d="M${p[1] - 4} ${vb[1]}V93.5"/>`;
     if (p[0] === 'water') return `<path class="pr thin" d="M${vb[0]} ${p[1]}H${vb[0] + vb[2]}"/>`;
     return '';

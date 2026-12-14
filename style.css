@@ -558,3 +558,11 @@ h3 { color: var(--mu); font-weight: 800; }
 .chip { background: var(--c2); }
 .mb.p i, .mb.pr i { background: var(--pr); } .mb.c i, .mb.kh i { background: #c8f541; } .mb.f i, .mb.ft i { background: #b592ff; }
 input, select, textarea { border-color: rgba(255, 255, 255, .08); }
+/* v2.9 – Kastel Sports: Trainingsort + Zusatzgeräte */
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opt.place { flex-direction: column; gap: 6px; text-align: center; padding: 12px 6px; }
+.opt.place > i { display: grid; place-items: center; color: var(--ac2); }
+.opt.place > i .i { width: 26px; height: 26px; }
+.opt.place small { display: block; font-size: 11px; line-height: 1.3; margin-top: 3px; }
+.opt-l { font-weight: 500; font-size: 12px; color: var(--mu); margin-left: 4px; }
+.hint.left { text-align: left; }
