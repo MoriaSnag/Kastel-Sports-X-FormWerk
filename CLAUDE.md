@@ -1,5 +1,7 @@
 # Formwerk – Projektgedächtnis für Claude Code
 
+**Repo:** `MoriaSnag/Kastel-Sports-X-FormWerk` (Kastel Sports × Formwerk, gemeinsam mit dem Kollegen). Seit v2.8.1 die EINZIGE Quelle – der alte Ordner `formwerk/` im Repo `Alexdik7/Gaming-Gang` wird nicht mehr geändert. Branch `main`, Web-App über GitHub Pages: https://moriasnag.github.io/Kastel-Sports-X-FormWerk/. Nutzer: deutsch, iPhone, diktiert per Sprache; nach jedem Schritt bauen → testen → Doku → commit + push → Screenshot → kurzer deutscher Bericht. Commits enden mit den Attributionszeilen, keine Modell-IDs.
+
 Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v1.5.0**. Ausführliche Doku: `README.md`.
 
 ## Starten und prüfen
