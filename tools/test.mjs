@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
-import { GOALS, SKILLS, EQ_SETS, EQ_EXTRA, eqOf, eqLabel, canDo, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST, SKILL_X } from '../js/plans.js';
+import { GOALS, SKILLS, EQ_SETS, EQ_EXTRA, eqOf, eqLabel, canDo, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST, SKILL_X, loadOf, LOAD } from '../js/plans.js';
 const STUDIO = EQ_SETS.find((s) => s.id === 'studio').eq;
 import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
 
@@ -330,26 +330,41 @@ test('Namen: englisch, deutscher Name als Suchbegriff, keine doppelten Namen', (
   for (const e of EXERCISES) assert.ok(!/[äöüßÄÖÜ]/.test(e.n), 'deutscher Name: ' + e.n);
 });
 
-test('Pausen richten sich nach Kategorie und Stufe', () => {
-  const ex = (p, l = 1, t = 0) => ({ id: 'x', p, l, t, c: 'c' });
-  const sq = ex('squat', 1);
-  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'main', 'kraft')), [120, 180, 210]);
-  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'muskel')), [90, 120, 150]);
-  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'iso', 'muskel')), [60, 75, 90]);
+test('Pausen nach Belastung: schwer 180 s, normal 90 s, leicht 45 s; Ausdauer/Mobility/Physio eigene Werte', () => {
+  const ex = (p, l = 1, t = 0, e = 'none') => ({ id: 'x', p, l, t, c: 'c', e });
+  const sq = ex('knee', 1);
+  assert.deepEqual([LOAD[1][1], LOAD[2][1], LOAD[3][1]], [45, 90, 180]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'muskel')), [90, 90, 90]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'main', 'kraft')), [180, 180, 180], 'Kraft-Hauptübung = schwer');
+  assert.equal(restFor(ex('knee', 3), 1), 180, 'Profi-Übung immer schwer');
+  assert.equal(restFor(ex('knee', 2), 1), 180, 'über der eigenen Stufe = schwer');
+  assert.equal(restFor(ex('knee', 2, 0, 'lh'), 3), 180, 'Langhantel-Grundübung');
+  assert.equal(restFor(ex('biceps', 1, 0, 'kh'), 2, 'iso'), 45);
+  assert.equal(restFor(ex('biceps', 2, 0, 'kh'), 2, 'iso'), 90, 'schwerere Isolation = normal');
+  assert.equal(restFor(ex('triceps', 2, 0, 'none'), 2), 90, 'enge Liegestütze sind keine Isolation');
   assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'fett')), [45, 30, 30]);
+  assert.equal(restFor(ex('knee', 3), 2, 'acc', 'fett'), 180, 'schwer bleibt auch im Zirkel 3 Minuten');
   assert.deepEqual([1, 2, 3].map((l) => restFor(ex('hiit', 1, 1), l)), [60, 30, 15]);
   assert.deepEqual([1, 2, 3].map((l) => restFor(ex('plyo'), l)), [60, 90, 120]);
-  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('skill_hs', 1, 1), l)), [120, 150, 180]);
+  assert.equal(restFor(ex('plyo', 3), 2), 180);
   assert.deepEqual([1, 2, 3].map((l) => restFor(ex('physio', 1, 1), l)), [30, 30, 45]);
   assert.equal(restFor(ex('mob', 1, 1), 3), 10);
   assert.equal(restFor(ex('cardio', 1, 1), 2), 0);
-  assert.equal(restFor(ex('squat', 3), 2, 'main', 'kraft'), 210, 'schwere Übung +30 s');
-  assert.equal(defItem(sq, 3, 'main', 'kraft').rest, 210);
+  assert.equal(defItem(sq, 3, 'main', 'kraft').rest, 180);
   for (const g of GOALS) for (const f of g.focus) for (const lvl of [1, 2, 3]) {
     const p = generate({ goal: g.id, focus: f.id, lvl, eq: STUDIO, days: 3 }, EXERCISES);
-    for (const d of p.days) for (const it of d.items) assert.ok(it.rest >= 0 && it.rest <= 240, g.id + '/' + f.id + ' ' + it.ex + ' Pause ' + it.rest);
+    for (const d of p.days) for (const it of d.items) { assert.ok(it.rest >= 0 && it.rest <= 180, g.id + '/' + f.id + ' ' + it.ex + ' Pause ' + it.rest);
+      const e = EXERCISES.find((x) => x.id === it.ex); if (e.l === 3 && !['hiit', 'animal', 'mob', 'physio', 'cardio'].includes(e.p)) assert.equal(it.rest, 180, it.ex); }
   }
   assert.ok(Object.values(REST).every((r) => r.length === 4));
+});
+
+test('Pause: nach Pistol Squats sind alle Beinübungen gesperrt, Oberkörper und Dehnen frei', () => {
+  const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+  for (const id of ['beinbeuger', 'wadenheben', 'nordic', 'glute_bridge', 'ausfallschritt', 'kniebeuge_kg', 'adduktor', 'abduktor']) assert.ok(overlap(by.pistol, by[id]) > 0, id);
+  for (const id of ['klimmzug', 'liegestuetz', 'kh_curl', 'quad_dehnen']) assert.equal(overlap(by.pistol, by[id]), 0, id);
+  assert.ok(overlap(by.bankdruecken, by.seitheben) > 0, 'Drücken nach Drücken'); assert.equal(overlap(by.bankdruecken, by.klimmzug), 0, 'Drücken/Ziehen im Wechsel');
+  for (const e of EXERCISES) assert.equal(overlap(e, e) > 0, e.p !== 'mob', e.id);
 });
 
 test('Technik-Check: zählt Wiederholungen und erkennt typische Fehler', async () => {
@@ -389,10 +404,9 @@ test('Technik-Check: zählt Wiederholungen und erkennt typische Fehler', async (
 test('anspruchsvolle Skills bekommen Skill-Pausen', () => {
   const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
   for (const id of SKILL_X) assert.ok(by[id], 'Übung fehlt: ' + id);
-  const pistol = by.pistol;
-  assert.deepEqual([1, 2, 3].map((l) => restFor({ ...pistol, l: 1 }, l, 'acc', 'calis')), [120, 150, 180]);
-  assert.equal(restFor(pistol, 3, 'acc', 'calis'), 210, 'Profi + schwer');
-  assert.equal(restFor(by.dragon_flag, 2, 'core', 'calis'), REST.skill[2] + 30);
+  for (const id of SKILL_X) assert.equal(loadOf(by[id], 3), 3, id + ' ist schwer');
+  assert.deepEqual([1, 2, 3].map((l) => restFor({ ...by.pistol, l: 1 }, l, 'acc', 'calis')), [180, 180, 180]);
+  assert.equal(restFor(by.dragon_flag, 2, 'core', 'calis'), 180);
 });
 
 // ---------- Fitness-Check (level.js) ----------

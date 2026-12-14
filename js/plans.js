@@ -25,12 +25,26 @@ export function musclesOf(e) {
 }
 /** Gehört die Übung zur Muskelgruppe g (aus MUS)? Zählt die Gruppe e.m und die Gruppen der primären Muskeln. */
 export const inGroup = (e, g) => e.m === g || musclesOf(e).p.some((k) => MUSF[k][1] === g);
-/** Wie stark überschneiden sich zwei Übungen? 2 = gleiche primäre Muskeln, 1 = primär der einen arbeitet bei der anderen mit, 0 = getrennt.
- *  Gedacht für „in der Pause eine andere Übung machen“: geeignet ist eine Übung mit overlap 0. */
+/** Körperregionen für die Pause: Übungen, deren Hauptmuskeln in derselben Region liegen, warten die Pause ab –
+ *  auch ohne gemeinsamen Muskel (nach Pistol Squats z. B. auch Beinbeuger und Waden). */
+export const REGION = {
+  bein: ['quad', 'beinb', 'po', 'po_s', 'adduktoren', 'waden', 'schienbein'],
+  druck: ['brust', 'brust_o', 'schulter_v', 'schulter_s', 'trizeps', 'serratus'],
+  zug: ['lat', 'ruecken_m', 'schulter_h', 'bizeps', 'unterarm', 'trapez', 'rotatoren', 'nacken'],
+  rumpf: ['bauch', 'bauch_s', 'hueftb', 'ruecken_u'],
+};
+const REG_OF = Object.fromEntries(Object.entries(REGION).flatMap(([r, l]) => l.map((k) => [k, r])));
+export const regionsOf = (e) => [...new Set(musclesOf(e).p.map((k) => REG_OF[k]).filter(Boolean))];
+/** Wie stark überschneiden sich zwei Übungen? 2 = gleiche primäre Muskeln, 1 = primär der einen arbeitet bei der anderen mit
+ *  oder die Hauptmuskeln liegen in derselben Körperregion (REGION), 0 = getrennt.
+ *  Gedacht für „in der Pause eine andere Übung machen“: geeignet ist eine Übung mit overlap 0.
+ *  Dehnen und Mobility (Muster mob) belasten nicht und sind immer frei. */
 export function overlap(a, b) {
+  if (!a || !b || a.p === 'mob' || b.p === 'mob') return 0;
   const x = musclesOf(a), y = musclesOf(b), has = (l, m) => l.some((k) => m.includes(k));
   if (has(x.p, y.p)) return 2;
-  return has(x.p, y.s) || has(y.p, x.s) ? 1 : 0;
+  if (has(x.p, y.s) || has(y.p, x.s)) return 1;
+  const ry = regionsOf(b); return regionsOf(a).some((r) => ry.includes(r)) ? 1 : 0;
 }
 export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren / Dip-Stangen', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Widerstandsbänder', thera: 'Theraband / Miniband', box: 'Plyo-Box', rolle: 'Faszienrolle', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
 export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Mobility', p: 'Physio' };
@@ -233,7 +247,8 @@ const CARDIO_MIN = [0, 20, 30, 40];
 /** Pausen in Sekunden je Kategorie für [–, Einsteiger, Fortgeschritten, Profi].
  *  Grundlage: ACSM Position Stand 2009, NSCA Essentials (4. Aufl.), Grgic 2017/2018, Schoenfeld 2016,
  *  Singer 2024 (Meta-Analyse Hypertrophie), Buchheit & Laursen 2013 (HIIT), ACSM 2011 (Dehnen).
- *  Kraft: je erfahrener/schwerer, desto länger. Zirkel/HIIT/Animal: je fitter, desto kürzer. */
+ *  Kraft: je erfahrener/schwerer, desto länger. Zirkel/HIIT/Animal: je fitter, desto kürzer.
+ *  Seit v2.13 bestimmt für Kraft/Calisthenics/Skills die Belastung (LOAD/loadOf) die Pause; die Kraft-Zeilen bleiben als Nachschlagewert. */
 export const REST = {
   kraftMain: [0, 120, 180, 210], kraftAcc: [0, 90, 120, 150],
   grund: [0, 90, 120, 150], iso: [0, 60, 75, 90], skill: [0, 120, 150, 180],
@@ -244,8 +259,32 @@ export const REST = {
  *  aber nahe am Maximum und technisch fordernd sind: Pause wie Skills. */
 export const SKILL_X = new Set(['pistol', 'pistol_box', 'shrimp', 'hspu_wand', 'hspu_frei', 'pseudo_planche_pu',
   'einarm_liegestuetz', 'archer_liegestuetz', 'einarm_klimmzug', 'archer_klimmzug', 'explosiv_klimmzug', 'dragon_flag', 'nordic']);
-/** Zuschlag, wenn die Übung für die gewählte Stufe schwer ist (nur Kraft-Kategorien). */
-const HARD_REST = 30;
+/** Belastung einer Übung → Pause (v2.13): schwer 3 Minuten, normal 1,5 Minuten, leicht 45 Sekunden.
+ *  Gilt für Kraft, Calisthenics und Skills. Zirkel/Fitness-Ziel behalten ihre kurzen Pausen, außer bei schweren Übungen.
+ *  HIIT, Animal Walks, Mobility, Physio und Ausdauer haben eigene Werte (REST). */
+export const LOAD = { 3: ['schwer', 180], 2: ['normal', 90], 1: ['leicht', 45] };
+/** Isolations- und Rumpfmuster: kleine Muskeln, wenig Gesamtbelastung. */
+const ISO_P = ['chest_iso', 'delts', 'reardelt', 'biceps', 'forearm', 'calves', 'quad_iso', 'ham_iso', 'adduct', 'lat_iso', 'traps', 'core', 'core_s'];
+/** Langhantel-Grundübungen ab Stufe Fortgeschritten zählen als schwer. */
+const BIG_P = ['knee', 'hinge', 'lunge', 'push_h', 'push_v', 'pull_h', 'pull_v'];
+const OWN_REST = ['physio', 'cardio', 'mob', 'animal', 'hiit'];
+/** Belastungsstufe 1–3 (LOAD) einer Übung für jemanden der Stufe lvl.
+ *  schwer: Profi-Übung (Stufe 3), anspruchsvoller Skill (SKILL_X, Skill-Pfade ab Stufe 2), Langhantel-Grundübung ab Stufe 2,
+ *          Hauptübung beim Ziel Kraft, oder eine Grundübung über der eigenen Stufe.
+ *  leicht: Isolation und Rumpf (ISO_P bzw. kind iso/core) der Stufe Einsteiger bzw. unter der eigenen Stufe.
+ *  normal: alles andere. */
+export function loadOf(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
+  const p = ex.p || '', l = ex.l || 1, me = Math.max(1, lvl || 2);
+  // Trizeps: nur Kabel/Band/Kurzhantel sind Isolation – Dips, enge Liegestütze und enges Bankdrücken sind Grundübungen
+  const iso = ISO_P.includes(p) || (p === 'triceps' && ['kabel', 'band', 'kh'].includes(ex.e)) || ((kind === 'iso' || kind === 'core') && !BIG_P.includes(p) && p !== 'triceps');
+  if (OWN_REST.includes(p)) return l >= 3 && p === 'hiit' ? 2 : 1;
+  if (l >= 3 || SKILL_X.has(ex.id) || (p.startsWith('skill') && l >= 2)) return 3;
+  if (ex.e === 'lh' && BIG_P.includes(p) && l >= 2) return 3;
+  if (goal === 'kraft' && kind === 'main') return 3;
+  if (!iso && l > me) return 3;
+  if (iso && (l === 1 || l < me)) return 1;
+  return 2;
+}
 
 /** Pausen-Kategorie einer Übung im Plan (kind = main/acc/iso/core, goal = Ziel-Id). */
 export function restCat(ex, kind = 'acc', goal = 'muskel') {
@@ -265,18 +304,22 @@ export function restCat(ex, kind = 'acc', goal = 'muskel') {
   return 'grund';
 }
 
-/** Voreingestellte Pause (s) nach Kategorie und Stufe. */
+/** Voreingestellte Pause (s): schwere Übungen immer 180 s; sonst nach Belastung (LOAD), bei Zirkel/Fitness/Sprüngen kürzer nach REST. */
 export function restFor(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
   const c = restCat(ex, kind, goal), l = Math.min(3, Math.max(1, lvl || 2));
-  let r = REST[c][l];
-  if (['kraftMain', 'kraftAcc', 'grund', 'iso', 'skill'].includes(c) && ex.l >= l && ex.l > 1) r += HARD_REST;
-  return r;
+  if (OWN_REST.includes(c)) return REST[c][l];
+  const b = loadOf(ex, lvl, kind, goal);
+  if (b === 3) return LOAD[3][1];
+  if (c === 'plyo') return REST.plyo[l];
+  if (c === 'zirkel' || c === 'fit') return Math.min(REST[c][l], LOAD[b][1]);
+  return LOAD[b][1];
 }
 
 /** Standard-Vorgabe für eine einzelne Übung (auch beim Hinzufügen von Hand). */
 export function defItem(ex, lvl = 2, kind = 'acc', goal = 'muskel') {
   if (!ex) return null;
   const it = { ex: ex.id, t: ex.t, sets: 3, tgt: 10, w: 0, rest: restFor(ex, lvl, kind, goal) };
+  if (kind === 'main') it.main = 1; // für „Pausen nach Belastung neu setzen“
   if (ex.p === 'physio') return Object.assign(it, ex.t ? { sets: 2, tgt: [0, 30, 40, 45][lvl] } : { sets: 3, tgt: [0, 12, 15, 15][lvl] });
   if (ex.t) {
     if (ex.p === 'cardio') Object.assign(it, { sets: 1, tgt: CARDIO_MIN[lvl] * 60 });
