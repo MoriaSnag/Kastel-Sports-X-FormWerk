@@ -496,3 +496,24 @@ test('Mikronährstoffe: Werte für jedes Lebensmittel, Tagessumme und Abdeckung'
   assert.ok(Math.abs(r.known - 0.75) < 1e-9); assert.ok(r.score > 0 && r.score <= 1); assert.equal(MICROS.length, 5); assert.equal(FIBER, 30);
   assert.deepEqual(dayMicro([], 'm').score, 0);
 });
+
+// ---------- v2.16: Fortschritt aus der alten Kastel-Sports-App dazunehmen ----------
+test('Übernahme: Kastel-Stand wird dazugemischt, nichts geht verloren, doppelt bleibt weg', async () => {
+  const { mergeInto, migrate } = await import('../js/store.js');
+  const day = 864e5, t0 = Date.UTC(2026, 10, 1);
+  const ses = (i, name) => ({ id: 's' + (t0 + i * day).toString(36), date: t0 + i * day, plan: 'KS', name, dur: 1800, rpe: 7, kcal: 200, items: [{ ex: 'liegestuetz', sets: [{ v: 12, w: 0, done: 1 }, { v: 10, w: 0, done: 1 }] }, { ex: 'kniebeuge', sets: [{ v: 8, w: 40, done: 1 }] }] });
+  const ks = { v: 1, profile: { kg: 82, cm: 184, age: 33, sex: 'f', act: 3, name: 'Moria', set: 'park', freq: 2, exp: 3, days: 3, goal: 'calis', lvl: 2 }, active: 'pk', plans: [{ id: 'pk', name: 'Kastel-Plan', next: 1, days: [{ name: 'A', items: [{ ex: 'liegestuetz', sets: 3, tgt: 10 }] }] }],
+    log: [ses(0, 'A'), ses(2, 'B'), ses(4, 'A')], skills: { klimmzug: 1, dips: 1 }, checks: [{ date: t0, lvl: 2, score: 55 }], custom: [{ id: 'x_mein', n: 'Meine Übung' }], mods: {} };
+  migrate(ks);
+  const me = { v: 1, profile: { kg: 75, sound: 1, extra: [], name: '' }, plans: [{ id: 'p1', name: 'Neu', next: 0, days: [{ name: 'X', items: [] }] }], active: 'p1', log: [ses(4, 'A'), { id: 'eigen', date: t0 + 10 * day, name: 'Neu', items: [] }], skills: { dips: 1 }, checks: [], custom: [], mods: {}, weights: [] };
+  const n = mergeInto(me, ks);
+  assert.deepEqual(n, { log: 2, plans: 1, checks: 1, skills: 1, custom: 1 });
+  assert.equal(me.log.length, 4); assert.deepEqual(me.log.map((s) => s.date), [...me.log.map((s) => s.date)].sort((a, b) => a - b));
+  assert.equal(me.active, 'p1', 'eigener aktiver Plan bleibt'); assert.ok(me.plans.some((p) => p.id === 'pk'));
+  assert.equal(me.log[0].items[1].sets[0].w, 40, 'Gewichte bleiben'); assert.equal(me.profile.name, 'Moria'); assert.equal(me.profile.kg, 82); assert.equal(me.profile.set, 'park');
+  assert.equal(me.nut.cm, 184); assert.equal(me.onb, 1);
+  assert.deepEqual(mergeInto(me, ks), { log: 0, plans: 0, checks: 0, skills: 0, custom: 0 }, 'zweimal übernehmen ändert nichts');
+  // gleiche Plan-Id mit anderem Inhalt → als Kopie dazu
+  const other = { ...ks, plans: [{ id: 'p1', name: 'Alt', next: 0, days: [{ name: 'Y', items: [{ ex: 'dips', sets: 3, tgt: 8 }] }] }], log: [], checks: [], skills: {}, custom: [] };
+  mergeInto(me, other); assert.ok(me.plans.some((p) => p.id === 'p1k' && p.name === 'Alt (Kastel)'));
+});
