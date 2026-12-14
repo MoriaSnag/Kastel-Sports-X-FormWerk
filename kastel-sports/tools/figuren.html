@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Figuren-Galerie</title><link rel="stylesheet" href="../style.css">
+<style>body{position:static;display:block;overflow:auto}#g{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:8px}#g div{font-size:10px;text-align:center;color:#aab}#g .media{width:100%;height:auto;aspect-ratio:1}</style>
+<div id="g"></div>
+<script type="module">
+import { EXERCISES } from '../js/exercises.js';
+import { figure, figInit } from '../js/anim.js';
+const q = new URLSearchParams(location.search), by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+const list = EXERCISES.filter((e) => q.has('alle') || !e.img);
+document.getElementById('g').innerHTML = list.map((e) => `<div><div class="media fig">${figure(e, !q.has('still'))}</div>${e.n}</div>`).join('');
+figInit((id) => by[id]);
+window.T = (t) => { window.__t = t; };
+</script>

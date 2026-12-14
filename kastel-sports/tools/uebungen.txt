@@ -1,0 +1,307 @@
+# Ein ~ hinter dem englischen Namen tauscht die beiden Fotos (wenn das erste nur die Ausgangslage zeigt).
+# Name = englischer Anzeigename; nach ; folgt der deutsche Name (nur als Suchbegriff, die Suche findet beide).
+# id|Name;Deutscher Name|Name in free-exercise-db (oder -)|Muster|Muskel|Gerät|r=Wdh t=Zeit|Level|Bereich k/c/a/m|Hinweis
+# Physio-Übungen (Bereich p) haben ein 11. Feld: Körperpartie schulter|nacken|ruecken|huefte|knie|fuss
+liegestuetz|Push-ups;Liegestütze|Pushups|push_h|brust|none|r|1|c|Körper bildet eine Linie, Ellbogen etwa 45° zum Körper, Brust bis knapp über den Boden.
+knie_liegestuetz|Knee Push-ups;Knie-Liegestütze|-|push_h|brust|none|r|1|c|Knie am Boden, Hüfte bleibt gestreckt. Guter Einstieg zur Liegestütze.
+erhoehte_liegestuetz|Incline Push-ups;Liegestütze mit erhöhten Händen|Incline Push-Up|push_h|brust|none|r|1|c|Hände auf Bank oder Tisch. Je höher die Hände, desto leichter.
+weite_liegestuetz|Wide Push-ups;Weite Liegestütze|Push-Up Wide|push_h|brust|none|r|1|c|Hände deutlich breiter als die Schultern, mehr Brust.
+decline_liegestuetz|Decline Push-ups;Liegestütze mit erhöhten Füßen|Push-Ups With Feet Elevated|push_h|brust|none|r|2|c|Füße auf Bank oder Stuhl, mehr Last auf Schultern und oberer Brust.
+archer_liegestuetz|Archer Push-ups;Archer-Liegestütze|-|push_h|brust|none|r|2|c|Ein Arm beugt, der andere bleibt gestreckt zur Seite. Vorstufe zur einarmigen Liegestütze.
+explosiv_liegestuetz|Explosive Push-ups;Explosive Liegestütze|Plyo Push-up|push_h|brust|none|r|2|c|Kräftig abdrücken, Hände lösen sich kurz vom Boden, weich landen.
+pseudo_planche_pu|Pseudo Planche Push-ups;Pseudo-Planche-Liegestütze|-|push_h|schulter|none|r|3|c|Hände auf Hüfthöhe, Schultern weit vor die Hände lehnen.
+einarm_liegestuetz|One-Arm Push-ups;Einarmige Liegestütze|Single-Arm Push-Up|push_h|brust|none|r|3|c|Füße breit, Hüfte bleibt gerade, kein Verdrehen.
+ring_liegestuetz|Ring Push-ups;Ring-Liegestütze|Suspended Push-Up|push_h|brust|ring|r|2|c|Ringe knapp über dem Boden, oben leicht nach außen drehen.
+enge_liegestuetz|Diamond Push-ups;Enge Liegestütze (Diamant)|Push-Ups - Close Triceps Position|triceps|trizeps|none|r|2|c|Hände eng unter der Brust, Ellbogen dicht am Körper.
+bank_dips|Bench Dips;Bank-Dips|Bench Dips|triceps|trizeps|none|r|1|c|Hände auf der Bank hinter dir, Schultern nicht nach vorn fallen lassen.
+knie_bank_dips|Bent-Knee Bench Dips;Bank-Dips mit gebeugten Knien|-|triceps|trizeps|none|r|1|c|Füße näher an der Bank, Knie gebeugt – so trägst du weniger Gewicht. Leichter Einstieg.
+erhoehte_bank_dips|Feet-Elevated Bench Dips;Bank-Dips mit erhöhten Füßen|-|triceps|trizeps|none|r|2|c|Füße auf einer zweiten Bank oder einem Stuhl, Beine gestreckt. Schwerer als normale Bank-Dips.
+stuetz|Parallel Bar Support Hold;Stützhalten am Barren|-|dip|schulter|dip|t|1|c|Arme gestreckt, Schultern aktiv nach unten drücken, Körper ruhig.
+dip_neg|Negative Dips|-|dip|brust|dip|r|1|c|Oben einsteigen und 3–5 Sekunden langsam ablassen.
+dips|Parallel Bar Dips;Dips am Barren|Dips - Chest Version|dip|brust|dip|r|2|c|Leicht vorlehnen, bis die Schultern knapp unter den Ellbogen sind, ganz hochdrücken.
+ring_dips|Ring Dips;Ring-Dips|Ring Dips|dip|brust|ring|r|3|c|Ringe eng am Körper halten, oben ausdrehen.
+bankdruecken|Bench Press;Bankdrücken|Barbell Bench Press - Medium Grip|push_h|brust|lh|r|2|k|Schulterblätter zusammen, Füße fest am Boden, Stange zur unteren Brust.
+schraegbank_lh|Incline Bench Press;Schrägbankdrücken|Barbell Incline Bench Press - Medium Grip|push_h|brust|lh|r|2|k|Bank 30–45°, Stange zum oberen Brustbein.
+kh_bankdruecken|Dumbbell Bench Press;Kurzhantel-Bankdrücken|Dumbbell Bench Press|push_h|brust|kh|r|1|k|Hanteln kontrolliert bis neben die Brust, oben nicht zusammenschlagen.
+kh_schraegbank|Incline Dumbbell Press;Kurzhantel-Schrägbankdrücken|Incline Dumbbell Press|push_h|brust|kh|r|1|k|Bank 30–45°, Unterarme senkrecht.
+kh_bodenpresse|Dumbbell Floor Press;Kurzhantel-Bodendrücken|Dumbbell Floor Press|push_h|brust|kh|r|1|k|Auf dem Boden liegend drücken – geht ohne Bank.
+brustpresse|Machine Chest Press;Brustpresse (Maschine)|Machine Bench Press|push_h|brust|masch|r|1|k|Sitz so einstellen, dass die Griffe auf Brusthöhe sind.
+kh_fliegende|Dumbbell Flyes;Kurzhantel-Fliegende|Dumbbell Flyes|chest_iso|brust|kh|r|1|k|Arme leicht gebeugt, weiter Bogen, Dehnung in der Brust spüren.
+kabel_cross|Cable Crossover|Cable Crossover|chest_iso|brust|kabel|r|1|k|Hände im Bogen vor dem Körper zusammenführen, kurz halten.
+butterfly|Pec Deck (Machine Fly);Butterfly (Maschine)|Butterfly|chest_iso|brust|masch|r|1|k|Ellbogen leicht gebeugt, ohne Schwung zusammenführen.
+enges_bankdruecken|Close-Grip Bench Press;Enges Bankdrücken|Close-Grip Barbell Bench Press|triceps|trizeps|lh|r|2|k|Griff schulterbreit, Ellbogen nah am Körper.
+pike_pu|Pike Push-ups;Pike-Liegestütze|-|push_v|schulter|none|r|1|c|Hüfte hoch wie ein umgedrehtes V, Kopf zwischen die Hände senken.
+erhoehte_pike_pu|Elevated Pike Push-ups;Pike-Liegestütze mit erhöhten Füßen|-|push_v|schulter|none|r|2|c|Füße auf Bank, Oberkörper möglichst senkrecht.
+hspu_wand|Wall Handstand Push-ups;Handstand-Liegestütze an der Wand|Handstand Push-Ups|push_v|schulter|none|r|3|c|Kopf sanft zum Boden, Körperspannung halten, ganz ausdrücken.
+hspu_frei|Freestanding Handstand Push-ups;Freie Handstand-Liegestütze|-|push_v|schulter|none|r|3|c|Nur mit sicherem freien Handstand. Langsam und kontrolliert.
+schulterdruecken_lh|Overhead Press;Schulterdrücken stehend|Standing Military Press|push_v|schulter|lh|r|2|k|Bauch und Po fest, Stange senkrecht über den Kopf, kein Hohlkreuz.
+kh_schulterdruecken|Dumbbell Shoulder Press;Kurzhantel-Schulterdrücken|Dumbbell Shoulder Press|push_v|schulter|kh|r|1|k|Hanteln von Ohrhöhe gerade nach oben drücken.
+arnold_press|Arnold Press|Arnold Dumbbell Press|push_v|schulter|kh|r|2|k|Unten Handflächen zu dir, beim Drücken nach außen drehen.
+schulterpresse|Machine Shoulder Press;Schulterpresse (Maschine)|Machine Shoulder (Military) Press|push_v|schulter|masch|r|1|k|Rücken an der Lehne, nicht ganz durchstrecken.
+kb_press|Kettlebell Press;Kettlebell-Drücken|One-Arm Kettlebell Military Press To The Side|push_v|schulter|kb|r|2|k|Kettlebell in der Rack-Position, Handgelenk gerade, über den Kopf drücken.
+kh_schulter_1|Single-Arm Dumbbell Shoulder Press;Einarmiges Kurzhantel-Schulterdrücken|-|push_v|schulter|kh|r|1|k|Eine Hantel von Ohrhöhe nach oben drücken, Rumpf fest, nicht zur Seite lehnen.
+band_schulterdruecken|Band Shoulder Press;Schulterdrücken mit Band|-|push_v|schulter|band|r|1|k|Auf das Band stellen, Griffe auf Schulterhöhe, gerade nach oben drücken.
+seitheben|Lateral Raises;Seitheben|Side Lateral Raise|delts|schulter|kh|r|1|k|Arme leicht gebeugt bis Schulterhöhe, ohne Schwung.
+frontheben|Front Raises;Frontheben|Front Dumbbell Raise|delts|schulter|kh|r|1|k|Arm gestreckt bis Augenhöhe heben, langsam ablassen.
+kabel_seitheben|Cable Lateral Raises;Seitheben am Kabel|Standing Low-Pulley Deltoid Raise|delts|schulter|kabel|r|1|k|Gleichmäßige Spannung über den ganzen Weg.
+band_seitheben|Band Lateral Raises;Seitheben mit Band|Lateral Raise - With Bands|delts|schulter|band|r|1|k|Auf das Band stellen, bis Schulterhöhe heben.
+reverse_fly|Bent-Over Reverse Flyes;Reverse Flys vorgebeugt|Reverse Flyes|reardelt|schulter|kh|r|1|k|Oberkörper vorgebeugt, Arme seitlich öffnen, Schulterblätter zusammen.
+face_pull|Face Pulls|Face Pull|reardelt|schulter|kabel|r|1|k|Seil zur Stirn ziehen, Ellbogen hoch, außen rotieren.
+band_face_pull|Band Face Pulls;Face Pulls mit Band|-|reardelt|schulter|band|r|1|k|Band auf Kopfhöhe befestigen, zur Stirn ziehen, Ellbogen hoch.
+band_pull_apart|Band Pull-Aparts|Band Pull Apart|reardelt|schulter|band|r|1|k|Band vor der Brust mit gestreckten Armen auseinanderziehen.
+reverse_butterfly|Reverse Pec Deck;Reverse Butterfly|Reverse Machine Flyes|reardelt|schulter|masch|r|1|k|Arme nach hinten öffnen, Schultern tief lassen.
+schulterheben|Shrugs;Schulterheben (Shrugs)|Dumbbell Shrug|traps|ruecken|kh|r|1|k|Schultern gerade zu den Ohren ziehen, kurz halten, nicht kreisen.
+dead_hang|Dead Hang;Hängen an der Stange|-|hang|unterarm|bar|t|1|c|Schultern leicht aktiv, ruhig atmen. Baut Griffkraft auf.
+scap_pull|Scapular Pull-ups;Scapula-Klimmzüge|Scapular Pull-Up|pull_v|lat|bar|r|1|c|Arme bleiben gestreckt, nur die Schulterblätter ziehen nach unten.
+neg_klimmzug|Negative Pull-ups;Negative Klimmzüge|-|pull_v|lat|bar|r|1|c|Oben einsteigen und 3–5 Sekunden langsam ablassen.
+band_klimmzug|Band-Assisted Pull-ups;Klimmzüge mit Band|Band Assisted Pull-Up|pull_v|lat|bar|r|1|c|Band um Stange und Fuß – es hilft im schwersten Teil.
+chinup|Chin-ups;Klimmzüge im Untergriff|Chin-Up|pull_v|lat|bar|r|2|c|Handflächen zu dir, Kinn über die Stange, ganz aushängen.
+klimmzug|Pull-ups;Klimmzüge|Pullups|pull_v|lat|bar|r|2|c|Obergriff, Brust zur Stange ziehen, unten ganz strecken.
+weite_klimmzug|Wide-Grip Pull-ups;Weite Klimmzüge|Wide-Grip Rear Pull-Up|pull_v|lat|bar|r|2|c|Breiter Griff, Ellbogen nach unten außen ziehen.
+explosiv_klimmzug|Explosive Chest-to-Bar Pull-ups;Explosive Klimmzüge (Brust zur Stange)|-|pull_v|lat|bar|r|2|c|So hoch wie möglich ziehen – Vorstufe zum Muscle-up.
+archer_klimmzug|Archer Pull-ups;Archer-Klimmzüge|Side To Side Chins|pull_v|lat|bar|r|3|c|Zu einer Hand ziehen, der andere Arm streckt sich.
+gewichts_klimmzug|Weighted Pull-ups;Klimmzüge mit Zusatzgewicht|Weighted Pull Ups|pull_v|lat|bar|r|3|c|Gewicht am Gürtel oder im Rucksack, saubere volle Wiederholungen.
+einarm_klimmzug|One-Arm Pull-up;Einarmiger Klimmzug|One Arm Chin-Up|pull_v|lat|bar|r|3|c|Sehr fortgeschritten. Vorher Archer und einarmige Negative üben.
+latzug|Lat Pulldown;Latziehen|Wide-Grip Lat Pulldown|pull_v|lat|kabel|r|1|k|Stange zur oberen Brust, Ellbogen nach unten, nicht zurücklehnen.
+latzug_eng|Close-Grip Lat Pulldown;Latziehen enger Griff|Close-Grip Front Lat Pulldown|pull_v|lat|kabel|r|1|k|Enger Griff, Brust raus, bis zum Brustbein ziehen.
+ueberzug_kabel|Straight-Arm Cable Pulldown;Überzüge am Kabel|Straight-Arm Pulldown|lat_iso|lat|kabel|r|1|k|Arme fast gestreckt, Stange im Bogen zu den Oberschenkeln.
+tisch_rudern|Table Rows;Rudern am Tisch|Bodyweight Mid Row|pull_h|ruecken|none|r|1|c|Unter einen stabilen Tisch legen und die Brust zur Kante ziehen.
+australian|Australian Pull-ups (Inverted Rows);Australian Pull-ups (Rudern an der Stange)|Inverted Row|pull_h|ruecken|bar|r|1|c|Niedrige Stange, Körper gerade, Brust zur Stange.
+ring_rudern|Ring Rows;Ring-Rudern|Inverted Row with Straps|pull_h|ruecken|ring|r|1|c|Je flacher der Körper, desto schwerer. Schulterblätter zusammen.
+lh_rudern|Barbell Rows;Langhantelrudern|Bent Over Barbell Row|pull_h|ruecken|lh|r|2|k|Rücken gerade, Oberkörper vorgebeugt, Stange zum Bauchnabel.
+kh_rudern|Single-Arm Dumbbell Rows;Kurzhantelrudern einarmig|One-Arm Dumbbell Row|pull_h|ruecken|kh|r|1|k|Eine Hand abstützen, Ellbogen eng am Körper nach hinten ziehen.
+kh_rudern_beid|Bent-Over Dumbbell Rows;Kurzhantelrudern vorgebeugt (beidarmig)|Bent Over Two-Dumbbell Row|pull_h|ruecken|kh|r|1|k|Rücken gerade vorgebeugt, beide Hanteln gleichzeitig zum Bauch ziehen.
+kabelrudern|Seated Cable Rows;Rudern am Kabel|Seated Cable Rows|pull_h|ruecken|kabel|r|1|k|Aufrecht sitzen, Griff zum Bauch, Schulterblätter zusammen.
+tbar|T-Bar Rows;T-Bar-Rudern|T-Bar Row with Handle|pull_h|ruecken|lh|r|2|k|Rücken gerade, aus den Ellbogen ziehen.
+ruder_masch|Machine Rows;Rudermaschine (Kraft)|Leverage Iso Row|pull_h|ruecken|masch|r|1|k|Brust am Polster, Griffe zum Körper ziehen.
+kb_rudern|Kettlebell Rows;Kettlebell-Rudern|One-Arm Kettlebell Row|pull_h|ruecken|kb|r|1|k|Flacher Rücken, Kettlebell zur Hüfte ziehen.
+band_rudern|Band Rows;Rudern mit Band|-|pull_h|ruecken|band|r|1|k|Band auf Brusthöhe befestigen oder um die Füße legen.
+superman|Superman|Superman|back_ext|ruecken_u|none|r|1|c|Arme und Beine gleichzeitig anheben, kurz halten.
+rueckenstrecker|Back Extensions;Rückenstrecken|Hyperextensions (Back Extensions)|back_ext|ruecken_u|masch|r|1|k|Aus der Hüfte beugen, bis zur geraden Linie aufrichten.
+kh_curl|Dumbbell Curls;Kurzhantel-Curls|Dumbbell Bicep Curl|biceps|bizeps|kh|r|1|k|Ellbogen bleiben am Körper, kein Schwung.
+kh_curl_wechsel|Alternating Dumbbell Curls;Kurzhantel-Curls abwechselnd|-|biceps|bizeps|kh|r|1|k|Erst rechts, dann links curlen. Ellbogen bleiben am Körper.
+hammer_curl|Hammer Curls;Hammer-Curls|Hammer Curls|biceps|bizeps|kh|r|1|k|Daumen zeigen nach oben – trainiert auch den Unterarm.
+konz_curl|Concentration Curls;Konzentrations-Curls|Concentration Curls|biceps|bizeps|kh|r|1|k|Ellbogen am Innenschenkel abstützen, oben fest anspannen.
+lh_curl|Barbell Curls;Langhantel-Curls|Barbell Curl|biceps|bizeps|lh|r|1|k|Aufrecht stehen, Stange im Bogen heben, langsam ablassen.
+sz_curl|EZ-Bar Curls;SZ-Curls|EZ-Bar Curl|biceps|bizeps|lh|r|1|k|Schont die Handgelenke, sonst wie Langhantel-Curls.
+kabel_curl|Cable Curls;Curls am Kabel|Standing Biceps Cable Curl|biceps|bizeps|kabel|r|1|k|Gleichmäßige Spannung, Ellbogen fest.
+band_curl|Band Curls;Curls mit Band|-|biceps|bizeps|band|r|1|k|Auf das Band stellen und curlen.
+trizeps_kabel|Triceps Pushdowns;Trizepsdrücken am Kabel|Triceps Pushdown|triceps|trizeps|kabel|r|1|k|Ellbogen am Körper, Arme ganz strecken.
+trizeps_seil|Rope Triceps Pushdowns;Trizepsdrücken mit Seil|Triceps Pushdown - Rope Attachment|triceps|trizeps|kabel|r|1|k|Unten das Seil auseinanderziehen.
+band_trizeps|Band Triceps Pushdowns;Trizepsdrücken mit Band|-|triceps|trizeps|band|r|1|k|Band oben an Tür oder Stange befestigen, Ellbogen am Körper, Arme nach unten strecken.
+kh_trizeps_kopf|Overhead Triceps Extensions;Trizepsstrecken über Kopf|Standing Dumbbell Triceps Extension|triceps|trizeps|kh|r|1|k|Ellbogen zeigen nach oben, Hantel hinter den Kopf senken.
+kh_trizeps_1|Single-Arm Overhead Triceps Extensions;Einarmiges Trizepsstrecken über Kopf|-|triceps|trizeps|kh|r|1|k|Eine Hantel hinter den Kopf senken, Ellbogen zeigt nach oben und bleibt ruhig.
+skullcrusher|Skull Crushers;Stirndrücken (Skullcrusher)|EZ-Bar Skullcrusher|triceps|trizeps|lh|r|2|k|Oberarme senkrecht, Stange zur Stirn senken.
+kickback|Triceps Kickbacks;Trizeps-Kickbacks|Tricep Dumbbell Kickback|triceps|trizeps|kh|r|1|k|Oberarm waagerecht, Unterarm nach hinten strecken.
+handgelenk_curl|Wrist Curls;Handgelenk-Curls|Palms-Up Dumbbell Wrist Curl Over A Bench|forearm|unterarm|kh|r|1|k|Unterarm auflegen, nur das Handgelenk bewegen.
+farmers|Farmer's Walk|Farmer's Walk|carry|unterarm|kh|t|1|k|Schwere Gewichte tragen, aufrecht gehen, Schultern hinten.
+kniebeuge_kg|Bodyweight Squats;Kniebeugen|Bodyweight Squat|knee|quad|none|r|1|c|Hüfte zurück und runter, Knie über den Füßen, Fersen am Boden.
+sumo_kniebeuge|Sumo Squats;Sumo-Kniebeugen|-|knee|po|none|r|1|c|Breiter Stand, Fußspitzen nach außen, Knie zeigen über die Füße, aufrecht tief gehen.
+band_kniebeuge|Band Squats;Kniebeugen mit Band|-|knee|quad|band|r|1|k|Auf das Band stellen, Griffe auf Schulterhöhe halten, tief beugen und kräftig aufstehen.
+wandsitzen|Wall Sit;Wandsitzen|-|knee|quad|none|t|1|c|Rücken an die Wand, Knie 90°, halten.
+sprungkniebeuge|Jump Squats;Sprungkniebeugen|Freehand Jump Squat|plyo|quad|none|r|1|c|Aus der Hocke explosiv springen, weich landen.
+pistol_box|Box Pistol Squats;Einbeinige Kniebeuge auf Box|Single-Leg High Box Squat|knee|quad|none|r|2|c|Einbeinig auf eine Bank setzen und wieder aufstehen.
+shrimp|Shrimp Squats|-|knee|quad|none|r|3|c|Hinteren Fuß greifen, Knie sanft zum Boden führen.
+pistol|Pistol Squats|Kettlebell Pistol Squat|knee|quad|none|r|3|c|Einbeinig ganz tief, freies Bein vorn gestreckt, Ferse bleibt unten.
+goblet|Goblet Squats|Goblet Squat|knee|quad|kh|r|1|k|Gewicht vor der Brust halten, aufrecht tief beugen.
+kniebeuge_kh|Dumbbell Squats;Kniebeugen mit Kurzhanteln|Dumbbell Squat|knee|quad|kh|r|1|k|Hanteln hängen seitlich, Rücken gerade, Hüfte zurück und tief.
+kb_sumo|Kettlebell Sumo Squats;Sumo-Kniebeugen mit Kettlebell|-|knee|po|kb|r|1|k|Kettlebell hängt zwischen den Beinen, breiter Stand, aufrecht tief gehen.
+kniebeuge|Barbell Back Squats;Langhantel-Kniebeugen|Barbell Squat|knee|quad|lh|r|2|k|Stange auf dem oberen Rücken, Bauch fest, mindestens bis zur Waagerechten.
+frontkniebeuge|Front Squats;Frontkniebeugen|Front Barbell Squat|knee|quad|lh|r|3|k|Stange auf den Schultern vorn, Ellbogen hoch, aufrecht bleiben.
+beinpresse|Leg Press;Beinpresse|Leg Press|knee|quad|masch|r|1|k|Füße schulterbreit, Knie nicht ganz durchdrücken, Po bleibt im Sitz.
+hackenschmidt|Hack Squats;Hackenschmidt-Kniebeuge|Hack Squat|knee|quad|masch|r|2|k|Rücken am Polster, tief beugen.
+beinstrecker|Leg Extensions;Beinstrecker|Leg Extensions|quad_iso|quad|masch|r|1|k|Oben kurz halten, langsam ablassen.
+sissy|Sissy Squats|Weighted Sissy Squat|quad_iso|quad|none|r|2|c|Knie nach vorn schieben, Körper bleibt eine Linie, irgendwo festhalten.
+ausfallschritt|Lunges;Ausfallschritte|Bodyweight Walking Lunge|lunge|quad|none|r|1|c|Großer Schritt, hinteres Knie knapp über dem Boden, Oberkörper aufrecht.
+rueck_ausfall|Reverse Lunges;Ausfallschritte rückwärts|-|lunge|quad|none|r|1|c|Großer Schritt nach hinten, vorderes Knie bleibt über dem Fuß. Schont die Knie.
+bulgarian_kg|Bulgarian Split Squats|-|lunge|quad|none|r|2|c|Hinterer Fuß auf der Bank, vorderes Bein macht die Arbeit.
+cossack|Cossack Squats|-|lunge|quad|none|r|2|c|Breiter Stand, seitlich tief auf ein Bein, das andere bleibt gestreckt.
+step_up|Step-ups|Dumbbell Step Ups|lunge|quad|none|r|1|c|Auf eine Bank steigen, oben ganz strecken, kontrolliert absteigen.
+step_up_kh|Dumbbell Step-ups;Step-ups mit Kurzhanteln|-|lunge|quad|kh|r|1|k|Hanteln seitlich, auf die Bank steigen, oben ganz strecken.
+kh_ausfallschritt|Dumbbell Lunges;Kurzhantel-Ausfallschritte|Dumbbell Lunges|lunge|quad|kh|r|1|k|Hanteln seitlich, Schritt nach vorn, kraftvoll zurückdrücken.
+bulgarian|Dumbbell Bulgarian Split Squats;Bulgarian Split Squats mit Kurzhanteln|Split Squat with Dumbbells|lunge|quad|kh|r|2|k|Hinterer Fuß erhöht, senkrecht nach unten.
+lh_ausfall|Barbell Lunges;Langhantel-Ausfallschritte|Barbell Lunge|lunge|quad|lh|r|2|k|Stange auf dem Rücken, stabiler Rumpf.
+glute_bridge|Glute Bridge;Beckenheben (Glute Bridge)|Butt Lift (Bridge)|glute|po|none|r|1|c|Fersen in den Boden drücken, Hüfte ganz strecken, Po anspannen.
+einbein_bridge|Single-Leg Glute Bridge;Einbeiniges Beckenheben|Single Leg Glute Bridge|glute|po|none|r|2|c|Ein Bein in der Luft, Becken bleibt gerade.
+glute_bridge_hoch|Feet-Elevated Glute Bridge;Beckenheben mit erhöhten Füßen|-|glute|po|none|r|2|c|Fersen auf Bank oder Sofa, Hüfte hoch, Po fest anspannen.
+glute_bridge_kh|Dumbbell Glute Bridge;Beckenheben mit Kurzhantel|-|glute|po|kh|r|1|k|Hantel mit beiden Händen auf der Hüfte halten, Hüfte ganz strecken.
+kickback_po|Glute Kickbacks|Glute Kickback|glute|po|none|r|1|c|Im Vierfüßlerstand das Bein nach hinten oben strecken.
+hip_thrust|Hip Thrusts|Barbell Hip Thrust|glute|po|lh|r|2|k|Schultern auf der Bank, Stange in der Hüftbeuge, oben kurz halten.
+hip_thrust_kg|Bodyweight Hip Thrusts;Hip Thrusts ohne Gewicht|-|glute|po|none|r|1|c|Schultern auf Bank oder Sofa, Hände auf der Hüfte, Hüfte hoch bis zur geraden Linie.
+hip_thrust_1|Single-Leg Hip Thrusts;Einbeinige Hip Thrusts|-|glute|po|none|r|2|c|Ein Bein gestreckt in der Luft, mit dem anderen die Hüfte hochdrücken. Becken bleibt gerade.
+hip_thrust_kh|Dumbbell Hip Thrusts;Hip Thrusts mit Kurzhantel|-|glute|po|kh|r|1|k|Hantel quer auf der Hüftbeuge festhalten, oben kurz halten.
+einbein_rdl_kg|Bodyweight Single-Leg Deadlift;Einbeiniges Kreuzheben ohne Gewicht|-|hinge|beinb|none|r|1|c|Standbein leicht gebeugt, Oberkörper und freies Bein bilden eine Linie.
+slider_curl|Slider Hamstring Curls;Beinbeuger-Slides|Platform Hamstring Slides|ham_iso|beinb|none|r|2|c|Fersen auf Handtuch oder Socken, Hüfte oben, Fersen heranziehen.
+nordic|Nordic Curls|Natural Glute Ham Raise|ham_iso|beinb|none|r|3|c|Füße fixieren, Körper langsam gestreckt nach vorn ablassen.
+kh_rdl|Dumbbell Romanian Deadlift;Rumänisches Kreuzheben mit Kurzhanteln|Stiff-Legged Dumbbell Deadlift|hinge|beinb|kh|r|1|k|Hüfte nach hinten schieben, Rücken gerade, Dehnung hinten im Bein.
+band_rdl|Band Romanian Deadlift;Rumänisches Kreuzheben mit Band|-|hinge|beinb|band|r|1|k|Auf das Band stellen, Hüfte nach hinten schieben, Rücken gerade, wieder aufrichten.
+einbein_rdl|Single-Leg Deadlift;Einbeiniges Kreuzheben|Kettlebell One-Legged Deadlift|hinge|beinb|kb|r|2|k|Gewicht nah am Standbein führen, Hüfte gerade halten.
+einbein_rdl_kh|Dumbbell Single-Leg Deadlift;Einbeiniges Kreuzheben mit Kurzhantel|-|hinge|beinb|kh|r|2|k|Hantel in der Hand gegenüber dem Standbein, Hüfte bleibt gerade.
+kb_swing|Kettlebell Swings;Kettlebell-Swings|One-Arm Kettlebell Swings|hinge|po|kb|r|1|k|Die Kraft kommt aus der Hüfte, Arme sind nur Seile.
+kreuzheben|Deadlift;Kreuzheben|Barbell Deadlift|hinge|ruecken_u|lh|r|2|k|Stange nah am Körper, Rücken gerade, Beine und Hüfte strecken gemeinsam.
+rdl|Romanian Deadlift;Rumänisches Kreuzheben|Romanian Deadlift|hinge|beinb|lh|r|2|k|Knie leicht gebeugt, Stange an den Beinen entlang bis unters Knie.
+sumo|Sumo Deadlift;Sumo-Kreuzheben|Sumo Deadlift|hinge|po|lh|r|2|k|Breiter Stand, Hände innen, Knie nach außen drücken.
+good_morning|Good Mornings|Good Morning|hinge|beinb|lh|r|2|k|Stange auf dem Rücken, aus der Hüfte vorbeugen, Rücken gerade.
+beinbeuger|Lying Leg Curls;Beinbeuger liegend|Lying Leg Curls|ham_iso|beinb|masch|r|1|k|Hüfte bleibt auf dem Polster, langsam ablassen.
+beinbeuger_sitz|Seated Leg Curls;Beinbeuger sitzend|Seated Leg Curl|ham_iso|beinb|masch|r|1|k|Polster knapp über der Ferse, voll beugen.
+abduktor|Hip Abduction Machine;Abduktoren-Maschine|Thigh Abductor|glute|po|masch|r|1|k|Beine gegen den Widerstand nach außen drücken.
+adduktor|Hip Adduction Machine;Adduktoren-Maschine|Thigh Adductor|adduct|quad|masch|r|1|k|Beine gegen den Widerstand schließen.
+wadenheben|Calf Raises;Wadenheben|-|calves|waden|none|r|1|c|Auf einer Stufe, ganz hoch auf die Zehen, unten tief dehnen.
+wadenheben_1|Single-Leg Calf Raises;Einbeiniges Wadenheben|-|calves|waden|none|r|2|c|Auf einem Bein an der Stufe, ganz hoch auf die Zehen, langsam ablassen.
+kh_wadenheben|Dumbbell Calf Raises;Wadenheben mit Kurzhanteln|Standing Dumbbell Calf Raise|calves|waden|kh|r|1|k|Oben kurz halten, langsam ablassen.
+wadenheben_masch|Machine Calf Raises;Wadenheben an der Maschine|Standing Calf Raises|calves|waden|masch|r|1|k|Voller Bewegungsweg, kein Wippen.
+wadenheben_sitz|Seated Calf Raises;Wadenheben sitzend|Seated Calf Raise|calves|waden|masch|r|1|k|Trifft vor allem den tiefen Wadenmuskel.
+plank|Plank;Unterarmstütz (Plank)|Plank~|core_s|bauch|none|t|1|c|Ellbogen unter den Schultern, Po und Bauch fest, gerade Linie.
+plank_hoch|High Plank;Hoher Stütz (Arme gestreckt)|-|core_s|bauch|none|t|1|c|Wie oben bei der Liegestütze: Arme gestreckt, Körper eine gerade Linie.
+plank_bein|Plank with Leg Lift;Plank mit Beinheben|-|core_s|bauch|none|r|2|c|Im Unterarmstütz abwechselnd ein gestrecktes Bein anheben, Hüfte bleibt ruhig.
+seitstuetz|Side Plank;Seitstütz|Side Bridge|core_s|bauch|none|t|1|c|Seitlich auf dem Unterarm, Hüfte hoch. Jede Seite einzeln.
+hollow|Hollow Body Hold|-|core_s|bauch|none|t|2|c|Unterer Rücken am Boden, Arme und Beine gestreckt knapp über dem Boden.
+dead_bug|Dead Bug|Dead Bug|core|bauch|none|r|1|c|Rücken bleibt am Boden, gegengleich Arm und Bein strecken.
+crunch|Crunches|Crunches|core|bauch|none|r|1|c|Nur die Schulterblätter heben, Kinn weg von der Brust.
+situp|Sit-ups|Sit-Up|core|bauch|none|r|1|c|Kontrolliert aufrollen, nicht am Kopf ziehen.
+reverse_crunch|Reverse Crunches|Reverse Crunch|core|bauch|none|r|1|c|Becken vom Boden rollen, Knie zur Brust.
+beinheben_liegend|Lying Leg Raises;Beinheben liegend|Flat Bench Lying Leg Raise|core|bauch|none|r|1|c|Beine gestreckt heben, unterer Rücken bleibt am Boden.
+bicycle|Bicycle Crunches;Fahrrad-Crunches|Air Bike|core|bauch|none|r|1|c|Ellbogen zum gegenüberliegenden Knie, langsam drehen.
+russian_twist|Russian Twists|Russian Twist|core|bauch|none|r|1|c|Oberkörper zurücklehnen, von Seite zu Seite drehen.
+russian_twist_kh|Weighted Russian Twists;Russian Twists mit Gewicht|-|core|bauch|kh|r|2|k|Hantel oder Wasserflasche mit beiden Händen, von Seite zu Seite drehen.
+flutter|Flutter Kicks|Flutter Kicks|core|bauch|none|t|1|c|Beine knapp über dem Boden abwechselnd auf und ab.
+v_ups|V-ups;Klappmesser|Jackknife Sit-Up|core|bauch|none|r|2|c|Arme und Beine treffen sich über der Körpermitte.
+knieheben_haeng|Hanging Knee Raises;Knieheben hängend|-|core|bauch|bar|r|1|c|An der Stange hängen, Knie zur Brust, nicht schwingen.
+beinheben_haeng|Hanging Leg Raises;Beinheben hängend|Hanging Leg Raise|core|bauch|bar|r|2|c|Gestreckte Beine bis zur Waagerechten heben.
+toes_to_bar|Toes to Bar|Hanging Pike|core|bauch|bar|r|3|c|Füße bis zur Stange, kontrolliert ablassen.
+scheibenwischer|Hanging Windshield Wipers;Scheibenwischer hängend|-|core|bauch|bar|r|3|c|Beine oben an der Stange von Seite zu Seite.
+dragon_flag|Dragon Flag|-|core|bauch|none|r|3|c|Körper steif wie ein Brett, nur die Schultern liegen auf.
+ab_wheel|Ab Wheel Rollout;Bauchroller|Ab Roller|core|bauch|rad|r|2|k|Aus dem Kniestand ausrollen, kein Hohlkreuz.
+kabel_crunch|Cable Crunches;Kabel-Crunches|Cable Crunch|core|bauch|kabel|r|1|k|Kniend einrollen, die Hüfte bleibt still.
+pallof|Pallof Press|Pallof Press|core|bauch|kabel|r|1|k|Seitlich zum Kabel, Griff vor der Brust ausstrecken, nicht verdrehen.
+lsit_tuck|Tuck L-Sit;L-Sit gehockt|-|skill_ls|bauch|none|t|1|c|Auf Boden oder Griffen stützen, Knie angezogen, Füße in der Luft.
+lsit_ein|One-Leg L-Sit;L-Sit mit einem Bein|-|skill_ls|bauch|none|t|2|c|Ein Bein gestreckt, eines gehockt, abwechseln.
+lsit|L-Sit|-|skill_ls|bauch|none|t|2|c|Beide Beine gestreckt waagerecht, Schultern tief.
+vsit|V-Sit|-|skill_ls|bauch|none|t|3|c|Beine deutlich über die Waagerechte, Hüfte nach vorn.
+crow|Crow Pose;Krähe (Crow)|-|skill_hs|schulter|none|t|1|c|Knie auf die Oberarme, nach vorn lehnen, Füße lösen.
+wall_walk|Wall Walks|-|skill_hs|schulter|none|r|1|c|Aus der Liegestütz mit den Füßen die Wand hochlaufen.
+hs_wand|Wall Handstand;Handstand an der Wand|-|skill_hs|schulter|none|t|2|c|Bauch zur Wand, Schultern lang, Körper gespannt.
+hs_frei|Freestanding Handstand;Freier Handstand|-|skill_hs|schulter|none|t|3|c|Über die Finger ausbalancieren, Blick zwischen die Hände.
+pl_lean|Planche Lean|-|skill_pl|schulter|none|t|1|c|Liegestützposition, Schultern weit vor die Hände schieben.
+pl_tuck|Tuck Planche|-|skill_pl|schulter|none|t|2|c|Knie zur Brust, Hüfte auf Schulterhöhe, Arme gestreckt.
+pl_adv|Advanced Tuck Planche|-|skill_pl|schulter|none|t|3|c|Rücken flach, Knie weiter weg von der Brust.
+pl_straddle|Straddle Planche|-|skill_pl|schulter|none|t|3|c|Beine gegrätscht und gestreckt, Körper waagerecht.
+planche|Planche|-|skill_pl|schulter|none|t|3|c|Körper waagerecht, Beine geschlossen. Königsdisziplin.
+fl_tuck|Tuck Front Lever|-|skill_fl|lat|bar|t|2|c|Hängend, Knie zur Brust, Rücken waagerecht, Arme gestreckt.
+fl_adv|Advanced Tuck Front Lever|-|skill_fl|lat|bar|t|2|c|Rücken flach, Hüftwinkel 90°.
+fl_ein|One-Leg Front Lever;Front Lever mit einem Bein|-|skill_fl|lat|bar|t|3|c|Ein Bein gestreckt, eines angezogen.
+fl_straddle|Straddle Front Lever|-|skill_fl|lat|bar|t|3|c|Beine gegrätscht, Körper waagerecht.
+front_lever|Front Lever|-|skill_fl|lat|bar|t|3|c|Ganzer Körper waagerecht unter der Stange.
+skin_cat|Skin the Cat|-|skill_bl|schulter|bar|r|2|c|Beine durch die Arme führen, langsam hinten ablassen und zurück.
+bl_tuck|Tuck Back Lever|-|skill_bl|schulter|bar|t|2|c|Rücklings waagerecht, Knie angezogen.
+back_lever|Back Lever|-|skill_bl|schulter|bar|t|3|c|Körper gestreckt waagerecht, Blick zum Boden.
+stangen_dips|Straight Bar Dips;Dips an der Stange|-|skill_mu|trizeps|bar|r|2|c|Im Stütz über der Stange beugen und hochdrücken.
+mu_neg|Negative Muscle-ups|-|skill_mu|lat|bar|r|3|c|Oben im Stütz starten und langsam durch den Übergang ablassen.
+muscle_up|Muscle-up|Muscle Up|skill_mu|lat|bar|r|3|c|Explosiv ziehen, Brust über die Stange, in den Stütz drücken.
+ring_mu|Ring Muscle-up;Ring-Muscle-up|-|skill_mu|lat|ring|r|3|c|Falscher Griff, tief ziehen, eng in den Dip übergehen.
+laufen|Running;Laufen|Jogging, Treadmill|cardio|ganz|none|t|1|a|Lockeres Tempo, bei dem du noch sprechen kannst.
+gehen|Brisk Walking;Zügiges Gehen|Walking, Treadmill|cardio|ganz|none|t|1|a|Flotter Schritt, Arme schwingen mit.
+radfahren|Cycling;Radfahren|Bicycling|cardio|ganz|none|t|1|a|Gleichmäßiger Tritt, mittlere Belastung.
+schwimmen|Swimming;Schwimmen|-|cardio|ganz|none|t|1|a|Schont die Gelenke und fordert den ganzen Körper.
+ergometer|Stationary Bike;Fahrrad-Ergometer|Bicycling, Stationary|cardio|ganz|ausd|t|1|a|Sattel so, dass das Bein unten fast gestreckt ist.
+ruder_ergo|Rowing Machine;Ruderergometer|Rowing, Stationary|cardio|ganz|ausd|t|1|a|Erst Beine, dann Rücken, dann Arme – zurück umgekehrt.
+crosstrainer|Elliptical Trainer;Crosstrainer|Elliptical Trainer|cardio|ganz|ausd|t|1|a|Aufrecht bleiben, Arme aktiv mitnehmen.
+stepper|Stair Climber;Treppensteiger|Stairmaster|cardio|ganz|ausd|t|1|a|Nicht auf den Griffen abstützen.
+sprints|Sprint Intervals;Sprint-Intervalle|Wind Sprints|hiit|ganz|none|t|2|a|Kurz Vollgas, dann locker traben oder gehen.
+seilspringen|Jump Rope;Seilspringen|Rope Jumping|hiit|ganz|seil|t|1|a|Kleine Sprünge auf den Fußballen, das Seil kommt aus dem Handgelenk.
+burpees|Burpees|Burpees|hiit|ganz|none|r|2|a|Hocke, Liegestütz, zurück und Strecksprung.
+hampelmann|Jumping Jacks;Hampelmänner|Jumping Jacks|hiit|ganz|none|t|1|a|Locker und gleichmäßig, ideal zum Aufwärmen.
+high_knees|High Knees;Kniehebelauf|-|hiit|ganz|none|t|1|a|Auf der Stelle laufen, Knie bis Hüfthöhe.
+mountain|Mountain Climbers|Mountain Climbers|hiit|ganz|none|t|1|a|In der Liegestütz die Knie schnell abwechselnd zur Brust.
+bear_crawl|Bear Crawl|-|hiit|ganz|none|t|1|a|Auf Händen und Füßen, Knie knapp über dem Boden.
+schattenboxen|Shadow Boxing;Schattenboxen|Shadow Boxing|hiit|ganz|none|t|1|a|Locker auf den Füßen, Schläge in die Luft.
+box_jump|Box Jumps|Front Box Jump|plyo|quad|box|r|2|a|Beidbeinig hochspringen, weich landen, absteigen statt abspringen.
+skater|Skater Jumps;Skater-Sprünge|Lateral Bound|plyo|quad|none|r|1|a|Seitlich von Bein zu Bein springen.
+kb_thruster|Kettlebell Thrusters;Kettlebell-Thruster|Kettlebell Thruster|hiit|ganz|kb|r|2|a|Kniebeuge und Überkopfdrücken in einer Bewegung.
+katze_kuh|Cat-Cow;Katze-Kuh|Cat Stretch|mob|ruecken_u|none|t|1|m|Im Vierfüßlerstand die Wirbelsäule abwechselnd runden und strecken.
+kindhaltung|Child's Pose;Kindhaltung|Child's Pose|mob|ruecken_u|none|t|1|m|Po zu den Fersen, Arme lang nach vorn, ruhig atmen.
+weltbeste|World's Greatest Stretch|World's Greatest Stretch|mob|ganz|none|t|1|m|Tiefer Ausfallschritt, Ellbogen zum Boden, dann zur Decke aufdrehen.
+tiefe_hocke|Deep Squat Hold;Tiefe Hocke halten|-|mob|quad|none|t|1|m|Fersen am Boden, Knie nach außen, Brust aufrichten.
+hueftbeuger|Hip Flexor Stretch;Hüftbeuger-Dehnung|Kneeling Hip Flexor|mob|quad|none|t|1|m|Kniend das Becken nach vorn schieben, Po anspannen.
+beinb_dehnen|Hamstring Stretch;Beinbeuger-Dehnung|Seated Floor Hamstring Stretch|mob|beinb|none|t|1|m|Mit geradem Rücken aus der Hüfte vorbeugen.
+quad_dehnen|Quad Stretch;Oberschenkel-Dehnung|Quad Stretch|mob|quad|none|t|1|m|Ferse zum Po ziehen, Knie zeigt nach unten.
+waden_dehnen|Calf Stretch;Waden-Dehnung|Calf Stretch Hands Against Wall|mob|waden|none|t|1|m|Hinteres Bein gestreckt, Ferse in den Boden drücken.
+po_dehnen|Glute Stretch;Gesäß-Dehnung|Ankle On The Knee|mob|po|none|t|1|m|Knöchel aufs andere Knie legen und heranziehen.
+taube|Pigeon Pose;Taube|-|mob|po|none|t|2|m|Vorderes Bein angewinkelt, hinteres lang, Hüfte sinkt gerade ab.
+schmetterling|Butterfly Stretch;Schmetterling|-|mob|quad|none|t|1|m|Fußsohlen aneinander, Knie sinken nach außen.
+pancake|Pancake Stretch;Grätsch-Vorbeuge|-|mob|beinb|none|t|2|m|Beine weit gegrätscht, mit geradem Rücken nach vorn.
+brust_dehnen|Chest Stretch;Brust-Dehnung|Chest And Front Of Shoulder Stretch|mob|brust|none|t|1|m|Arm an Wand oder Türrahmen, Oberkörper wegdrehen.
+schulter_dehnen|Shoulder Stretch;Schulter-Dehnung|Shoulder Stretch|mob|schulter|none|t|1|m|Arm quer vor die Brust ziehen.
+trizeps_dehnen|Triceps Stretch;Trizeps-Dehnung|Triceps Stretch|mob|trizeps|none|t|1|m|Ellbogen hinter den Kopf, mit der anderen Hand nachziehen.
+armkreisen|Arm Circles;Armkreisen|Arm Circles|mob|schulter|none|t|1|m|Große, langsame Kreise vorwärts und rückwärts.
+handgelenke|Wrist Mobility;Handgelenk-Mobilisation|Wrist Circles|mob|unterarm|none|t|1|m|Kreisen und sanft dehnen – wichtig vor Handstand und Planche.
+hund|Downward Dog;Herabschauender Hund|-|mob|schulter|none|t|1|m|Hüfte hoch, Rücken lang, Fersen Richtung Boden.
+kobra|Cobra Pose;Kobra|-|mob|bauch|none|t|1|m|Bauchlage, Oberkörper aufdrücken, Schultern weg von den Ohren.
+bruecke|Bridge (Wheel Pose);Brücke|-|mob|schulter|none|t|2|m|Hände neben den Kopf, Hüfte und Brust nach oben drücken.
+inchworm|Inchworm|Inchworm|mob|ganz|none|r|1|m|Aus dem Stand mit den Händen in die Liegestütz laufen und zurück.
+# Mobility Beine & Hüfte
+hueft_9090|90/90 Hip Stretch;90/90-Hüftdehnung|-|mob|po|none|t|1|m|Im Sitzen beide Knie 90° gebeugt, vorderes Bein vor dir, hinteres seitlich. Aufrecht über das vordere Schienbein lehnen.
+hueft_9090_wechsel|90/90 Hip Switches;90/90-Wechsel|-|mob|po|none|r|2|m|Hände hinter dir abstützen, Füße bleiben am Boden. Beide Knie langsam von einer Seite zur anderen kippen.
+frosch|Frog Stretch;Froschhaltung (Adduktoren)|-|mob|quad|none|t|2|m|Vierfüßlerstand auf den Unterarmen, Knie weit auseinander. Po langsam Richtung Fersen schieben.
+seit_adduktor|Side Lunge Adductor Stretch;Seitliche Adduktoren-Dehnung|-|mob|quad|none|t|1|m|Breiter Stand, ein Bein beugen, das andere bleibt gestreckt. Gewicht seitlich verlagern, Fußsohlen bleiben am Boden.
+beinb_stehend|Standing Hamstring Stretch;Beinbeuger-Dehnung im Stehen|-|mob|beinb|none|t|1|m|Ferse auf eine Stufe oder Bank, Bein gestreckt. Mit geradem Rücken aus der Hüfte nach vorn lehnen.
+beinb_liegend|Supine Hamstring Stretch;Beinbeuger-Dehnung in Rückenlage|-|mob|beinb|none|t|1|m|Auf dem Rücken liegend ein Bein gestreckt nach oben, mit den Händen hinter dem Oberschenkel sanft heranziehen.
+sprunggelenk_kniend|Kneeling Ankle Mobilization;Sprunggelenk-Mobilisation kniend|-|mob|waden|none|r|1|m|Im Halbkniestand das vordere Knie über die Zehen nach vorn schieben, Ferse bleibt am Boden.
+couch_stretch|Couch Stretch;Couch-Stretch|-|mob|quad|none|t|2|m|Hinteres Knie an der Wand oder Couch, Fuß hochgestellt. Oberkörper aufrichten, Po anspannen.
+hueft_kreisen|Hip Circles;Hüftkreisen|-|mob|po|none|r|1|m|Hände an die Hüfte, Füße hüftbreit. Große, ruhige Kreise mit dem Becken.
+bein_schwingen|Front-to-Back Leg Swings;Beinschwingen vor und zurück|-|mob|beinb|none|r|1|m|An der Wand festhalten, das Bein locker vor und zurück schwingen, Oberkörper bleibt ruhig.
+bein_schwingen_seit|Lateral Leg Swings;Beinschwingen seitlich|-|mob|po|none|r|1|m|Mit beiden Händen an der Wand abstützen, das Bein vor dem Körper locker nach links und rechts schwingen.
+eidechse|Lizard Stretch;Eidechse (Lizard)|-|mob|quad|none|t|2|m|Tiefer Ausfallschritt, beide Hände innen neben dem vorderen Fuß. Hüfte sinkt Richtung Boden.
+knie_pendeln|Supine Knee Rocks;Knie-Pendel in Rückenlage|-|mob|ruecken_u|none|r|1|m|Auf dem Rücken, Füße breit aufgestellt. Beide Knie langsam zur einen und zur anderen Seite sinken lassen.
+happy_baby|Happy Baby|-|mob|po|none|t|1|m|Auf dem Rücken die Knie neben den Oberkörper ziehen, Füße mit den Händen halten, unterer Rücken bleibt am Boden.
+hueft_tor|Standing Hip Opener (Open the Gate);Hüftöffner im Stehen|-|mob|po|none|r|1|m|Knie vorn hochziehen, nach außen öffnen und absetzen. Aufrecht bleiben, langsam im Wechsel.
+wade_stufe|Calf Stretch on a Step;Waden-Dehnung an der Stufe|-|mob|waden|none|t|1|m|Fußballen auf der Stufenkante, Ferse langsam nach unten sinken lassen und halten.
+schienbein|Kneeling Shin Stretch;Schienbein-Dehnung kniend|-|mob|waden|none|t|1|m|Auf den Fersen sitzen, Fußrücken liegen flach. Hände hinter dir, Knie leicht anheben.
+hocke_strecken|Squat-to-Stand;Hocke zum Stand (Squat-to-Stand)|-|mob|beinb|none|r|1|m|Mit gestreckten Beinen die Zehen greifen, dann in die tiefe Hocke sinken, Brust aufrichten und zurück.
+# Animal Walks & Sprünge (Mobility-Ziel „Animal Walks & Sprünge“)
+baer_halten|Beast Hold;Beast Hold (Bär halten)|-|animal|ganz|none|t|1|m|Vierfüßlerstand, Knie zwei Fingerbreit über dem Boden schweben lassen. Rücken flach, ruhig atmen.
+krebsgang|Crab Walk;Krebsgang (Crab Walk)|-|animal|trizeps|none|t|1|m|Rückenlage, Hände hinter dir, Hüfte hoch. Mit Händen und Füßen gegengleich vorwärts oder rückwärts laufen.
+entengang|Duck Walk;Entengang (Duck Walk)|-|animal|quad|none|t|1|m|In der tiefen Hocke bleiben, Oberkörper aufrecht und in kleinen Schritten vorwärts gehen.
+gorilla|Gorilla Walk;Gorilla-Gang|-|animal|po|none|t|2|m|Breite tiefe Hocke, Hände vor dir auf den Boden setzen und die Füße zu den Händen nachhüpfen.
+echsengang|Lizard Crawl;Echsengang (Lizard Crawl)|-|animal|brust|none|t|2|m|Tiefe Liegestütz, Hüfte nah am Boden. Knie seitlich zum Ellbogen ziehen und gegengleich mit der Hand vorgreifen.
+robbengang|Seal Walk;Robbengang (Seal Walk)|-|animal|schulter|none|t|2|m|Hohe Liegestütz, nur die Hände laufen nach vorn, Beine schleifen gestreckt mit. Rumpf fest.
+froschsprung|Frog Jumps;Froschsprünge (Frog Jumps)|-|plyo|quad|none|r|1|m|Tiefe breite Hocke, Hände zwischen den Füßen am Boden. Explosiv nach vorn springen und weich wieder in der Hocke landen.
+hocksprung|Tuck Jumps;Hocksprünge (Tuck Jumps)|-|plyo|quad|none|r|2|m|Aus dem Stand hoch springen und die Knie zur Brust ziehen. Weich auf den Fußballen landen.
+weitsprung|Standing Broad Jump;Standweitsprung|-|plyo|quad|none|r|1|m|Arme schwungvoll nach hinten, dann mit beiden Beinen so weit wie möglich nach vorn springen. Landung in der halben Hocke.
+seitsprung|Lateral Line Hops;Seitsprünge über eine Linie|-|plyo|waden|none|t|1|m|Füße geschlossen, schnell und flach seitlich über eine Linie hin und her springen.
+einbeinsprung|Single-Leg Hops;Einbeinige Sprünge|-|plyo|waden|none|r|2|m|Auf einem Bein federnd nach vorn hüpfen, Knie bleibt stabil über dem Fuß. Seiten wechseln.
+# Physio / Reha – 11. Feld = Körperpartie (schulter, nacken, ruecken, huefte, knie, fuss)
+aussenrot_band|Band External Rotation;Schulter-Außenrotation mit Band|-|physio|schulter|thera|r|1|p|Ellbogen bleibt am Körper (Handtuch einklemmen), Unterarm langsam nach außen drehen und kontrolliert zurück.|schulter
+innenrot_band|Band Internal Rotation;Schulter-Innenrotation mit Band|-|physio|schulter|thera|r|1|p|Band seitlich befestigen, Ellbogen am Körper, Unterarm zum Bauch drehen.|schulter
+aussenrot_90|90° Band External Rotation;Außenrotation 90° mit Band|-|physio|schulter|thera|r|2|p|Oberarm auf Schulterhöhe, Ellbogen 90° gebeugt, Unterarm von waagerecht nach oben drehen.|schulter
+wandengel|Wall Slides (Wall Angels);Wand-Engel (Wall Slides)|-|physio|schulter|none|r|1|p|Rücken und Arme an der Wand, Arme langsam hoch- und wieder runtergleiten lassen.|schulter
+y_heben|Prone Y Raises;Y-Heben in Bauchlage|-|physio|schulter|none|r|1|p|Arme in Y-Form, Daumen nach oben, Schulterblätter nach hinten-unten ziehen und Arme leicht anheben.|schulter
+pendel|Pendulum Swings;Pendelübung|-|physio|schulter|none|t|1|p|Vorgebeugt abstützen, den freien Arm locker hängen und kleine Kreise pendeln lassen.|schulter
+liegestuetz_plus|Push-up Plus;Liegestütz-Plus (Serratus)|-|physio|schulter|none|r|1|p|Arme bleiben gestreckt, nur die Schulterblätter zusammen- und auseinanderschieben.|schulter
+kinn_einziehen|Chin Tucks;Kinn einziehen (Chin Tuck)|-|physio|ruecken|none|r|1|p|Aufrecht sitzen, Kinn waagerecht nach hinten schieben (Doppelkinn), kurz halten.|nacken
+nacken_seit|Neck Side Stretch;Seitliche Nackendehnung|-|physio|ruecken|none|t|1|p|Ohr Richtung Schulter neigen, gegenüberliegende Schulter tief halten.|nacken
+nacken_drehen|Neck Rotations;Kopf drehen (Nacken-Rotation)|-|physio|ruecken|none|r|1|p|Aufrecht sitzen, Kopf langsam nach links und rechts drehen, ohne Schwung.|nacken
+bws_rotation|Seated Thoracic Rotation;Brustwirbelsäulen-Rotation im Sitzen|-|physio|ruecken|none|r|1|p|Becken bleibt ruhig, nur der Oberkörper dreht. Arme vor der Brust verschränkt.|ruecken
+bird_dog|Bird Dog;Vierfüßler Arm-Bein-Strecken (Bird Dog)|-|physio|ruecken_u|none|r|1|p|Gegenüberliegenden Arm und Bein lang strecken, Rücken bleibt flach, kein Hohlkreuz.|ruecken
+becken_kippen|Pelvic Tilts;Beckenkippen in Rückenlage|-|physio|ruecken_u|none|r|1|p|Knie aufgestellt, unteren Rücken sanft in den Boden drücken und wieder lösen.|ruecken
+mckenzie|Prone Press-up (McKenzie);Rückenstreckung in Bauchlage (McKenzie)|-|physio|ruecken_u|none|r|1|p|Becken bleibt am Boden, mit den Armen nur den Oberkörper hochdrücken.|ruecken
+knie_brust|Knee to Chest;Knie zur Brust|-|physio|ruecken_u|none|t|1|p|In Rückenlage beide Knie mit den Händen sanft zur Brust ziehen.|ruecken
+monster_walk|Lateral Band Walk;Seitgehen mit Miniband|-|physio|po|thera|r|1|p|Band um die Knöchel, leicht in die Knie, seitliche Schritte mit Spannung im Band.|huefte
+hueft_abd|Standing Hip Abduction;Hüftabduktion im Stehen|-|physio|po|none|r|1|p|Aufrecht stehen, gestrecktes Bein langsam zur Seite heben, Oberkörper bleibt gerade.|huefte
+fire_hydrant|Fire Hydrants;Vierfüßler Knie seitlich heben|-|physio|po|none|r|1|p|Im Vierfüßlerstand das gebeugte Knie zur Seite heben, Becken nicht kippen.|huefte
+bein_gestreckt|Straight Leg Raise;Gestrecktes Beinheben|-|physio|quad|none|r|1|p|Ein Knie aufgestellt, das andere Bein gestreckt anspannen und auf Kniehöhe anheben.|knie
+fersengleiten|Heel Slides;Fersengleiten|-|physio|quad|none|r|1|p|In Rückenlage die Ferse langsam zum Po schieben und wieder strecken.|knie
+knie_strecken|Seated Knee Extension;Kniestrecken im Sitzen|-|physio|quad|none|r|1|p|Auf einem Stuhl das Bein ganz strecken, Oberschenkel anspannen, langsam absenken.|knie
+step_down|Step-downs;Stufenabstieg (Step-down)|-|physio|quad|none|r|2|p|Auf einer Stufe stehen, die andere Ferse langsam Richtung Boden senken, Knie zeigt über den Fuß.|knie
+einbeinstand|Single-Leg Balance;Einbeinstand|-|physio|waden|none|t|1|p|Auf einem Bein stehen, Knie leicht gebeugt, Blick nach vorn. Schwerer: Augen schließen.|fuss
+waden_exz|Eccentric Calf Lowers;Exzentrisches Wadenabsenken|-|physio|waden|none|r|2|p|Auf beiden Zehen hoch, dann auf einem Bein langsam die Ferse unter die Stufe senken.|fuss
+knie_wand|Knee-to-Wall Ankle Mobilization;Knie-zur-Wand (Sprunggelenk)|-|physio|waden|none|r|1|p|Im Ausfallschritt vor der Wand das vordere Knie zur Wand schieben, Ferse bleibt unten.|fuss
+
+# ---- Zusatzgeräte: Plyo-Box und Faszienrolle ----
+box_squat|Box Squats;Kniebeugen auf die Box|-|knee|quad|box|r|1|c|Box hinter dir, Po kontrolliert nach hinten unten bis zur Box, kurz antippen (nicht absacken) und kräftig aufstehen. Höhere Box = leichter.
+depth_jump|Depth Jumps;Niedersprünge|Depth Jump Leap|plyo|quad|box|r|3|a|Von der Box nach vorn absteigen, beidbeinig landen und sofort so hoch wie möglich abspringen. Kurzer Bodenkontakt, Knie zeigen nach außen.
+rolle_quad|Foam Roll Quads;Faszienrolle Oberschenkel vorne|Quadriceps-SMR|mob|quad|rolle|t|1|m|Bauchlage auf den Unterarmen, Rolle unter den Oberschenkeln. Langsam zwischen Hüfte und Knie rollen, an festen Stellen ein paar Atemzüge liegen bleiben.
+rolle_beinb|Foam Roll Hamstrings;Faszienrolle Beinbeuger|Hamstring-SMR|mob|beinb|rolle|t|1|m|Im Sitz, Hände hinter dir, Rolle unter der Rückseite der Oberschenkel. Po anheben und langsam vom Gesäß bis kurz vor die Kniekehle rollen.
+rolle_wade|Foam Roll Calves;Faszienrolle Waden|Calves-SMR|mob|waden|rolle|t|1|m|Im Sitz, Hände hinter dir, Rolle unter den Waden. Po anheben und langsam rollen. Mehr Druck: ein Bein über das andere legen.
+rolle_ruecken|Foam Roll Upper Back;Faszienrolle oberer Rücken|Rhomboids-SMR|mob|ruecken|rolle|t|1|m|Rolle quer unter den Schulterblättern, Hände hinter dem Kopf, Po leicht angehoben. Bis zum unteren Rippenrand rollen – nicht über den unteren Rücken.
+rolle_po|Foam Roll Glutes;Faszienrolle Gesäß|Piriformis-SMR|mob|po|rolle|t|1|m|Auf die Rolle setzen, Hände hinter dir. Für mehr Druck ein Fußgelenk aufs andere Knie legen und das Gewicht zu dieser Seite verlagern.

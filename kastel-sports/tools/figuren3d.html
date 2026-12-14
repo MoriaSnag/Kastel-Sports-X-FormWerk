@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><title>3D-Figuren</title><link rel="stylesheet" href="../style.css">
+<script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/addons/" } }</script>
+<style>body{position:static;display:block;overflow:auto}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}#g div{font-size:11px;text-align:center;color:#aab;background:#1b1f29;border-radius:8px}#g canvas{width:50%;display:inline-block}</style>
+<div id="g"></div>
+<script type="module">
+// ?von=0&n=36 zeigt je Bewegung Anfang und Ende. ?alle zeigt jede Übung statt jeder Bewegung, ?sex=f die Frau.
+import { EXERCISES } from '../js/exercises.js';
+import { moveOf } from '../js/anim.js';
+import { initBody, bodyState, setLook, _dbg } from '../js/body.js';
+const q = new URLSearchParams(location.search), by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+let list = EXERCISES; if (!q.has('alle')) { const seen = new Set(); list = list.filter((e) => { const m = moveOf(e); if (seen.has(m)) return false; seen.add(m); return true; }); }
+if (q.get('ids')) list = q.get('ids').split(',').map((i) => by[i]);
+list = list.slice(+q.get('von') || 0, (+q.get('von') || 0) + (+q.get('n') || 36));
+if (q.get('fig')) setLook({ style: q.get('fig') });
+initBody((id) => by[id], q.get('sex') || 'm');
+const wait = () => new Promise((r) => { const t = setInterval(() => { if (bodyState().ready || bodyState().failed) { clearInterval(t); r(); } }, 50); });
+await wait();
+const g = document.getElementById('g'); if (q.get('cols')) g.style.gridTemplateColumns = `repeat(${q.get('cols')},1fr)`;
+for (const e of list) { const d = document.createElement('div');
+  for (const t of [0, 1]) { const c = document.createElement('canvas'); c.width = c.height = 300; const src = _dbg.shoot(e, t, 300, 300, +q.get('az') || 0); c.getContext('2d').drawImage(src, 0, 0, 300, 300, 0, 0, 300, 300); d.appendChild(c); }
+  d.appendChild(document.createTextNode(e.n)); g.appendChild(d); }
+window.fertig = list.length;
+</script>
