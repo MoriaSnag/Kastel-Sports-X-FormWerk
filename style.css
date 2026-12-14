@@ -635,6 +635,9 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .lnks button { color: var(--mu); font-size: 13px; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; background: none; }
 .tnext .prev { margin-top: 10px; }
 .tnext .lbl { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; color: var(--ac2); }
+/* v2.16 – Fortschritt aus Kastel Sports übernehmen */
+.kmig .ksteps { margin: 8px 0 10px; padding-left: 20px; color: var(--mu); font-size: 13px; line-height: 1.55; } .kmig .ksteps b { color: var(--tx); }
+.kmig textarea { width: 100%; min-height: 70px; margin-bottom: 10px; }
 
 /* v2.17 – Training nachtragen */
 .vhd { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .vhd .btn { width: auto; margin: 0; min-height: 40px; padding: 0 14px; font-size: 14px; }

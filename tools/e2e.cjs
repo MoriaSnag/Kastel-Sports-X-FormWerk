@@ -72,11 +72,16 @@ const out = process.argv[2];
   await tap('[data-a=pasave]'); ok(await p.evaluate(() => { const S = FW.S(), x = S.log.find((q) => q.past); return S.log.length === 7 && x && x.items[0].sets[0].v === 9 && x.date < Date.now() - 36e5 && S.plans[0].next === 1 && S.log.every((q, i) => !i || S.log[i - 1].date <= q.date); }), 'Nachtragen falsch');
   await tap('[data-a=tab][data-p=plans]'); await tap('[data-a=go][data-p=lib]'); await tap('[data-a=go][data-p=skills]'); await tap('[data-a=skill][data-id=klimmzug]'); await shot('17-skills');
   await tap('.step span[data-id=front_lever]'); await shot('18-figur'); await tap('[data-a=close]');
+  // v2.16: Fortschritt aus der alten Kastel-Sports-App dazunehmen (Sicherungs-Code), zweimal = nichts doppelt
+  const n0 = await p.evaluate(() => FW.S().log.length), kc = JSON.stringify({ v: 1, profile: { kg: 80, cm: 182, age: 33, sex: 'm', act: 2 }, plans: [], log: [{ id: 'sks1', date: Date.UTC(2026, 9, 5, 17), name: 'Kastel A', plan: 'Alt', dur: 1500, rpe: 7, kcal: 180, items: [{ ex: 'klimmzug', sets: [{ v: 6, w: 0, done: 1 }] }] }], skills: { klimmzug: 1 }, checks: [] });
+  await tap('[data-a=tab][data-p=profile]'); await p.fill('#kcode', kc); await tap('[data-a=kmerge]'); await p.fill('#kcode', kc); await tap('[data-a=kmerge]');
+  ok(await p.evaluate((n) => FW.S().log.length === n + 1 && FW.S().log[0].name === 'Kastel A' && !!localStorage.getItem('formwerk.save.vor-uebernahme'), n0), 'Kastel-Übernahme falsch');
+  await tap('[data-a=tab][data-p=plans]');
   // eigene Übung
   await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); await p.fill('#nx_n', 'Sandsack tragen'); await tap('[data-a=saveex]'); ok(await p.evaluate(() => FW.S().custom.length === 0), 'eigene Übung ohne Muskel gespeichert'); await tap('[data-a=nxmus][data-k=unterarm]'); await tap('[data-a=saveex]');
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
   // Neuladen behält alles
-  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 7 && FW.S().plans.length === 1), 'Speichern klappt nicht');
+  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 8 && FW.S().plans.length === 1), 'Speichern klappt nicht (6 eigene + 1 nachgetragen + 1 aus Kastel)');
   ok(!errs.length, 'Fehler in der Konsole: ' + errs.join(' | '));
   console.log('e2e ok ·', sets, 'Sätze ·', s.kcal, 'kcal'); await b.close();
 })().catch((e) => { console.error('e2e FEHLER:', e.message); process.exit(1); });
