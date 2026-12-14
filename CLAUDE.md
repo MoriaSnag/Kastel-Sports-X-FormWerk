@@ -1,6 +1,13 @@
 # Formwerk – Projektgedächtnis für Claude Code
 
-**Repo:** `MoriaSnag/Kastel-Sports-X-FormWerk` (Kastel Sports × Formwerk, gemeinsam mit dem Kollegen). Seit v2.8.1 die EINZIGE Quelle – der alte Ordner `formwerk/` im Repo `Alexdik7/Gaming-Gang` wird nicht mehr geändert. Branch `main`, Web-App über GitHub Pages: https://moriasnag.github.io/Kastel-Sports-X-FormWerk/. Nutzer: deutsch, iPhone, diktiert per Sprache; nach jedem Schritt bauen → testen → Doku → commit + push → Screenshot → kurzer deutscher Bericht. Commits enden mit den Attributionszeilen, keine Modell-IDs.
+**Repo:** `MoriaSnag/Kastel-Sports-X-FormWerk` (Kastel Sports × Formwerk, gemeinsam mit dem Kollegen). Seit v2.8.1 die EINZIGE Quelle – der alte Ordner `formwerk/` im Repo `Alexdik7/Gaming-Gang` wird nicht mehr geändert. Branch `main`, Web-App über GitHub Pages: https://moriasnag.github.io/Kastel-Sports-X-FormWerk/. Nutzer: deutsch, iPhone, diktiert per Sprache; nach jedem Schritt bauen → testen → Doku → commit → Branch pushen → Pull Request → Screenshot → kurzer deutscher Bericht mit PR-Link.
+
+**Regel seit 14.12.2026 (Nutzer, mit dem Kollegen abgesprochen): Es wird NUR noch über Pull Requests gearbeitet.** Nie direkt auf `main` pushen. Für jede Änderung einen eigenen Branch `claude/<thema>` von aktuellem `origin/main`, pushen, PR gegen `main` öffnen (`gh api repos/MoriaSnag/Kastel-Sports-X-FormWerk/pulls`). Zusammenführen (Merge) machen Nutzer oder Kollege – Claude merged nicht selbst. Die Web-App aktualisiert sich erst nach dem Merge.
+
+**Sicherungen und fremde Arbeit (Nutzer-Regel seit 14.12.2026):**
+- Alte Versionen bleiben IMMER erhalten. Jede Version bekommt nach dem Merge einen Sicherungs-Branch `backup/v<Version>` auf dem Stand von `main` (`git push origin <commit>:refs/heads/backup/v<Version>`; Tags lässt die Claude-Umgebung nicht pushen). Vorhanden: `backup/formwerk-v2.8.1`, `backup/kastel-sports-v0.22.0`, `backup/v2.9.0`, `backup/v2.10.0`. Sicherungs-Branches werden nie gelöscht, verschoben oder überschrieben.
+- Zurück zu einer alten Version: `git checkout origin/backup/v2.9.0` zum Ansehen; zum Zurückholen einen neuen Branch mit dem alten Stand bzw. `git revert` als Pull Request – nie Geschichte umschreiben.
+- Niemals eigenständig Arbeit eines anderen löschen: keine fremden Dateien/Ordner (z. B. `kastel-sports/`), Branches, Tags, Commits oder PRs entfernen, kein Force-Push, kein Rebase fremder Branches. Löschen nur, wenn Nutzer UND Kollege es ausdrücklich wollen. Commits enden mit den Attributionszeilen, keine Modell-IDs.
 
 Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v1.5.0**. Ausführliche Doku: `README.md`.
 
