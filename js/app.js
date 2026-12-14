@@ -3,7 +3,7 @@ import { EXERCISES } from './exercises.js';
 import * as ONB from './onb.js';
 import { MUS, MUSF, EQ, CAT, ZONE, RLOAD, RMODE, LVL, eqOf, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap, loadOf, LOAD, restFor } from './plans.js';
 import * as ST from './stats.js';
-import { S, load, save, exportCode, importCode, reset } from './store.js';
+import { S, load, save, exportCode, importCode, mergeCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, lowers, moveByKey, moveKeyOf } from './anim.js';
 import { initBody, setLook, TONES, FSTYLES, HCOLS, HAIRS, fatOf, bodyState, setPace, forget, dims, realPose, paintNow } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.15.0';
+const VERSION = '2.16.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -423,6 +423,7 @@ PAGES.profile = () => head('Profil') + ME.profileCard() + ONB.levelCard(LVL, day
 </section>
   ${accCard()}
   ${figCard()}
+  ${kastelCard()}
   <section class="card"><h3>Sicherung</h3><p class="hint">Alles liegt nur auf diesem Gerät. Mit dem Code kannst du deine Daten sichern oder auf ein anderes Gerät bringen.</p>
   <button class="btn" data-a="export">Sicherungs-Code kopieren</button><textarea id="code" placeholder="Code hier einfügen …"></textarea><button class="btn ghost" data-a="import">Code laden</button></section>
   <button class="btn ghost danger" data-a="reset">Alles zurücksetzen</button><p class="hint">Kastel Sports ${VERSION} · 3D-Figur: Quaternius (CC0) · three.js (MIT) · Barcode: ZXing (Apache 2.0) · Produktdaten: Open Food Facts (ODbL)</p>`;
@@ -447,6 +448,12 @@ function tipHtml(e) {
   const t = tips(e);
   return `<h3>Darauf achten</h3><ul class="tip">${t.ok.map((x) => `<li>${x}</li>`).join('')}</ul><h3>Häufige Fehler</h3><ul class="tip bad">${t.err.map((x) => `<li>${x}</li>`).join('')}</ul><p class="hint"><b>Atmung:</b> ${t.br}</p>${t.w ? `<p class="hint"><b>Gewicht:</b> ${t.w}</p>` : ''}<p class="hint">Muskelbrennen und Anstrengung sind normal. Bei stechendem Schmerz im Gelenk sofort aufhören.</p>`;
 }
+/** v2.16: Fortschritt aus der alten Kastel-Sports-App (moriasnag.github.io/Kastel-Sports-/) dazunehmen. Als Home-Bildschirm-App hat sie
+ *  ihren eigenen Speicher – darum über ihren Sicherungs-Code. Mischt dazu (mergeCode), ersetzt nichts; die alte App bleibt unverändert. */
+const kastelCard = () => `<section class="card kmig" id="kmig"><h3>Fortschritt aus Kastel Sports übernehmen</h3>
+  <p class="hint l">Holt Trainingsverlauf, Sätze und Gewichte, Pläne, Fitness-Checks und Skills aus der alten Kastel-Sports-App dazu. Hier wird nichts gelöscht, und die alte App bleibt, wie sie ist.</p>
+  <ol class="ksteps"><li>Alte App öffnen → <b>Ich</b> → Zahnrad <b>Einstellungen</b></li><li>Unter „Sicherung“ auf <b>Sicherungs-Code kopieren</b> tippen</li><li>Hier einfügen und <b>Übernehmen</b> tippen</li></ol>
+  <textarea id="kcode" placeholder="Sicherungs-Code der alten App hier einfügen …"></textarea><button class="btn" data-a="kmerge">Übernehmen</button>${S.profile.kmerged ? `<p class="hint l">Zuletzt übernommen: ${new Date(S.profile.kmerged).toLocaleDateString('de-DE')}</p>` : ''}</section>`;
 function fitSheet() {
   const a = U.fit, full = FIT.every(([k]) => a[k] != null), l = full ? rate(a) : 0;
   openSheet(`<h2>Kurze Einstufung</h2><p class="hint">Schätze ehrlich – es geht nur darum, dass der Plan zu dir passt. Du musst nichts ausprobieren.</p>
@@ -941,6 +948,13 @@ const A = {
   wend: () => go('finish'), wquit: () => go('home'), wshow: () => { U.wW = cur().i; render(); }, dlt: () => { U.dl = !U.dl; if (!S.profile.hold) render(); },
   rpe: (d) => { cur().rpe = +d.v; save(); render(); },
   wsave: saveWorkout,
+  kmerge: () => {
+    const t = ($('#kcode') || {}).value; if (!t || !t.trim()) return toast('Erst den Code der alten App einfügen');
+    let n; try { n = mergeCode(t.trim()); } catch (e) { return toast('Das ist kein gültiger Sicherungs-Code'); }
+    S.profile.kmerged = Date.now(); save(); reindex(); render();
+    const parts = [[n.log, 'Training', 'Trainings'], [n.plans, 'Plan', 'Pläne'], [n.checks, 'Fitness-Check', 'Fitness-Checks'], [n.skills, 'Skill-Stufe', 'Skill-Stufen'], [n.custom, 'eigene Übung', 'eigene Übungen']].filter(([x]) => x).map(([x, e, m]) => x + ' ' + (x === 1 ? e : m));
+    toast(parts.length ? 'Übernommen: ' + parts.join(', ') : 'Alles war schon da – nichts Neues');
+  },
   accent: (d) => { S.profile.accent = d.k; save(); applyAccent(); render(); },
   ftone: (d) => { S.profile.ftone = d.v; setLook(look()); save(); render(); },
   psex: (d) => { S.profile.sex = d.v; if (!S.profile.figSet) { S.profile.fig = d.v; setLook(look()); } save(); render(); },
