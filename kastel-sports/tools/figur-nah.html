@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#14171f">
+<!-- Nahaufnahmen: ?ids=hampelmann:0:20,kniebeuge:0.6 (id:Phase:Drehung) &sex=f &look={"look":"studio"} bzw. {"style":"puppe"} &s=420 -->
+<script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/addons/" } }</script>
+<div id="g" style="display:flex;flex-wrap:wrap"></div>
+<script type="module">
+import { EXERCISES } from '../js/exercises.js';
+import { initBody, bodyState, setLook, _dbg } from '../js/body.js';
+const q = new URLSearchParams(location.search), by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+const look = JSON.parse(q.get('look') || '{}'); setLook(look);
+initBody((id) => by[id], q.get('sex') || 'm');
+await new Promise((r) => { const t = setInterval(() => { if (bodyState().ready || bodyState().failed) { clearInterval(t); r(); } }, 50); });
+const S = +q.get('s') || 420;
+for (const spec of q.get('ids').split(',')) { const [id, t = 0.5, az = 0] = spec.split(':'); const c = document.createElement('canvas'); c.width = c.height = S; const src = _dbg.shoot(by[id], +t, S, S, +az); c.getContext('2d').drawImage(src, 0, 0, S, S, 0, 0, S, S); document.getElementById('g').appendChild(c); }
+window.fertig = 1;
+</script>
