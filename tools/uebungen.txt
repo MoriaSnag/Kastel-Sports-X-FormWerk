@@ -112,6 +112,7 @@ beinpresse|Leg Press;Beinpresse|Leg Press|knee|quad|masch|r|1|k|Füße schulterb
 hackenschmidt|Hack Squats;Hackenschmidt-Kniebeuge|Hack Squat|knee|quad|masch|r|2|k|Rücken am Polster, tief beugen.
 beinstrecker|Leg Extensions;Beinstrecker|Leg Extensions|quad_iso|quad|masch|r|1|k|Oben kurz halten, langsam ablassen.
 sissy|Sissy Squats|Weighted Sissy Squat|quad_iso|quad|none|r|2|c|Knie nach vorn schieben, Körper bleibt eine Linie, irgendwo festhalten.
+nordic_squat|Nordic Squats (Reverse Nordics);Nordic Squats rückwärts lehnen|-|quad_iso|quad|none|r|3|c|Kniend, Schienbeine flach am Boden, Füße unter etwas fixieren. Knie bis Kopf bleiben eine Linie: langsam nach hinten lehnen, so weit es kontrolliert geht, dann mit den Oberschenkeln zurückziehen. Hüfte nicht abknicken.
 ausfallschritt|Lunges;Ausfallschritte|Bodyweight Walking Lunge|lunge|quad|none|r|1|c|Großer Schritt, hinteres Knie knapp über dem Boden, Oberkörper aufrecht.
 rueck_ausfall|Reverse Lunges;Ausfallschritte rückwärts|-|lunge|quad|none|r|1|c|Großer Schritt nach hinten, vorderes Knie bleibt über dem Fuß. Schont die Knie.
 bulgarian_kg|Bulgarian Split Squats|-|lunge|quad|none|r|2|c|Hinterer Fuß auf der Bank, vorderes Bein macht die Arbeit.

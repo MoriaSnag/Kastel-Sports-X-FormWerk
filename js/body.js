@@ -198,6 +198,19 @@ function limb(side, upper, lower, end, root, target, pole, l1, l2, defPole) {
   return { j, e, d2 };
 }
 
+/** Zehen nicht im Boden: liegt der Fußballen unter dem Boden (Liegestütz, Ausfallschritt, Knien, Wadenheben),
+ *  dreht der Fuß im Sprunggelenk um die Querachse, bis der Ballen aufliegt (höchstens 80°). */
+function toesUp(side) {
+  const f = B.bones['foot_' + side], bl = B.bones['ball_' + side]; if (!bl) return;
+  f.updateMatrixWorld(true);
+  const a = f.getWorldPosition(new V3()), p = bl.getWorldPosition(new V3()), fy = 0.012;
+  if (p.y >= fy || a.y < fy) return;
+  const v = p.clone().sub(a), r = Math.hypot(v.y, v.z), k = (fy - a.y) / r; if (r < 1e-3 || k < -1) return;
+  const ph = Math.atan2(v.y, v.z), ps = Math.asin(Math.max(-1, Math.min(1, k))), nrm = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const th = [nrm(ph - ps), nrm(ph - (Math.PI - ps))].sort((x, y) => Math.abs(x) - Math.abs(y))[0];
+  if (Math.abs(th) > 1.4) return;
+  setWorldQuat(f, new Qn().setFromAxisAngle(X, th).multiply(f.getWorldQuaternion(new Qn()))); f.updateMatrixWorld(true);
+}
 function pose(m, t) {
   const { P, J, stand, M, ed } = rebuild(m, t), b = B.bones, r = B.rest, fz = B.fz;
   for (const n of ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r']) b[n].quaternion.copy(r[n].l);
@@ -227,6 +240,7 @@ function pose(m, t) {
     // seitliche Auslenkung: Reichweite in der Ebene entsprechend kürzen
     const dx = x - root.x; if (!ed && Math.abs(dx) > 0.01) { const v = tg.clone().sub(sh); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(sh).addScaledVector(v.normalize(), nr); tg.x = x; }
     if (!ed) tg.add(root.clone().sub(sh).setX(0));
+    if (M.floor && J.raw[raw][1] >= 88 && tg.y < 0.035) tg.y = 0.035; // Hand nicht im Boden
     const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * (m.el || 0)).add(root.clone().sub(sh).setX(0));
     const o = limb(side, 'upperarm_', 'lowerarm_', 'hand_', root, tg, pole, B.len.a1, B.len.a2, new V3(sg * 0.3, -0.2, -fz));
     const flat = M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.35;
@@ -238,9 +252,12 @@ function pose(m, t) {
     const x = lat == null ? root.x : sg * lat, tg = to3(P['leg' + key], x), hc = to3(P.h, root.x), dx = x - root.x;
     if (!ed && Math.abs(dx) > 0.01) { const v = tg.clone().sub(hc); v.x = 0; const rr = v.length(), nr = Math.sqrt(Math.max(0, rr * rr - dx * dx)); tg.copy(hc).addScaledVector(v.normalize(), nr); tg.x = x; }
     if (!ed) tg.add(root.clone().sub(hc).setX(0));
+    // Fuß soll auf dem Boden stehen: liegt das Ziel darunter (Körper hängt an Hüfte oder Händen), auf Knöchelhöhe anheben
+    if (M.floor && J.raw[raw][1] >= 88 && tg.y < (stand ? r['foot_' + side].p.y * 0.9 : 0.06)) tg.y = stand ? r['foot_' + side].p.y * 0.9 : 0.06;
     const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
     const o = limb(side, 'thigh_', 'calf_', 'foot_', root, tg, pole, B.len.l1, B.len.l2, new V3(0, 0.2, fz));
     if (M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.62) setWorldQuat(b['foot_' + side], r['foot_' + side].q);
+    if (M.floor) toesUp(side);
     out['foot' + key] = o.e;
   }
   B.model.updateMatrixWorld(true);
@@ -456,4 +473,4 @@ export function realPose(m, t) { if (!B) return null; const { P, J, M } = rebuil
 /** fn(e, m) → Bewegungsstand 0…1 oder null (dann läuft die normale Schleife) – für das Tempo im Training. */
 export const setPace = (fn) => { pace = fn; };
 export const bodyState = () => ({ ready: !!B, failed, cached: cache.size });
-export const _dbg = { shoot: (e, t, w, h, turn = 0) => { shoot(e, t, w, h, turn); return B.renderer.domElement; }, B: () => B, rebuild };
+export const _dbg = { shoot: (e, t, w, h, turn = 0) => { shoot(e, t, w, h, turn); return B.renderer.domElement; }, B: () => B, rebuild, pose: (m, t) => { setMove(m); return pose(m, t); } };

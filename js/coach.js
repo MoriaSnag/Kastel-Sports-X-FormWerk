@@ -13,6 +13,7 @@ export const LADDERS = [
   ['dead_bug', 'crunch', 'reverse_crunch', 'beinheben_liegend', 'v_ups', 'dragon_flag'],
   ['glute_bridge', 'einbein_bridge'],
   ['plank', 'hollow'],
+  ['sissy', 'nordic_squat'],
 ];
 
 /** Nächste leichtere (dir −1) oder schwerere (dir +1) Variante, die mit der Ausstattung geht. */

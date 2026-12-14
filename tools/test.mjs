@@ -409,6 +409,15 @@ test('anspruchsvolle Skills bekommen Skill-Pausen', () => {
   assert.equal(restFor(by.dragon_flag, 2, 'core', 'calis'), 180);
 });
 
+test('Nordic Squat (Reverse Nordic): kniend nach hinten lehnen, schwer, eigene Bewegung', async () => {
+  const A = await import('../js/anim.js'), by = Object.fromEntries(EXERCISES.map((e) => [e.id, e])), e = by.nordic_squat;
+  assert.ok(e && e.l === 3 && e.p === 'quad_iso' && e.m1.includes('quad'));
+  assert.equal(A.moveKeyOf(e), 'revnordic');
+  const m = A.moveByKey('revnordic'); assert.ok(m.ed && m.a.k[1] >= 88 && m.a.f[1] >= 88, 'Knie und Füße am Boden');
+  assert.ok(m.b.h[0] < m.a.h[0] && m.b.s[0] < m.b.h[0], 'lehnt nach hinten');
+  assert.equal(restFor(e, 2), 180); assert.ok(overlap(e, by.pistol) > 0);
+});
+
 // ---------- Fitness-Check (level.js) ----------
 import * as LV from '../js/level.js';
 test('Fitness-Check: Punkte, Level, Deckel für Neue, schwächster Bereich', () => {

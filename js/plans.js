@@ -193,6 +193,7 @@ export const VARIANTS = [
   ['ausfallschritt', 'rueck_ausfall', 'kh_ausfallschritt', 'lh_ausfall', 'bulgarian_kg', 'bulgarian', 'step_up', 'step_up_kh', 'cossack'],
   ['einbein_rdl_kg', 'einbein_rdl_kh', 'einbein_rdl', 'band_rdl', 'kh_rdl', 'rdl', 'kreuzheben', 'sumo', 'good_morning', 'kb_swing'],
   ['slider_curl', 'nordic', 'beinbeuger', 'beinbeuger_sitz'],
+  ['beinstrecker', 'sissy', 'nordic_squat'],
   ['wadenheben', 'wadenheben_1', 'kh_wadenheben', 'wadenheben_masch', 'wadenheben_sitz'],
   ['plank', 'plank_hoch', 'plank_bein', 'seitstuetz', 'hollow'],
   ['crunch', 'situp', 'bicycle', 'russian_twist', 'russian_twist_kh', 'kabel_crunch', 'v_ups'],
@@ -258,7 +259,7 @@ export const REST = {
 /** Anspruchsvolle Calisthenics-Skills, die im Muster als Grundübung laufen (Drücken/Ziehen/Beine/Rumpf),
  *  aber nahe am Maximum und technisch fordernd sind: Pause wie Skills. */
 export const SKILL_X = new Set(['pistol', 'pistol_box', 'shrimp', 'hspu_wand', 'hspu_frei', 'pseudo_planche_pu',
-  'einarm_liegestuetz', 'archer_liegestuetz', 'einarm_klimmzug', 'archer_klimmzug', 'explosiv_klimmzug', 'dragon_flag', 'nordic']);
+  'einarm_liegestuetz', 'archer_liegestuetz', 'einarm_klimmzug', 'archer_klimmzug', 'explosiv_klimmzug', 'dragon_flag', 'nordic', 'nordic_squat']);
 /** Belastung einer Übung → Pause (v2.13): schwer 3 Minuten, normal 1,5 Minuten, leicht 45 Sekunden.
  *  Gilt für Kraft, Calisthenics und Skills. Zirkel/Fitness-Ziel behalten ihre kurzen Pausen, außer bei schweren Übungen.
  *  HIIT, Animal Walks, Mobility, Physio und Ausdauer haben eigene Werte (REST). */
