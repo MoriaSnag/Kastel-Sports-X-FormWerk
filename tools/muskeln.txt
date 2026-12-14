@@ -111,6 +111,7 @@ beinpresse|quad|po adduktoren
 hackenschmidt|quad|po
 beinstrecker|quad|
 sissy|quad|hueftb
+nordic_squat|quad|hueftb bauch
 ausfallschritt|quad po|adduktoren po_s
 rueck_ausfall|quad po|adduktoren po_s
 bulgarian_kg|quad po|adduktoren po_s

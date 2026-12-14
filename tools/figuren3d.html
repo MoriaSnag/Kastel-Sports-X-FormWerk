@@ -1,9 +1,9 @@
 <!DOCTYPE html><meta charset="utf-8"><title>3D-Figuren</title><link rel="stylesheet" href="../style.css">
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/addons/" } }</script>
-<style>body{position:static;display:block;overflow:auto}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}#g div{font-size:11px;text-align:center;color:#aab;background:#1b1f29;border-radius:8px}#g canvas{width:50%;display:inline-block}</style>
+<style>body{position:static;display:block;overflow:auto}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}#g div{font-size:11px;text-align:center;color:#aab;background:#1b1f29;border-radius:8px}#g canvas{width:calc(100% / var(--nt, 2));display:inline-block}</style>
 <div id="g"></div>
 <script type="module">
-// ?von=0&n=36 zeigt je Bewegung Anfang und Ende. ?alle zeigt jede Übung statt jeder Bewegung, ?sex=f die Frau.
+// ?von=0&n=36 zeigt je Bewegung Anfang und Ende (?t=0,0.5,1 für andere Zeitpunkte). ?alle zeigt jede Übung statt jeder Bewegung, ?sex=f die Frau.
 import { EXERCISES } from '../js/exercises.js';
 import { moveOf } from '../js/anim.js';
 import { initBody, bodyState, _dbg } from '../js/body.js';
@@ -14,9 +14,9 @@ list = list.slice(+q.get('von') || 0, (+q.get('von') || 0) + (+q.get('n') || 36)
 initBody((id) => by[id], { style: q.get('style') || 'studio', sex: q.get('sex') || 'm', hair: q.get('hair') || '', hcol: q.get('hcol') || 'braun', tone: q.get('tone') || '', beard: +q.get('beard') || 0, fat: +q.get('fat') || 0, cm: +q.get('cm') || 0 }); // ?style=sport&fat=1&cm=190&tone=hell&hair=buzz&hcol=blond&beard=1
 const wait = () => new Promise((r) => { const t = setInterval(() => { if (bodyState().ready || bodyState().failed) { clearInterval(t); r(); } }, 50); });
 await wait();
-const g = document.getElementById('g'); if (q.get('cols')) g.style.gridTemplateColumns = `repeat(${q.get('cols')},1fr)`;
+const g = document.getElementById('g'); g.style.setProperty('--nt', (q.get('t') || '0,1').split(',').length); if (q.get('cols')) g.style.gridTemplateColumns = `repeat(${q.get('cols')},1fr)`;
 for (const e of list) { const d = document.createElement('div');
-  for (const t of [0, 1]) { const c = document.createElement('canvas'), px = +q.get('px') || 300; c.width = c.height = px; const src = _dbg.shoot(e, t, px, px, +q.get('az') || 0); c.getContext('2d').drawImage(src, 0, 0, px, px, 0, 0, px, px); d.appendChild(c); }
+  for (const t of (q.get('t') || '0,1').split(',').map(Number)) { const c = document.createElement('canvas'), px = +q.get('px') || 300; c.width = c.height = px; const src = _dbg.shoot(e, t, px, px, +q.get('az') || 0); c.getContext('2d').drawImage(src, 0, 0, px, px, 0, 0, px, px); d.appendChild(c); }
   d.appendChild(document.createTextNode(e.n)); g.appendChild(d); }
 window.fertig = list.length;
 </script>

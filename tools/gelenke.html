@@ -1,0 +1,74 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Gelenk-Prüfung</title>
+<script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/addons/" } }</script>
+<pre id="o">läuft …</pre>
+<script type="module">
+// Prüft alle Bewegungen der 3D-Figur auf unnatürliche Gelenkstellungen (Aufruf über node tools/gelenke.cjs).
+// Je Bewegung 41 Zeitpunkte a → b; gemessen an den echten Knochen der Figur:
+//  arm:  Oberarm verdreht – Beugerichtung des Ellbogens weicht mehr als 110° von der natürlichen ab (Rotation der Schulter ±90°)
+//  knie: Knie verdreht – Beugerichtung weicht mehr als 75° ab (Kniescheibe zeigt nach hinten/innen)
+//  flip: Ellbogen/Knie klappt zwischen zwei Zeitpunkten um mehr als 90° um (Arm „dreht sich“)
+//  kopf: Füße über dem Kopf, obwohl die Bewegung keine Umkehrhaltung ist
+//  boden: Hand, Fuß oder Knie unter dem Boden
+//  beuge: Ellbogen/Knie über 160° gebeugt, huefte: Bein mehr als 45° hinter dem Rumpf
+import { EXERCISES } from '../js/exercises.js';
+import { moveKeyOf, moveByKey, moveKeys } from '../js/anim.js';
+import { initBody, bodyState, _dbg } from '../js/body.js';
+import * as THREE from 'three';
+const V = THREE.Vector3, q = new URLSearchParams(location.search);
+initBody(() => null, { style: 'studio', sex: q.get('sex') || 'm' });
+await new Promise((r) => { const t = setInterval(() => { if (bodyState().ready || bodyState().failed) { clearInterval(t); r(); } }, 50); });
+const B = _dbg.B(), bn = B.bones, P = (n) => bn[n].getWorldPosition(new V());
+// Umkehr- und Liegehaltungen, in denen Füße über dem Kopf richtig sind
+const INV = new Set((q.get('inv') || '').split(',').filter(Boolean));
+const used = {}; for (const e of EXERCISES) { const k = moveKeyOf(e); (used[k] = used[k] || []).push(e.id); }
+const keys = q.get('keys') ? q.get('keys').split(',') : moveKeys();
+const ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.dot(b)))) * 180 / Math.PI;
+/** Natürliche Beugerichtung: n0 (bei herabhängendem Glied) mit dem kürzesten Bogen von „unten“ auf die Gliedrichtung mitgedreht. */
+const neutral = (down, dir, n0) => new V().copy(n0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(down, dir));
+const out = [];
+for (const k of keys) {
+  const m = moveByKey(k); if (!m) continue;
+  const prob = {}, add = (key, t, txt) => { if (!prob[key]) prob[key] = { t: +t.toFixed(2), txt, n: 0 }; prob[key].n++; };
+  let last = {};
+  const hasFloor = m.p.some((p) => p[0] === 'floor');
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40; _dbg.pose(m, t);
+    const pel = P('pelvis'), sp = P('spine_03'), up = sp.clone().sub(pel).normalize();
+    const lat = P('upperarm_l').sub(P('upperarm_r')).normalize(), fwd = new V().crossVectors(lat, up).normalize();
+    if (fwd.z * B.fz * Math.sign(B.rest.upperarm_l.p.x) < 0 && false) fwd.negate();
+    // Becken-Rahmen für die Beine
+    const hl = P('thigh_l').sub(P('thigh_r')).normalize(), pu = up.clone().addScaledVector(hl, -up.dot(hl)).normalize(), pf = new V().crossVectors(hl, pu).normalize();
+    const head = P('Head');
+    for (const s of ['l', 'r']) {
+      const sg = Math.sign(B.rest['upperarm_' + s].p.x), outw = lat.clone().multiplyScalar(s === 'l' ? 1 : -1);
+      for (const [a, b, c, kind] of [['upperarm_', 'lowerarm_', 'hand_', 'arm'], ['thigh_', 'calf_', 'foot_', 'knie']]) {
+        const A = P(a + s), J = P(b + s), C = P(c + s), u = J.clone().sub(A).normalize(), f = C.clone().sub(J).normalize();
+        const bend = ang(u, f); if (bend > 165) add('beuge-' + kind + s, t, `${kind === 'arm' ? 'Ellbogen' : 'Knie'} ${bend.toFixed(0)}° gebeugt`);
+        if (bend < 30) { last[kind + s] = null; continue; }
+        const fd = f.clone().addScaledVector(u, -f.dot(u)).normalize(); // Richtung, in die der Unterarm/Unterschenkel klappt
+        let dev;
+        if (kind === 'arm') { const fw = fwd.clone(); // Schulter-Rahmen
+          const n1 = neutral(up.clone().negate(), u, fw), n1p = n1.addScaledVector(u, -n1.dot(u)).normalize();
+          dev = ang(fd, n1p); const elev = ang(up.clone().negate(), u);
+          if (elev > 120) continue; if (elev > 110) { // über Kopf: Weg über die Seite ist ebenso möglich
+            const side = up.clone().negate().applyAxisAngle(fwd, (s === 'l' ? 1 : -1) * Math.PI / 2), mid = neutral(up.clone().negate(), side, fw), n2 = neutral(side, u, mid); n2.addScaledVector(u, -n2.dot(u)).normalize(); dev = Math.min(dev, ang(fd, n2)); }
+          if (dev > 110) add('arm' + s, t, `Oberarm verdreht (${dev.toFixed(0)}°)`);
+        } else {
+          // Hüfte: erst Beugen/Strecken (um die Querachse), dann seitlich – so bleibt die Kniescheibe auch bei angezogenen Knien vorn
+          const th = Math.atan2(-u.dot(pf), -u.dot(pu)), sag = pu.clone().negate().applyAxisAngle(hl, 0), qq = new THREE.Quaternion().setFromAxisAngle(hl, 0);
+          const dn = pu.clone().negate(), cand = [th, -th].map((a) => { const r = new THREE.Quaternion().setFromAxisAngle(hl, a), d1 = dn.clone().applyQuaternion(r), n = pf.clone().negate().applyQuaternion(r); return neutral(d1, u, n); });
+          dev = Math.min(...cand.map((n) => { n.addScaledVector(u, -n.dot(u)).normalize(); return ang(fd, n); }));
+          if (dev > 75) add('knie' + s, t, `Knie verdreht (${dev.toFixed(0)}°)`);
+          const ext = ang(pu.clone().negate(), u), back = u.dot(pf) < 0; if (back && ext > 45 && u.dot(pu) < 0.5) add('huefte' + s, t, `Bein ${ext.toFixed(0)}° hinter dem Rumpf`);
+        }
+        const L = last[kind + s]; if (L && ang(L, fd) > 90) add('flip-' + kind + s, t, `${kind === 'arm' ? 'Ellbogen' : 'Knie'} klappt um (${ang(L, fd).toFixed(0)}°)`);
+        last[kind + s] = fd;
+      }
+      const ft = P('foot_' + s); if (!INV.has(k) && ft.y > head.y + 0.15 && ft.y > pel.y + 0.45) add('kopf', t, 'Füße über dem Kopf');
+      if (hasFloor) for (const n of ['hand_', 'foot_', 'calf_', 'ball_']) { const y = P(n + s).y; if (y < -0.03) add('boden-' + n + s, t, `${n.slice(0, -1)}_${s} ${(y * 100).toFixed(0)} cm unter dem Boden`); }
+    }
+  }
+  if (Object.keys(prob).length) out.push({ k, ex: used[k] || [], prob: Object.values(prob).map((p) => `${p.txt} bei t=${p.t} (${p.n}×)`) });
+}
+window.ergebnis = out; document.getElementById('o').textContent = JSON.stringify(out, null, 1);
+</script>
