@@ -1,0 +1,98 @@
+# Formwerk – Trainingsplaner
+
+Web-App fürs iPhone (über „Zum Home-Bildschirm“): Ziel wählen, Trainingsplan vorschlagen lassen, anpassen, Satz für Satz durchs Training führen lassen und die eigene Entwicklung verfolgen. Schwerpunkt: **Calisthenics**. Alles läuft offline, die Daten liegen nur auf dem Gerät.
+
+Live: https://alexdik7.github.io/Gaming-Gang/formwerk/
+
+## Was die App kann (v2.2.0)
+- **Neu in v2.2:** Technik-Check mit der Kamera (im Training und im Übungsblatt, vorerst Kniebeugen und Liegestütze): Körperpunkt-Erkennung MediaPipe Pose läuft nur auf dem Gerät, zählt Wiederholungen, sagt Hinweise an („Tiefer“, „Hüfte hoch“) und zeigt nach dem Satz eine Auswertung mit Standbild. Es wird kein Video gespeichert oder gesendet.
+- **Neu in v2.1:** mit „Kastel Sports“ (Abzweig von Formwerk v0.3, github.com/moriasnag/Kastel-Sports-, Stand v0.17) zusammengeführt: 291 Übungen (25 Physio nach Körperpartie, Mobility, Animal Walks, Sprünge), Haupt- und Hilfsmuskeln je Übung (25 feine Muskeln), Varianten per ⇄ im Plan und im Training, einseitige Übungen links/rechts getrennt, Pausen-Vorgaben nach Kategorie und Stufe, Baukasten für eigene Animationen, Bibliotheks-Übungen anpassen und zurücksetzen, Ziel Recovery. Schalter im Profil: Übungsnamen auf Englisch (Standard deutsch, Suche findet beide), strenge Pause (Standard aus).
+- **Neu in v2.0:** „Mein Profil“ (Profil → Du): Geschlecht, Alter, Größe, Gewicht, Alltag, Trainingsziel, Trainingstage pro Woche, Stand und Ernährungsziel an einer Stelle – daraus Kalorien, Eiweiß, Wasser, BMI und ein Plan-Vorschlag. „Blutwerte & Dokumente“: Befunde als PDF oder Foto ablegen (bleiben auf dem Gerät), 17 Werte (Vitamin D, Ferritin, Hämoglobin, B12, Folsäure, Magnesium, Zink, Calcium, TSH, Blutzucker, HbA1c, Cholesterin, LDL, HDL, Triglyceride, CRP, CK) eintragen oder aus einem Text-PDF automatisch erkennen lassen, Einordnung gegen Richtbereiche, Hinweise für Essen und Training; der Tagesplan bevorzugt passende Lebensmittel. Keine Diagnose, keine Dosierungen.
+- **Neu in v1.9:** Schätzen ohne Waage – beim Eintragen stehen passende Handmaße (Handfläche, Faust, Handvoll, Daumen, Esslöffel) mit Gramm-Angabe; die App wählt sie nach den Nährwerten, also auch für gescannte Produkte.
+- **Neu in v1.8 (Einsteiger-Hilfe 3):** Geführte erste Woche auf der Startseite – 16 kleine Aufgaben über 7 Tage (Plan, Ernährungsziel, drei Trainings, Essen eintragen, Wasser, Schlaf, Gewicht, kurze Lesestücke), die sich selbst abhaken; Verpasstes bleibt unter „Noch offen“. Einfache Ernährungs-Ansicht: im Tagebuch nur Kalorien und Eiweiß (im Einsteiger-Modus an, beim Ernährungsziel umschaltbar). Neuer Begriff „Was ist normal?“ (4/8/12 Wochen).
+- **Neu in v1.7 (Einsteiger-Hilfe 2):** 21 Begriffe in einem Satz erklärt – über „?“-Knöpfe und „Was heißt …?“-Zeilen im Plan, beim Ernährungsziel, im Tagebuch und als Seite im Profil. Einsteiger-Modus (bei neuen Nutzern an, im Profil umschaltbar): blendet Tempo, Supersätze, Zirkel, Erholungswoche, Trainingspartner und Herausforderungen aus; nach 12 Trainings fragt die Startseite, ob alles freigeschaltet werden soll.
+- **Neu in v1.6 (Einsteiger-Hilfe):** Kurze Einstufung beim Plan-Vorschlag (vier Schätzfragen → Stand, Plan nutzt bei Bedarf Vorstufen wie Knie-Liegestütze). Im Training „Zu schwer“ / „Zu leicht“: tauscht auf die nächste Variante (auch im Plan) oder passt Gewicht bzw. Ziel an, mit Rückgängig. „Technik“ zeigt je Übung: darauf achten, häufige Fehler, Atmung, Faustregel fürs Gewicht.
+- **Neu in v1.5:** Die App schlägt vor, das Kalorienziel um 150 kcal anzupassen, wenn dein Gewicht über mindestens 10 Tage nicht zum Ziel passt (du entscheidest), und es gibt 10 Abzeichen für Ernährung, Wasser und Schlaf.
+- **Neu in v1.4:** Einkaufsliste für den Wochenplan (nach Regalen sortiert, zum Abhaken und Teilen) und Wochenrückblick (Training, Kalorien, Eiweiß, Wasser, Schlaf, Gewicht – mit Einschätzung, ob du auf Kurs bist).
+- **Neu in v1.3:** eigene Rezepte (Zutaten als Mahlzeit eintragen, ☆ antippen, Portionen angeben – danach portionsweise eintragen) und Mehrfach-Scan (mehrere Produkte hintereinander scannen).
+- **Neu in v1.2 – schneller eintragen, besserer Plan:** „Wie gestern“ übernimmt eine Mahlzeit vom Vortag, Lieblingsmahlzeiten (☆) trägst du mit einem Tipp ein, Löschen lässt sich rückgängig machen. Der Tagesplan trifft jetzt auch das Eiweißziel, einzelne Gerichte lassen sich tauschen (⇄), und du kannst Fleisch, Fisch, Milchprodukte, Eier oder Nüsse weglassen.
+- **Neu in v1.1 – flüssiger:** Seiten gleiten beim Reiterwechsel, Blätter lassen sich nach unten wegziehen, Ringe und Zahlen laufen mit, Ziele werden gefeiert, im Tagebuch wischen (links = löschen, seitlich = anderer Tag), Scanner bestätigt mit grünem Rahmen und Ton.
+- **Neu in v1.0 – Ernährung und Gesundheit:** fünf Reiter (Heute, Training, Essen, Fortschritt, Profil), Tagesübersicht mit Ringen für Kalorien, Eiweiß und Training. Ernährungsziel Abnehmen / Halten / Lean Bulk / Bulk → Kalorien und Makros (Mifflin-St Jeor, Schätzwerte). Ernährungstagebuch mit Grammangabe, Suche in rund 70 Grundlebensmitteln, eigene Lebensmittel, Barcode-Scanner per Kamera (Produktdaten: Open Food Facts, braucht Internet), Tagesplan mit Portionen passend zum Ziel, Wasser und Schlaf.
+- **Ziel-Hierarchie:** Ziel → Schwerpunkt → Rahmen (Stand, Tage pro Woche, Ausstattung) → Planvorschlag.
+  Ziele: Calisthenics (mit Skill-Schwerpunkten Muscle-up, Handstand, Front Lever, Planche, L-Sit, Pistol Squat), Muskelaufbau, Maximalkraft, Fettabbau, Ausdauer, Beweglichkeit, Allgemeine Fitness.
+- **Plan anpassen:** Tage, Übungen, Reihenfolge, Sätze, Wiederholungen **oder** Zeit, Gewicht, Pause. Eigene leere Pläne möglich.
+- **211 Übungen** auf Deutsch mit Filter (Bereich, Muskel, Gerät, Suche). **Jede** hat eine einheitliche 3D-Animation: eine menschliche Figur führt die Bewegung aus, der Zielmuskel leuchtet orange, Geräte (Hantel, Bank, Stange, Kabel …) sind dabei; Figur mit dem Finger drehbar, Mann/Frau in den Einstellungen
+- **Trainings-Übersicht im Kreis** (im Training „◎ Übersicht“): alle Übungen der Einheit, antippen vergrößert sie – Animation ansehen, Sätze/Wiederholungen oder Dauer/Gewicht/Pause ändern, überspringen, vorziehen oder umsortieren
+- **Eigene Übungen mit Animation**: Name und Beschreibung werden nach Schlüsselwörtern ausgewertet und der passendsten der 202 Bewegungen zugeordnet (Vorschläge antippbar). Das ist kein Sprachmodell – eine echte KI bräuchte einen Server oder einen eigenen Schlüssel
+- **Muskel-Karte**: 3D-Körper von vorn und hinten, eingefärbt nach den Sätzen je Muskel (7 Tage / 4 Wochen / 3 Monate), zeigt auch, was noch offen ist
+- **Wochenziel und Serie** auf der Startseite, **automatische Steigerung** (alle Sätze geschafft → nächstes Mal +1 Wdh, +5 s oder +2,5 kg; abschaltbar)
+- Im Training: wischen wechselt die Übung, 3-Sekunden-Countdown vor Halteübungen, Sprachansagen (abschaltbar), Vibration auf Android
+- **Skill-Pfade:** Stufen von leicht nach schwer zum Abhaken – neue Calisthenics-Pläne setzen an der richtigen Stufe an.
+- **Trainingsbegleitung:** eine Übung pro Bildschirm, „Satz fertig“, Wiederholungen/Gewicht mit Plus/Minus, Pausen-Timer, Halte-Timer mit Signalton („Ziel erreicht“), Überspringen, Zurück, Zusatzsatz. Ein laufendes Training übersteht das Schließen der App.
+- **Auswertung:** jede Einheit wird gespeichert. Kalorien (Schätzung), Anstrengung 1–10, Belastung (Anstrengung × Minuten), bewegtes Gewicht, Wochen-Balken mit Tendenz, Kurve und Bestwert je Übung (besser/gleich/schwächer).
+- **Sicherung:** Code kopieren und auf einem anderen Gerät laden.
+
+## Aufbau
+| Datei | Inhalt |
+|---|---|
+| `tools/uebungen.txt` | **Quelle der Übungen** (eine Zeile je Übung). Danach `tools/build.py` laufen lassen. |
+| `js/exercises.js` | erzeugt – nicht von Hand ändern |
+| `js/plans.js` | Ziele `GOALS`, Ausstattung `EQ_SETS`, Skill-Pfade `SKILLS`, Tages-Vorlagen `T`/`SPLIT`, Vorschlag `generate(o, alle)`, Vorgabe je Übung `defItem` |
+| `js/stats.js` | Kalorien `kcal` (MET × kg × Stunden, mit Anstrengung gewichtet), `load`, `volume`, Bestwert `metric`, `series`, `trend` |
+| `js/anim.js` | animierte Figur: Haltungen `MOVES` (Hüfte, Schulter, Hand, Fuß – Gelenke werden berechnet), Zuordnung `BY_ID`/`BY_PAT` |
+| `js/store.js` | Spielstand `formwerk.save` in localStorage |
+| `js/app.js` | Oberfläche: Seiten in `PAGES`, Klicks in `A` (über `data-a`), Eingaben in `C` (über `data-c`) |
+
+Felder einer Übung: `id`, `n` Name, `p` Bewegungsmuster (z. B. `push_h`, `pull_v`, `knee`, `core_s`, `skill_fl`), `m` Muskel, `e` Gerät, `t` 1 = auf Zeit, `l` Stufe 1–3, `c` Bereich (`c` Calisthenics, `k` Kraft, `a` Ausdauer, `m` Beweglichkeit), `h` Hinweis, `img` Anzahl Fotos.
+
+## Prüfen
+```
+node --test formwerk/tools/test.mjs          # Daten, alle 1.400+ Plan-Kombinationen, Auswertung
+cd formwerk && python3 -m http.server 8057   # dann:
+node formwerk/tools/e2e.cjs [Bildordner]     # Durchlauf im Browser, optional mit Bildschirmfotos
+```
+Figuren ansehen: `http://localhost:8057/tools/figuren3d.html` (`?von=0&n=72&cols=8`, `?ids=a,b`, `?sex=f`), 2D-Rückfall `tools/figuren.html`.
+3D-Figur: `js/body.js` (three.js r160 in `lib/`, Modelle `models/mann.gltf`/`frau.gltf` + Frisuren `haar_<art>`, gebaut mit `tools/figur.py` aus dem CC0-Paket „Universal Base Characters“ von Quaternius; Sportkleidung und Muskel-Markierung malt der Shader in `dress()`). Eine Bewegung in `js/anim.js` → `MOVES` besteht aus zwei Haltungen (Hüfte `h`, Schulter `s`, Hand `ha`, Fuß `f`, optional zweite Seite `ha2`/`f2`; dritte Zahl = seitlicher Abstand in Metern), dazu Geräte `p`, Anker `an` (`f`/`ha`/`h`), Blick `view`. Zuordnung über `BY_ID`, Schlüsselwörter für eigene Übungen in `WORDS` (`guess(text)`).
+Übungen neu bauen: `python3 tools/build.py <exercises.json der free-exercise-db> [--bilder]`, Symbole: `node tools/icon.cjs`.
+Bei Änderungen `CACHE` in `sw.js` erhöhen, neue Dateien in `FILES`.
+
+## Quellen
+Die 3D-Figur stammt von Quaternius (Universal Animation Library, CC0), three.js steht unter MIT. Die Übungsauswahl orientiert sich an der gemeinfreien **free-exercise-db** (github.com/yuhonas/free-exercise-db, Unlicense). Namen, Hinweise, Einteilung und die Calisthenics-Stufen sind eigene Arbeit.
+
+## Fahrplan (Wünsche des Nutzers)
+- [x] v0.1/0.2: Ziele, Planvorschlag, Anpassen, Bibliothek, Begleitung mit Timer, Auswertung, Figuren-Animation
+- [x] v0.3: einheitliche 3D-Animation für jede Übung mit Geräten, Trainings-Übersicht im Kreis (überspringen, umsortieren, ändern), eigene Übungen mit Animation aus der Beschreibung
+- [x] v0.4: Muskel-Karte am 3D-Körper, Wochenziel + Serie, automatische Steigerung, Mehrphasen-Animationen (`k` = Zwischenhaltungen), Wischen im Training, Countdown, Sprachansagen, Vibration, Konfetti
+- [x] v0.5: Aufwärmen passend zum Tag (abschaltbar), Notiz je Einheit, Körpergewicht-Verlauf, Plan teilen per Code (`FWP.…`, eigene Übungen kommen mit)
+- [x] v0.6: Supersätze (⛓ im Plan: zwei Übungen im Wechsel ohne Pause), Trainingskalender, 16 Abzeichen
+- [x] v0.7: Zirkel (Tag reihum, je ein Satz pro Runde), Erholungswoche (bis Sonntag: 60 % der Sätze, 10 % leichter, keine Steigerung)
+- [x] v0.8: Tempo-Vorgaben je Übung (Ablassen–Halten–Hoch, z. B. 3-1-1): Taktgeber mit Tönen, Zähler und Figur im selben Takt, Satz trägt sich selbst ein
+- [x] v0.9: Trainingspartner – Vergleich per Code (letzte 4 Wochen + Bestwerte in gemeinsamen Übungen), ohne Server
+- [x] v0.10: Wochen-Herausforderung mit Partnern (Einheiten, Minuten, kcal oder Sätze in 7 Tagen; Code teilen, Stände über den Vergleichs-Code)
+- [x] v0.11: Übungs-Herausforderung (z. B. 200 Klimmzüge oder 600 s Plank in 7 Tagen)
+- [x] v0.12: Abzeichen für geschaffte und gewonnene Herausforderungen (jetzt 20 Abzeichen)
+- [x] v1.0: neues Design, Kalorienzähler mit Barcode-Scanner, Ernährungsziele und Tagespläne, Wasser/Schlaf
+- [x] v1.1: Übergänge, Wisch-Gesten, mitlaufende Ringe, Scanner-Rückmeldung
+- [x] v1.2: Wie gestern, Lieblingsmahlzeiten, Rückgängig, Tagesplan mit Eiweißziel, Tauschen und Ausschlüssen
+- [x] v1.3: Rezepte, Mehrfach-Scan
+- [x] v1.4: Einkaufsliste, Wochenrückblick
+- [x] v1.5: Vorschlag zur Ziel-Anpassung, Ernährungs-Abzeichen
+- [x] v1.6: Einsteiger-Hilfe 1 – Einstufung, Zu schwer/Zu leicht, Technik-Hinweise
+- [x] v1.7: Einsteiger-Hilfe 2 – Begriffe erklären, Einsteiger-Modus
+- [x] v1.8: Einsteiger-Hilfe 3 – geführte erste Woche, einfache Ernährungs-Ansicht, Erwartungen
+- [x] v1.9: Handmaße zum Schätzen ohne Waage (Einsteiger-Liste damit abgearbeitet)
+- [x] v2.0: Mein Profil, Blutwerte & Dokumente
+- [x] v2.1: Zusammenführung mit Kastel Sports
+- [x] v2.2: Technik-Check mit der Kamera (Kniebeuge, Liegestütz)
+- [x] v2.3: menschliche Figur (Mann/Frau mit Gesicht, Frisur, Sportkleidung) statt Gliederpuppe, Atmen, weicher Lichtkreis
+- [x] v2.5: Technik-Check toleranter (Füße/Knie dürfen fehlen, schräge Kamera, kurze Aussetzer), an echten Videos geprüft
+- [x] v2.6: Technik-Check auch für Klimmzug, Ausfallschritt, Kreuzheben und Plank (Haltezeit), an 16 echten Videos geprüft
+- [x] v2.7: Technik-Check für Dips, Rudern, Schulterdrücken und Hip Thrust/Beckenheben; Plank-Zeit wird als Satz eingetragen
+- [x] v2.7.1: Fehler aus der Design-Prüfung behoben – schwarzer Kasten auf „Fortschritt“ (Partner/Herausforderung), „Plan anpassen“ öffnet den richtigen Tag, Wochenrückblick-Karte, Gewichts-Hinweis bei Lean Bulk/Bulk, leeres Gewichtsfeld, Tendenz ohne laufende Woche, Löschen mit Rückgängig, Rückfrage vor „Code laden“, dunkle iOS-Bedienelemente, kein Neuladen beim ersten Öffnen
+- [x] v2.8: Neues Design Teil 1 (Richtung „Kraftvoll & sportlich“) – Startseite mit großer „Heute dran“-Karte (Figur, Übungen/Minuten/Sätze, Wochenleiste Mo–So, ein Startknopf, Übungsliste zum Aufklappen), Tageskarte mit Ringen und Schnelleingaben (Wasser, Gewicht, Schlaf per Blatt), Training mit Daumen-Leiste unten (zurück · Hauptaktion · weiter), Satz-Chips (erledigt antippen = zurücknehmen), Zusatzgewicht bei Körpergewicht-Übungen erst auf Wunsch, größere Pause; Linien-Symbole statt Emoji in Kopf und Leiste, Schalter statt Kästchen, Meldungen oben, ausgewählte Chips weich statt orange Fläche.
+- [x] v2.8.1: Design Teil 2 (Anfang) – Essen, Plan, Profil, Fortschritt im selben Stil: kräftige Überschriften, ruhige Karten, Makro-Farben (Eiweiß blau, Kohlenhydrate grün, Fett lila), Schalter, ausgewählte Pläne mit orangem Rand.
+- [x] v2.4: eigene Figur – Statur aus Größe und Gewicht (oder fest gewählt), Hautton, Frisur, Haarfarbe, Bart; Vorschau im Profil
+- [ ] Ideen: Verlauf mehrerer Blutabnahmen, Mikronährstoffe im Tagebuch (bräuchte Nährstoff-Daten je Lebensmittel), Einschränkungen/Verletzungen im Plan, Fotos per Texterkennung lesen
+- [ ] Ideen: Erinnerungen
+- [ ] Animationen verfeinern (Griffhaltung, Zwischenhaltungen für Burpee/Muscle-up), freier Bewegungs-Baukasten
+- [ ] Feinschliff nach iPhone-Test (Kalorien-Schätzung, Vorschläge, Töne)

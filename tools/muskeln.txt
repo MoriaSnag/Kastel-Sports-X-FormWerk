@@ -1,0 +1,294 @@
+# Muskeln je Übung: id|primär|sekundär (Schlüssel durch Leerzeichen getrennt, Liste MUSF in js/plans.js)
+# Primär = trägt die Hauptlast, sekundär = arbeitet deutlich mit (Stabilisieren, Mithelfen).
+# Bei Dehn- und Mobility-Übungen steht der gedehnte bzw. bewegte Bereich als primär.
+liegestuetz|brust trizeps|schulter_v bauch serratus
+knie_liegestuetz|brust|trizeps schulter_v
+erhoehte_liegestuetz|brust|trizeps schulter_v
+weite_liegestuetz|brust|schulter_v trizeps
+decline_liegestuetz|brust_o schulter_v|trizeps bauch
+archer_liegestuetz|brust trizeps|schulter_v bauch_s
+explosiv_liegestuetz|brust trizeps|schulter_v bauch
+pseudo_planche_pu|schulter_v brust|trizeps bauch serratus bizeps
+einarm_liegestuetz|brust trizeps|schulter_v bauch bauch_s
+ring_liegestuetz|brust|trizeps schulter_v bauch
+enge_liegestuetz|trizeps|brust schulter_v
+bank_dips|trizeps|schulter_v brust
+knie_bank_dips|trizeps|schulter_v
+erhoehte_bank_dips|trizeps|schulter_v brust
+stuetz|trizeps schulter_v|brust trapez bauch
+dip_neg|brust trizeps|schulter_v
+dips|brust trizeps|schulter_v
+ring_dips|brust trizeps|schulter_v bauch bizeps
+bankdruecken|brust|trizeps schulter_v
+schraegbank_lh|brust_o|schulter_v trizeps
+kh_bankdruecken|brust|trizeps schulter_v
+kh_schraegbank|brust_o|schulter_v trizeps
+kh_bodenpresse|brust trizeps|schulter_v
+brustpresse|brust|trizeps schulter_v
+kh_fliegende|brust|schulter_v
+kabel_cross|brust|schulter_v
+butterfly|brust|schulter_v
+enges_bankdruecken|trizeps|brust schulter_v
+pike_pu|schulter_v|trizeps brust_o serratus
+erhoehte_pike_pu|schulter_v|trizeps brust_o serratus
+hspu_wand|schulter_v trizeps|schulter_s trapez bauch
+hspu_frei|schulter_v trizeps|schulter_s trapez bauch unterarm
+schulterdruecken_lh|schulter_v|schulter_s trizeps trapez bauch
+kh_schulterdruecken|schulter_v|schulter_s trizeps
+arnold_press|schulter_v schulter_s|trizeps
+schulterpresse|schulter_v|schulter_s trizeps
+kb_press|schulter_v|schulter_s trizeps bauch_s unterarm
+kh_schulter_1|schulter_v|schulter_s trizeps bauch_s
+band_schulterdruecken|schulter_v|schulter_s trizeps
+seitheben|schulter_s|trapez schulter_v
+frontheben|schulter_v|brust_o schulter_s
+kabel_seitheben|schulter_s|trapez
+band_seitheben|schulter_s|trapez
+reverse_fly|schulter_h|ruecken_m rotatoren
+face_pull|schulter_h rotatoren|ruecken_m trapez
+band_face_pull|schulter_h rotatoren|ruecken_m trapez
+band_pull_apart|schulter_h ruecken_m|rotatoren
+reverse_butterfly|schulter_h|ruecken_m
+schulterheben|trapez|unterarm nacken
+dead_hang|unterarm|lat
+scap_pull|lat ruecken_m|trapez unterarm
+neg_klimmzug|lat|bizeps ruecken_m unterarm
+band_klimmzug|lat|bizeps ruecken_m unterarm
+chinup|lat bizeps|ruecken_m unterarm
+klimmzug|lat|bizeps ruecken_m unterarm schulter_h
+weite_klimmzug|lat|ruecken_m bizeps schulter_h
+explosiv_klimmzug|lat|bizeps ruecken_m unterarm bauch
+archer_klimmzug|lat|bizeps ruecken_m unterarm
+gewichts_klimmzug|lat|bizeps ruecken_m unterarm
+einarm_klimmzug|lat bizeps|unterarm ruecken_m bauch_s
+latzug|lat|bizeps ruecken_m
+latzug_eng|lat|bizeps ruecken_m
+ueberzug_kabel|lat|trizeps schulter_h
+tisch_rudern|ruecken_m lat|bizeps schulter_h
+australian|ruecken_m lat|bizeps schulter_h bauch
+ring_rudern|ruecken_m lat|bizeps schulter_h bauch
+lh_rudern|ruecken_m lat|bizeps schulter_h ruecken_u
+kh_rudern|lat ruecken_m|bizeps schulter_h
+kh_rudern_beid|ruecken_m lat|bizeps schulter_h ruecken_u
+kabelrudern|ruecken_m lat|bizeps schulter_h
+tbar|ruecken_m lat|bizeps ruecken_u
+ruder_masch|ruecken_m lat|bizeps schulter_h
+kb_rudern|lat ruecken_m|bizeps
+band_rudern|ruecken_m lat|bizeps schulter_h
+superman|ruecken_u|po schulter_h
+rueckenstrecker|ruecken_u|po beinb
+kh_curl|bizeps|unterarm
+kh_curl_wechsel|bizeps|unterarm
+hammer_curl|bizeps unterarm|
+konz_curl|bizeps|
+lh_curl|bizeps|unterarm
+sz_curl|bizeps|unterarm
+kabel_curl|bizeps|unterarm
+band_curl|bizeps|unterarm
+trizeps_kabel|trizeps|
+trizeps_seil|trizeps|
+band_trizeps|trizeps|
+kh_trizeps_kopf|trizeps|
+kh_trizeps_1|trizeps|
+skullcrusher|trizeps|
+kickback|trizeps|schulter_h
+handgelenk_curl|unterarm|
+farmers|unterarm trapez|bauch_s waden quad
+kniebeuge_kg|quad|po adduktoren
+sumo_kniebeuge|po adduktoren|quad
+band_kniebeuge|quad|po
+wandsitzen|quad|
+sprungkniebeuge|quad po|waden
+pistol_box|quad|po po_s
+shrimp|quad|po po_s
+pistol|quad|po po_s bauch
+goblet|quad|po adduktoren bauch
+kniebeuge_kh|quad|po adduktoren
+kb_sumo|po adduktoren|quad
+kniebeuge|quad po|adduktoren ruecken_u bauch
+frontkniebeuge|quad|po bauch ruecken_m
+beinpresse|quad|po adduktoren
+hackenschmidt|quad|po
+beinstrecker|quad|
+sissy|quad|hueftb
+ausfallschritt|quad po|adduktoren po_s
+rueck_ausfall|quad po|adduktoren po_s
+bulgarian_kg|quad po|adduktoren po_s
+cossack|adduktoren quad|po
+step_up|quad po|po_s
+step_up_kh|quad po|po_s unterarm
+kh_ausfallschritt|quad po|adduktoren po_s unterarm
+bulgarian|quad po|adduktoren po_s
+lh_ausfall|quad po|adduktoren po_s bauch
+glute_bridge|po|beinb
+einbein_bridge|po|beinb po_s
+glute_bridge_hoch|po beinb|
+glute_bridge_kh|po|beinb
+kickback_po|po|beinb
+hip_thrust|po|beinb quad
+hip_thrust_kg|po|beinb quad
+hip_thrust_1|po|beinb po_s
+hip_thrust_kh|po|beinb quad
+einbein_rdl_kg|beinb po|po_s ruecken_u
+slider_curl|beinb|po
+nordic|beinb|po
+kh_rdl|beinb po|ruecken_u unterarm
+band_rdl|beinb po|ruecken_u
+einbein_rdl|beinb po|po_s ruecken_u
+einbein_rdl_kh|beinb po|po_s ruecken_u
+kb_swing|po beinb|ruecken_u bauch schulter_v
+kreuzheben|ruecken_u po beinb|quad trapez lat unterarm
+rdl|beinb po|ruecken_u unterarm
+sumo|po adduktoren|beinb quad ruecken_u unterarm
+good_morning|beinb ruecken_u|po
+beinbeuger|beinb|waden
+beinbeuger_sitz|beinb|
+abduktor|po_s|
+adduktor|adduktoren|
+wadenheben|waden|
+wadenheben_1|waden|
+kh_wadenheben|waden|
+wadenheben_masch|waden|
+wadenheben_sitz|waden|
+plank|bauch|bauch_s schulter_v
+plank_hoch|bauch|schulter_v serratus
+plank_bein|bauch|po bauch_s
+seitstuetz|bauch_s|po_s
+hollow|bauch|hueftb
+dead_bug|bauch|hueftb
+crunch|bauch|
+situp|bauch|hueftb
+reverse_crunch|bauch|hueftb
+beinheben_liegend|bauch hueftb|
+bicycle|bauch bauch_s|hueftb
+russian_twist|bauch_s|bauch hueftb
+russian_twist_kh|bauch_s|bauch hueftb
+flutter|bauch hueftb|
+v_ups|bauch hueftb|
+knieheben_haeng|bauch hueftb|unterarm
+beinheben_haeng|bauch hueftb|unterarm lat
+toes_to_bar|bauch hueftb|lat unterarm
+scheibenwischer|bauch_s bauch|hueftb unterarm lat
+dragon_flag|bauch|lat hueftb
+ab_wheel|bauch|lat schulter_v
+kabel_crunch|bauch|bauch_s
+pallof|bauch_s|bauch
+lsit_tuck|bauch hueftb|trizeps schulter_v
+lsit_ein|bauch hueftb|trizeps schulter_v quad
+lsit|bauch hueftb|trizeps schulter_v quad
+vsit|bauch hueftb|trizeps schulter_v quad
+crow|schulter_v|trizeps bauch unterarm
+wall_walk|schulter_v|trizeps bauch serratus
+hs_wand|schulter_v|trizeps trapez serratus bauch
+hs_frei|schulter_v|trizeps trapez serratus bauch unterarm
+pl_lean|schulter_v|serratus bauch unterarm bizeps
+pl_tuck|schulter_v|serratus bauch trizeps bizeps
+pl_adv|schulter_v|serratus bauch trizeps bizeps
+pl_straddle|schulter_v bauch|serratus trizeps po ruecken_u
+planche|schulter_v bauch|serratus trizeps po ruecken_u brust
+fl_tuck|lat|bauch schulter_h trizeps
+fl_adv|lat|bauch schulter_h trizeps
+fl_ein|lat bauch|schulter_h trizeps
+fl_straddle|lat bauch|schulter_h trizeps
+front_lever|lat bauch|schulter_h trizeps ruecken_m
+skin_cat|schulter_v lat|bauch bizeps
+bl_tuck|schulter_v brust|bizeps bauch
+back_lever|schulter_v brust|bizeps ruecken_u po
+stangen_dips|trizeps brust|schulter_v
+mu_neg|lat brust|trizeps bizeps unterarm
+muscle_up|lat brust|trizeps bizeps unterarm bauch
+ring_mu|lat brust|trizeps bizeps unterarm bauch
+laufen|quad waden|beinb po hueftb
+gehen|waden|quad po
+radfahren|quad|po waden
+schwimmen|lat schulter_v|trizeps bauch
+ergometer|quad|po waden
+ruder_ergo|quad ruecken_m lat|po bizeps
+crosstrainer|quad po|waden schulter_v
+stepper|quad po|waden
+sprints|quad beinb|po waden hueftb
+seilspringen|waden|quad unterarm
+burpees|quad brust|trizeps schulter_v bauch waden
+hampelmann|waden|schulter_s quad po_s adduktoren
+high_knees|hueftb quad|waden
+mountain|bauch hueftb|schulter_v quad
+bear_crawl|schulter_v quad|bauch trizeps
+schattenboxen|schulter_v|bauch_s waden
+box_jump|quad po|waden
+skater|po_s quad|po waden
+kb_thruster|quad schulter_v|po trizeps
+katze_kuh|ruecken_u|bauch ruecken_m
+kindhaltung|ruecken_u lat|po
+weltbeste|hueftb beinb|ruecken_m adduktoren
+tiefe_hocke|adduktoren po|waden ruecken_u
+hueftbeuger|hueftb|quad
+beinb_dehnen|beinb|
+quad_dehnen|quad|hueftb
+waden_dehnen|waden|
+po_dehnen|po|po_s
+taube|po|hueftb po_s
+schmetterling|adduktoren|
+pancake|beinb adduktoren|ruecken_u
+brust_dehnen|brust|schulter_v
+schulter_dehnen|schulter_h|ruecken_m
+trizeps_dehnen|trizeps|lat
+armkreisen|schulter_v schulter_s schulter_h|rotatoren
+handgelenke|unterarm|
+hund|beinb waden|lat schulter_v
+kobra|bauch|hueftb ruecken_u
+bruecke|schulter_v brust|bauch hueftb ruecken_u
+inchworm|beinb|schulter_v bauch
+hueft_9090|po|hueftb adduktoren
+hueft_9090_wechsel|po hueftb|adduktoren
+frosch|adduktoren|
+seit_adduktor|adduktoren|beinb
+beinb_stehend|beinb|
+beinb_liegend|beinb|
+sprunggelenk_kniend|waden|
+couch_stretch|hueftb quad|
+hueft_kreisen|po hueftb|adduktoren
+bein_schwingen|beinb hueftb|
+bein_schwingen_seit|adduktoren po_s|
+eidechse|hueftb adduktoren|beinb
+knie_pendeln|ruecken_u bauch_s|po
+happy_baby|adduktoren po|ruecken_u
+hueft_tor|po_s hueftb|adduktoren
+wade_stufe|waden|
+schienbein|schienbein|quad
+hocke_strecken|beinb adduktoren|ruecken_u
+baer_halten|bauch quad|schulter_v
+krebsgang|trizeps po|schulter_v bauch
+entengang|quad|po
+gorilla|quad po|schulter_v
+echsengang|brust schulter_v|trizeps bauch hueftb
+robbengang|schulter_v trizeps|bauch brust
+froschsprung|quad po|waden adduktoren
+hocksprung|quad hueftb|waden po
+weitsprung|po quad|waden beinb
+seitsprung|waden|quad po_s
+einbeinsprung|waden|quad po
+aussenrot_band|rotatoren|schulter_h
+innenrot_band|rotatoren|brust
+aussenrot_90|rotatoren|schulter_h
+wandengel|ruecken_m trapez|rotatoren serratus
+y_heben|trapez schulter_h|ruecken_m
+pendel|rotatoren|
+liegestuetz_plus|serratus|brust schulter_v
+kinn_einziehen|nacken|
+nacken_seit|nacken|trapez
+nacken_drehen|nacken|
+bws_rotation|ruecken_m bauch_s|
+bird_dog|ruecken_u bauch|po schulter_h
+becken_kippen|bauch ruecken_u|
+mckenzie|ruecken_u|bauch
+knie_brust|ruecken_u po|
+monster_walk|po_s|po
+hueft_abd|po_s|
+fire_hydrant|po_s po|
+bein_gestreckt|quad hueftb|
+fersengleiten|beinb|quad
+knie_strecken|quad|
+step_down|quad|po po_s
+einbeinstand|waden schienbein|po_s
+waden_exz|waden|
+knie_wand|waden|schienbein

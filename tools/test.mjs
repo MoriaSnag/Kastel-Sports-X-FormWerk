@@ -1,0 +1,352 @@
+// node --test formwerk/tools/test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EXERCISES } from '../js/exercises.js';
+import { GOALS, SKILLS, EQ_SETS, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST } from '../js/plans.js';
+import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
+
+const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+test('Übungsdaten sind vollständig', () => {
+  for (const e of EXERCISES) { assert.ok(MUS[e.m], e.id + ' Muskel'); assert.ok(EQ[e.e], e.id + ' Gerät'); assert.ok(e.n && e.h && e.l >= 1 && e.l <= 3, e.id); }
+  for (const s of Object.values(SKILLS)) for (const id of s.chain) assert.ok(by[id], 'Skill-Stufe ' + id);
+});
+test('Jede Übung hat feine Muskeln (primär/sekundär), alte Daten fallen auf die Gruppe zurück', () => {
+  for (const [k, [n, g]] of Object.entries(MUSF)) assert.ok(n && MUS[g], 'Muskel ' + k);
+  for (const e of EXERCISES) {
+    assert.ok(e.m1 && e.m1.length, e.id + ' ohne primäre Muskeln');
+    for (const k of [...e.m1, ...(e.m2 || [])]) assert.ok(MUSF[k], e.id + ' unbekannter Muskel ' + k);
+    assert.equal(new Set([...e.m1, ...(e.m2 || [])]).size, e.m1.length + (e.m2 || []).length, e.id + ' doppelt');
+  }
+  assert.deepEqual(musclesOf(by.seitheben).p, ['schulter_s']);
+  assert.deepEqual(musclesOf({ m: 'brust' }), { p: ['brust'], s: ['trizeps', 'schulter_v'] });
+  assert.deepEqual(musclesOf({ m: 'quad', m1: ['quad', 'gibtsnicht'] }).p, ['quad']);
+  assert.equal(overlap(by.bankdruecken, by.dips), 2);
+  assert.equal(overlap(by.bankdruecken, by.enge_liegestuetz), 1);
+  assert.equal(overlap(by.bankdruecken, by.wadenheben), 0);
+  assert.equal(overlap(by.klimmzug, by.kniebeuge), 0);
+  assert.ok(inGroup(by.kreuzheben, 'po') && inGroup(by.kreuzheben, 'ruecken_u') && !inGroup(by.kreuzheben, 'brust'));
+});
+test('jede Kombination liefert einen brauchbaren Plan', () => {
+  let n = 0;
+  for (const g of GOALS) for (const f of g.focus) for (const lvl of [1, 2, 3]) for (const s of EQ_SETS) for (const days of [2, 3, 4, 5, 6]) {
+    const p = generate({ goal: g.id, focus: f.id, lvl, eq: s.eq, days }, EXERCISES), tag = [g.id, f.id, lvl, s.id, days].join('/');
+    assert.equal(p.days.length, days, tag);
+    assert.equal(new Set(p.days.map((d) => d.name)).size, days, tag + ' Tagesnamen');
+    for (const d of p.days) {
+      assert.ok(d.items.length >= 2, tag + ' ' + d.name + ' hat nur ' + d.items.length);
+      assert.equal(new Set(d.items.map((i) => i.ex)).size, d.items.length, tag + ' doppelte Übung');
+      for (const it of d.items) { const e = by[it.ex]; assert.ok(e, tag); assert.ok(e.l <= lvl || (g.id === 'calis' && e.p.startsWith('skill')), tag + ' zu schwer: ' + e.id); assert.ok(e.e === 'none' || s.eq.includes(e.e), tag + ' Gerät fehlt: ' + e.id); assert.ok(it.sets > 0 && it.tgt > 0); assert.equal(it.t, e.t); }
+    }
+    n++;
+  }
+  assert.ok(n > 400);
+});
+test('Calisthenics bleibt beim Körpergewicht, Studio-Pläne nutzen Gewichte', () => {
+  const c = generate({ goal: 'calis', focus: 'grund', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  assert.ok(c.days.every((d) => d.items.every((i) => by[i.ex].c === 'c')));
+  const m = generate({ goal: 'muskel', focus: 'auto', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  assert.ok(m.days[0].items.filter((i) => by[i.ex].e !== 'none').length >= 4);
+  const k = generate({ goal: 'kraft', focus: 'auto', lvl: 2, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+  assert.deepEqual([k.days[0].items[0].sets, k.days[0].items[0].tgt], [5, 5]);
+});
+test('Skill-Plan richtet sich nach abgehakten Stufen', () => {
+  const o = { goal: 'calis', focus: 'pl', lvl: 3, eq: ['bar', 'dip'], days: 3 };
+  const a = generate({ ...o, done: { pl_lean: 1, crow: 1, pseudo_planche_pu: 1 } }, EXERCISES);
+  assert.ok(a.days[0].items.some((i) => i.ex === 'pl_tuck'));
+});
+test('Kalorien, Bestwert und Trend', () => {
+  const s = { dur: 3600, rpe: 6, items: [{ ex: 'bankdruecken', sets: [{ v: 10, w: 60, done: 1 }, { v: 8, w: 70, done: 1 }] }] };
+  const k = kcal(s, 80, by); assert.ok(k > 250 && k < 500, 'kcal ' + k);
+  assert.ok(kcal({ ...s, items: [{ ex: 'laufen', sets: [{ v: 3600, done: 1 }] }] }, 80, by) > 600);
+  assert.equal(Math.round(metric(s.items[0], by.bankdruecken).v), 89);
+  assert.equal(metric({ sets: [{ v: 40, done: 1 }, { v: 55, done: 1 }] }, by.plank).v, 55);
+  const pm = { kg: 80, cm: 180, age: 30, sex: 'm', act: 3 }, pf = { kg: 60, cm: 165, age: 30, sex: 'f', act: 1 };
+  assert.equal(bmr(pm), 1780); assert.equal(bmr(pf), 1320); assert.equal(tdee(pm), 2759); assert.equal(tdee(pf), 1584);
+  assert.ok(kcal(s, pf, by) < kcal(s, pm, by), 'leichter + kleiner = weniger kcal');
+  assert.equal(kcal(s, 80, by), kcal(s, { kg: 80 }, by));
+  assert.equal(trend([10, 10, 10, 12, 12, 13]), 1); assert.equal(trend([12, 12, 10, 10]), -1); assert.equal(trend([10]), 0);
+});
+
+test('Jede Übung hat eine eigene 3D-Bewegung, Beschreibungen finden die passende', async () => {
+  const A = await import('../js/anim.js'), { EXERCISES: E } = await import('../js/exercises.js'), M = A._test.MOVES;
+  for (const e of E) assert.ok(M[A._test.BY_ID[e.id]] || M[A._test.BY_PAT[e.p]], 'keine Bewegung: ' + e.id);
+  for (const k of Object.keys(A._test.WORDS)) assert.ok(M[k], 'Schlüsselwort ohne Bewegung: ' + k);
+  assert.equal(A.guess('Sandsack vom Boden heben wie beim Kreuzheben')[0].k, 'deadlift');
+  assert.equal(A.guess('Liegestütze mit engen Händen')[0].k, 'pushclose');
+  // Mehrzahl, Umlaute, englische Namen und Calisthenics-Skills werden erkannt
+  for (const [t, k] of [['Klimmzüge', 'pullup'], ['Pull ups', 'pullup'], ['Kniebeugen', 'squat'], ['Squats', 'squat'], ['Front Lever', 'fl'], ['Skin the Cat', 'skincat'], ['Toes to bar', 't2b'],
+    ['Negative Klimmzüge', 'pullneg'], ['Archer Liegestütz', 'archer'], ['Hängendes Beinheben', 'hlegraise'], ['Australian Pull-ups', 'row'], ['Handstand', 'hs'], ['Pistol Squat', 'pistol'], ['Ausfallschritte', 'lunge']])
+    assert.equal(A.guess(t)[0].k, k, t);
+  assert.equal(A.guess('Blablub', { m: 'brust' })[0].score, 0);
+  const names = Object.keys(A._test.WORDS).map(A.moveName); assert.ok(names.every((n) => n.length > 1));
+  assert.equal(A.moveOf({ mv: 'squat' }), M.squat);
+});
+
+test('Abzeichen und Serie', async () => {
+  const ST = await import('../js/stats.js'), W = 7 * 864e5, t0 = new Date(2026, 0, 5, 18).getTime();
+  const log = [0, 1, 2].map((i) => ({ date: t0 + i * W, dur: 1800, rpe: 6, kcal: 200, items: [] }));
+  const b = Object.fromEntries(ST.badges(log).map((x) => [x.id, x.got]));
+  const bc = Object.fromEntries(ST.badges(log, { d: 1, w: 0 }).map((x) => [x.id, x.got])); assert.ok(bc.c1 && !bc.cw && !b.c1);
+  assert.ok(b.n1 && b.w3 && !b.n5 && !b.w8 && !b.long);
+  assert.equal(ST.streak(log, t0 + 2 * W + 864e5), 3);
+});
+
+test('Vergleichs-Karte für Trainingspartner', async () => {
+  const ST = await import('../js/stats.js'), now = Date.UTC(2026, 5, 10);
+  const by = { a: { id: 'a', p: 'push' }, c: { id: 'c', own: 1 } }, it = (ex, v) => ({ ex, sets: [{ v, w: 0, done: 1 }] });
+  const log = [{ date: now - 40 * 864e5, dur: 600, kcal: 50, items: [it('a', 12)] }, { date: now - 864e5, dur: 1800, kcal: 200, items: [it('a', 8), it('c', 5)] }];
+  const c = ST.card(log, now, by);
+  assert.equal(c.w, 1); assert.equal(c.m, 30); assert.equal(c.k, 200); assert.equal(c.t, 2);
+  assert.ok(c.b.a && !c.b.c); assert.equal(c.b.a[0], 12);
+  const ch = (k) => ST.chalVal(log, { k, a: now - 7 * 864e5, e: now });
+  assert.deepEqual([ch('w'), ch('m'), ch('k'), ch('s')], [1, 30, 200, 2]);
+  assert.equal(ST.chalVal(log, { k: 'x', x: 'a', a: now - 7 * 864e5, e: now }), 8);
+});
+
+test('Ernährung: Bedarf, Tagesplan, Barcode', async () => {
+  const F = await import('../js/food.js');
+  const base = { sex: 'm', age: 30, cm: 180, act: 1.55 };
+  const n = Object.fromEntries(Object.keys(F.NGOALS).map((g) => [g, F.needs({ ...base, goal: g }, 80)]));
+  assert.ok(n.cut.kcal < n.hold.kcal && n.hold.kcal < n.lean.kcal && n.lean.kcal < n.bulk.kcal);
+  assert.equal(n.hold.bmr, Math.round(10 * 80 + 6.25 * 180 - 5 * 30 + 5));
+  assert.ok(F.needs({ ...base, sex: 'f', age: 50, cm: 150, act: 1.3, goal: 'cut' }, 45).kcal >= 1200);
+  for (const g of Object.keys(F.NGOALS)) for (let seed = 0; seed < 7; seed++) {
+    const pl = F.dayPlan(n[g], g, seed);
+    assert.equal(pl.meals.length, 4);
+    assert.ok(Math.abs(pl.tot.k - n[g].kcal) / n[g].kcal < 0.12, `${g}/${seed}: ${pl.tot.k} statt ${n[g].kcal}`);
+    assert.ok(Math.abs(pl.tot.p - n[g].p) / n[g].p < 0.15, `${g}/${seed}: Eiweiß ${pl.tot.p} statt ${n[g].p}`);
+    // Ausschlüsse: nichts Verbotenes im Plan, Kalorien passen trotzdem
+    for (const ex of [['fleisch', 'fisch'], ['fleisch', 'fisch', 'milch', 'ei'], ['nuss'], ['milch']]) {
+      const banned = new Set(ex.flatMap((k) => F.EXCL[k][1])), v = F.dayPlan(n[g], g, seed, { ex });
+      assert.ok(!v.meals.some((m) => m.items.some((it) => banned.has(it.id))), `${g}/${seed}/${ex}: verbotenes Lebensmittel`);
+      assert.ok(Math.abs(v.tot.k - n[g].kcal) / n[g].kcal < 0.12, `${g}/${seed}/${ex}: ${v.tot.k} statt ${n[g].kcal}`);
+      assert.ok(v.tot.p >= n[g].p * 0.7, `${g}/${seed}/${ex}: Eiweiß ${v.tot.p} < ${n[g].p}`);
+    }
+    assert.notEqual(F.dayPlan(n[g], g, seed, { sw: [1] }).meals[0].n, pl.meals[0].n);
+  }
+  assert.ok(F.eanOk('4006381333931') && !F.eanOk('4006381333932') && F.eanOk('96385074'));
+  const p = F.fromOFF({ product_name: 'Skyr', brands: 'Test', nutriments: { 'energy-kcal_100g': 63, proteins_100g: 11, carbohydrates_100g: 4, fat_100g: 0.2 } }, '123');
+  assert.equal(p.k, 63); assert.equal(p.p, 11);
+  assert.equal(F.sum([{ k: 100, p: 10, c: 5, f: 1, g: 200 }]).k, 200);
+  // Einkaufsliste: Summe der Woche = Summe der Tagespläne, jedes Lebensmittel nur einmal
+  const sl = F.shopList(n.lean, 'lean', 0, { ex: ['fisch'] }), flat = sl.flatMap((c) => c.items);
+  assert.equal(new Set(flat.map((x) => x.id)).size, flat.length);
+  let gsum = 0; for (let d = 0; d < 7; d++) gsum += F.dayPlan(n.lean, 'lean', d, { ex: ['fisch'] }).meals.flatMap((m) => m.items).reduce((a, x) => a + x.g, 0);
+  assert.equal(flat.reduce((a, x) => a + x.g, 0), gsum); assert.ok(!flat.some((x) => F.EXCL.fisch[1].includes(x.id)));
+  assert.equal(F.buyAmount({ g: 1240 }), '1,3 kg'); assert.equal(F.buyAmount({ g: 121 }), '130 g'); assert.equal(F.buyAmount({ g: 130, u: 60 }), '3 Stück');
+  // Wochenrückblick
+  const mon = '2026-12-07', at = (k, h = 12) => new Date(k + 'T' + String(h).padStart(2, '0') + ':00').getTime();
+  const wr = F.weekReview({ food: { '2026-12-07': [{ k: 200, p: 20, c: 0, f: 0, g: 1000 }], '2026-12-09': [{ k: 300, p: 10, c: 0, f: 0, g: 1000 }], '2026-12-14': [{ k: 999, p: 1, c: 0, f: 0, g: 100 }] }, health: { '2026-12-08': { w: 2000, sl: 7 }, '2026-12-10': { w: 3000, sl: 0 } },
+    weights: [{ d: at('2026-12-05'), kg: 80 }, { d: at('2026-12-12'), kg: 79.4 }], log: [{ date: at('2026-12-08'), kcal: 300 }, { date: at('2026-12-13', 23), kcal: 200 }, { date: at('2026-12-14'), kcal: 500 }], need: { kcal: 2500, p: 150 }, goal: 'cut' }, mon);
+  assert.equal(wr.nEat, 2); assert.equal(wr.kAvg, 2500); assert.equal(wr.pAvg, 150); assert.equal(wr.wAvg, 2500); assert.equal(wr.slAvg, 7); assert.equal(wr.train, 2); assert.equal(wr.burn, 500); assert.equal(wr.dkg, -0.6); assert.equal(wr.verdict.ok, true);
+  assert.equal(F.weekReview({ weights: [{ d: at('2026-12-05'), kg: 80 }, { d: at('2026-12-12'), kg: 80.2 }], need: { kcal: 2500 }, goal: 'cut' }, mon).verdict.ok, false);
+  assert.equal(F.weekReview({ need: { kcal: 2500 }, goal: 'lean' }, mon).verdict.ok, null); assert.equal(F.weekReview({}, mon).verdict, null);
+  // Anpassung des Kalorienziels
+  const NOW = at('2026-12-13'), DD = 864e5, fd = {}; for (let i = 0; i < 14; i++) fd[F.dayKey(NOW - i * DD)] = [{ k: 200, p: 15, c: 0, f: 0, g: 1000 }];
+  const wt = (a, b) => [{ d: NOW - 14 * DD, kg: a }, { d: NOW - DD, kg: b }];
+  assert.equal(F.suggest({ weights: wt(80, 80.1), food: fd, goal: 'cut' }, NOW).delta, -150);
+  assert.equal(F.suggest({ weights: wt(80, 79.2), food: fd, goal: 'cut' }, NOW), null);
+  assert.equal(F.suggest({ weights: wt(80, 80), food: fd, goal: 'lean' }, NOW).delta, 150);
+  assert.equal(F.suggest({ weights: wt(80, 82), food: fd, goal: 'lean' }, NOW).delta, -150);
+  assert.equal(F.suggest({ weights: wt(80, 80.1), food: fd, goal: 'cut', adjT: NOW - 3 * DD }, NOW), null);
+  assert.equal(F.suggest({ weights: wt(80, 80.1), food: {}, goal: 'cut' }, NOW), null);
+  assert.equal(F.suggest({ weights: [{ d: NOW - DD, kg: 80 }], food: fd, goal: 'cut' }, NOW), null);
+  assert.equal(F.needs({ ...base, goal: 'hold', adj: -150 }, 80).kcal, n.hold.kcal - 150);
+  // Ernährungs-Abzeichen
+  const nb = (d) => Object.fromEntries(F.nbadges(d).map((b) => [b.id, b.got]));
+  assert.ok(!Object.values(nb({})).some(Boolean)); assert.equal(F.nbadges({}).length, 10);
+  const got = nb({ food: fd, health: Object.fromEntries(Object.keys(fd).map((k) => [k, { w: 3000, sl: 7.5 }])), need: { kcal: 2000, p: 150 }, wgoal: 2750, scans: 10, recipes: 1 });
+  assert.ok(got.e1 && got.e7 && !got.e30 && got.p5 && !got.p25 && got.kz7 && got.wa7 && got.sl7 && got.sc10 && got.rz1);
+  const rz = F.recipe('Chili', [{ k: 250, p: 26, c: 0, f: 16, g: 400 }, { k: 130, p: 2.7, c: 28, f: 0.3, g: 600 }], 4);
+  assert.equal(rz.u, 250); assert.equal(rz.k, 178); assert.ok(Math.abs(rz.k * rz.u / 100 * 4 - (1000 + 780)) < 10); assert.equal(F.recipe('x', [], 2), null);
+});
+
+test('Einsteiger-Hilfe: Varianten, Einstufung, Technik', async () => {
+  const C = await import('../js/coach.js');
+  for (const L of C.LADDERS) for (const id of L) assert.ok(by[id], 'unbekannt: ' + id);
+  const none = new Set(['none']), bar = new Set(['none', 'bar', 'dip', 'ring']);
+  assert.equal(C.variant('liegestuetz', -1, none, by), 'knie_liegestuetz');
+  assert.equal(C.variant('liegestuetz', 1, none, by), 'decline_liegestuetz');
+  assert.equal(C.variant('erhoehte_liegestuetz', -1, none, by), null);
+  assert.equal(C.variant('tisch_rudern', 1, none, by), null);
+  assert.equal(C.variant('tisch_rudern', 1, bar, by), 'australian');
+  assert.equal(C.variant('klimmzug', -1, bar, by), 'chinup');
+  assert.equal(C.variant('bankdruecken', -1, bar, by), null);
+  assert.equal(C.rate({ pu: 0, sq: 1, kz: 0, pl: 1 }), 1);
+  assert.equal(C.rate({ pu: 2, sq: 2, kz: 1, pl: 2 }), 2);
+  assert.equal(C.rate({ pu: 3, sq: 3, kz: 1, pl: 3 }), 2);
+  assert.equal(C.rate({ pu: 3, sq: 3, kz: 2, pl: 2 }), 3);
+  const p = generate({ goal: 'calis', focus: 'auto', lvl: 1, days: 3, eq: ['bar'], done: {} }, EXERCISES);
+  C.adapt(p, { pu: 0, sq: 0, kz: 0, pl: 0 }, by);
+  const ids = p.days.flatMap((d) => d.items.map((i) => i.ex));
+  assert.ok(!ids.includes('liegestuetz') && !ids.includes('klimmzug') && !ids.includes('chinup'));
+  for (const d of p.days) assert.equal(new Set(d.items.map((i) => i.ex)).size, d.items.length);
+  for (const e of EXERCISES) { assert.ok(C.hasTips(e), 'kein Muster: ' + e.p); const t = C.tips(e); assert.ok(t.ok.length >= 2 && t.err.length >= 2 && t.br); }
+  assert.ok(C.tips(by.bankdruecken).w && !C.tips(by.liegestuetz).w);
+});
+
+test('Handmaße passen zur Art des Lebensmittels', async () => {
+  const F = await import('../js/food.js'), g = (id) => F.handMeasures(F.FBY[id]).map((x) => x[1] + ' ' + x[2]).join(', ');
+  for (const f of F.FOODS) { const h = F.handMeasures(f); assert.ok(h.length === 3 && h.every((x) => x[2] > 0), f.id); }
+  const all = Object.fromEntries(F.FOODS.map((f) => [f.id, g(f.id)]));
+  const has = (re, word) => { const ids = F.FOODS.filter((f) => re.test(f.n)); assert.ok(ids.length, 'kein Treffer ' + re); for (const f of ids) assert.ok(all[f.id].includes(word), f.n + ' → ' + all[f.id]); };
+  has(/Hähnchenbrust|Lachs|Tofu/, 'Handfläche'); has(/^Reis \(|Nudeln \(gekocht|Kartoffel/, 'Faust'); has(/Olivenöl|Butter$/, 'Esslöffel'); has(/Mandeln|Walnüsse/, 'Handvoll'); has(/Haferflocken/, 'Handvoll'); has(/Brokkoli|Apfel/, 'Faust');
+  assert.equal(F.handMeasures({ rz: 1, k: 100, p: 5, c: 5, f: 5 }).length, 0);
+});
+
+test('Blutwerte: Einordnung, Erkennen aus Text, Hinweise', async () => {
+  const H = await import('../js/health.js'), F = await import('../js/food.js');
+  assert.equal(H.status('ferr', 20, 'm'), -1); assert.equal(H.status('ferr', 20, 'f'), 0); assert.equal(H.status('ldl', 160), 1); assert.equal(H.status('hdl', 80), 0); assert.equal(H.status('vitd', ''), null);
+  const txt = `Laborbefund vom 02.12.2026   Patient: Test
+Untersuchung Ergebnis Einheit Referenzbereich
+Hämoglobin 14,8 g/dl 13,5 - 17,5
+MCH (HbE) 29 pg 27 - 34
+Ferritin 22 ng/ml 30 - 400
+25-OH-Vitamin D3 41 nmol/l 50 - 175
+Vitamin B12 310 pmol/l 145 - 569
+Magnesium 0,71 mmol/l 0,75 - 1,05
+Glukose nüchtern 5,1 mmol/l 3,9 - 5,5
+HbA1c 5,2 % < 5,7
+Cholesterin gesamt 212 mg/dl < 200
+LDL-Cholesterin 141 mg/dl < 130
+HDL-Cholesterin 52 mg/dl > 40
+Triglyceride 96 mg/dl < 150
+TSH basal 1,84 mU/l 0,4 - 4,0
+CRP < 0,5 mg/l < 5
+CK 412 U/l < 190
+Kreatinin 0,9 mg/dl 0,7 - 1,2`;
+  const v = H.parseLab(txt);
+  assert.deepEqual(v, { hb: 14.8, ferr: 22, vitd: 16.4, b12: 420, mg: 0.71, glu: 91.8, hba1c: 5.2, chol: 212, ldl: 141, hdl: 52, tg: 96, tsh: 1.84, crp: 0.5, ck: 412 });
+  const a = H.advice(v, 'm'), keys = a.map((x) => x.key);
+  assert.deepEqual(keys.sort(), ['chol', 'ck', 'ferr', 'ldl', 'mg', 'vitd']);
+  for (const x of a) { assert.ok(x.t && x.train); for (const id of x.foods) assert.ok(F.FBY[id], 'unbekannt: ' + id); }
+  assert.deepEqual(H.parseLab('Vitamin B12 12 Uhr\nHb 9,1 mmol/l\nZink 11,5 µmol/l'), { hb: 14.7, zn: 75.2 });
+  assert.equal(H.advice({}, 'm').length, 0); assert.ok(H.boostIds(v, 'm').includes('linsen'));
+  assert.equal(H.bmi(80, 180).v, 24.7);
+  // Tagesplan bevorzugt Lebensmittel für auffällige Werte, trifft die Ziele trotzdem
+  const need = F.needs({ goal: 'hold', sex: 'm', age: 30, cm: 180, act: 1.45 }, 80), boost = H.boostIds({ ferr: 10 }, 'm');
+  let hit = 0, base = 0; const cnt = (pl) => pl.meals.flatMap((m) => m.items).filter((it) => boost.includes(it.id)).length;
+  for (let s = 0; s < 7; s++) { const p = F.dayPlan(need, 'hold', s, { boost }); hit += cnt(p); base += cnt(F.dayPlan(need, 'hold', s)); assert.ok(Math.abs(p.tot.k / need.kcal - 1) < 0.08, 'kcal ' + s); }
+  assert.ok(hit > base, `${hit} > ${base}`);
+});
+
+test('Recovery-Plan bleibt locker: nur Physio, Mobility und leichte Ausdauer', () => {
+  for (const focus of ['aktiv', 'mobil']) {
+    const p = generate({ goal: 'recovery', focus, lvl: 2, eq: EQ_SETS[3].eq, days: 4 }, EXERCISES);
+    for (const d of p.days) for (const i of d.items) assert.ok(['mob', 'cardio', 'physio'].includes(by[i.ex].p), focus + ': ' + i.ex);
+    for (const d of p.days) for (const i of d.items) if (by[i.ex].p === 'cardio') assert.ok(i.tgt <= 30 * 60 && by[i.ex].id !== 'laufen');
+  }
+  const a = generate({ goal: 'recovery', focus: 'aktiv', lvl: 1, eq: [], days: 3 }, EXERCISES);
+  assert.ok(a.days.some((d) => d.items.some((i) => by[i.ex].p === 'cardio')));
+});
+
+test('Recovery nach Körperpartie: Physio-Übungen der gewählten Partie, jede mit eigener Bewegung', async () => {
+  const A = await import('../js/anim.js'), { ZONE } = await import('../js/plans.js');
+  const phys = EXERCISES.filter((e) => e.p === 'physio');
+  for (const z of Object.keys(ZONE)) assert.ok(phys.filter((e) => e.z === z).length >= 3, 'zu wenig Übungen: ' + z);
+  for (const e of phys) assert.ok(ZONE[e.z] && e.c === 'p', e.id);
+  assert.equal(new Set(phys.map((e) => A._test.BY_ID[e.id])).size, phys.length, 'jede Physio-Übung hat eine eigene Bewegung');
+  for (const z of Object.keys(ZONE)) {
+    const p = generate({ goal: 'recovery', focus: z, lvl: 1, eq: [], days: 3 }, EXERCISES);
+    for (const d of p.days) { assert.ok(d.items.every((i) => by[i.ex].p === 'physio'), z); assert.equal(by[d.items[0].ex].z, z, z); }
+  }
+  const s = generate({ goal: 'recovery', focus: 'schulter', lvl: 1, eq: ['band'], days: 2 }, EXERCISES);
+  assert.ok(s.days.some((d) => d.items.some((i) => i.ex === 'aussenrot_band')));
+});
+
+test('Baukasten: eigene Animation wird gespeichert und abgespielt', async () => {
+  const { fromMove } = await import('../js/editor.js');
+  const { moveOf, moveByKey, validAnim, _test } = await import('../js/anim.js');
+  const a = fromMove(moveByKey('lunge'));
+  assert.ok(validAnim(a) && a.a.f2 && a.b.f2, 'zweites Bein fehlt');
+  assert.ok(a.ed === 1 && Math.abs(Math.hypot(a.a.s[0] - a.a.h[0], a.a.s[1] - a.a.h[1]) - 21.02) < 0.2, 'Rumpflänge');
+  const e = { id: 'x1', m: 'quad', anim: JSON.parse(JSON.stringify(a)) }, m = moveOf(e);
+  assert.notEqual(m, e.anim); m._fit = { x: 1 }; assert.ok(!JSON.stringify(e).includes('_fit'), 'Arbeitsdaten landen im Speicher');
+  for (const t of [0, 0.5, 1]) { const J = _test.joints(m, t); assert.ok([J.h, J.s, ...J.leg, ...J.arm].every((p) => p.every(Number.isFinite))); }
+  assert.equal(moveOf({ id: 'x2', m: 'quad', anim: { a: {} } }), _test.MOVES.squat, 'kaputte Animation fällt zurück');
+  const { phase } = await import('../js/anim.js');
+  assert.equal(phase({ hold: 1, stay: 1 }, 1.5), 1, 'Halten bleibt in der Endhaltung');
+  const P = { h: [50, 56], s: [50, 30], ha: [50, 50], f: [50, 90] }, j = (e) => _test.joints({ a: { ...P, e }, b: {}, p: [] }, 0).arm[0][0];
+  assert.ok(j([58, 40]) > 50 && j([42, 40]) < 50, 'Ellbogen-Punkt bestimmt die Knickrichtung');
+});
+
+test('Varianten: jede Gruppe zeigt auf echte Übungen, neue Varianten sind erreichbar', async () => {
+  const { VARIANTS, variantsOf } = await import('../js/plans.js');
+  for (const g of VARIANTS) for (const id of g) assert.ok(by[id], 'Variante fehlt: ' + id);
+  for (const id of ['hip_thrust_kg', 'hip_thrust_1', 'hip_thrust_kh']) assert.ok(variantsOf('hip_thrust').includes(id), id);
+  assert.ok(!variantsOf('hip_thrust').includes('hip_thrust'));
+  assert.ok(variantsOf('pistol').includes('shrimp'), 'Skill-Pfad zählt als Gruppe');
+  assert.deepEqual(variantsOf('gibtsnicht'), []);
+});
+test('Mobility → Animal Walks & Sprünge mischt Gänge und Sprünge', () => {
+  const p = generate({ goal: 'beweglich', focus: 'animal', lvl: 1, eq: [], days: 3 }, EXERCISES);
+  for (const d of p.days) {
+    assert.ok(d.items.filter((i) => by[i.ex].p === 'animal' || i.ex === 'bear_crawl' || i.ex === 'inchworm').length >= 3, d.name);
+    assert.ok(d.items.some((i) => by[i.ex].p === 'plyo'), d.name + ' ohne Sprung');
+  }
+  assert.ok(p.days.some((d) => d.items.some((i) => i.ex === 'froschsprung')));
+});
+
+test('Namen: englisch, deutscher Name als Suchbegriff, keine doppelten Namen', () => {
+  const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+  assert.equal(by.entengang.n, 'Duck Walk'); assert.match(by.entengang.d, /Entengang/);
+  assert.equal(by.liegestuetz.n, 'Push-ups'); assert.equal(by.liegestuetz.d, 'Liegestütze');
+  assert.equal(new Set(EXERCISES.map((e) => e.n.toLowerCase())).size, EXERCISES.length);
+  for (const e of EXERCISES) assert.ok(!/[äöüßÄÖÜ]/.test(e.n), 'deutscher Name: ' + e.n);
+});
+
+test('Pausen richten sich nach Kategorie und Stufe', () => {
+  const ex = (p, l = 1, t = 0) => ({ id: 'x', p, l, t, c: 'c' });
+  const sq = ex('squat', 1);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'main', 'kraft')), [120, 180, 210]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'muskel')), [90, 120, 150]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'iso', 'muskel')), [60, 75, 90]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(sq, l, 'acc', 'fett')), [45, 30, 30]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('hiit', 1, 1), l)), [60, 30, 15]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('plyo'), l)), [60, 90, 120]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('skill_hs', 1, 1), l)), [120, 150, 180]);
+  assert.deepEqual([1, 2, 3].map((l) => restFor(ex('physio', 1, 1), l)), [30, 30, 45]);
+  assert.equal(restFor(ex('mob', 1, 1), 3), 10);
+  assert.equal(restFor(ex('cardio', 1, 1), 2), 0);
+  assert.equal(restFor(ex('squat', 3), 2, 'main', 'kraft'), 210, 'schwere Übung +30 s');
+  assert.equal(defItem(sq, 3, 'main', 'kraft').rest, 210);
+  for (const g of GOALS) for (const f of g.focus) for (const lvl of [1, 2, 3]) {
+    const p = generate({ goal: g.id, focus: f.id, lvl, eq: EQ_SETS[3].eq, days: 3 }, EXERCISES);
+    for (const d of p.days) for (const it of d.items) assert.ok(it.rest >= 0 && it.rest <= 240, g.id + '/' + f.id + ' ' + it.ex + ' Pause ' + it.rest);
+  }
+  assert.ok(Object.values(REST).every((r) => r.length === 4));
+});
+
+test('Technik-Check: zählt Wiederholungen und erkennt typische Fehler', async () => {
+  const P = await import('../js/pose.js');
+  const run = (kind, n, opt, per = 2.4) => { const T = new P.Tracker(kind); for (let i = 0; i < n * per * 30 + 20; i++) { const t = i / 30, ph = Math.min(n, t / per); T.push(P.fake(kind, ph >= n ? 0 : (1 - Math.cos(ph * 2 * Math.PI)) / 2, opt), t); } return T.summary(); };
+  const bad = (s) => s.crit.filter((c) => !c.ok).map((c) => c.key).join();
+  for (const k of ['squat', 'push']) { const s = run(k, 5, {}); assert.equal(s.reps, 5, k); assert.equal(s.score, 100, k + ': ' + bad(s)); assert.equal(s.tips.length, 0); }
+  assert.equal(bad(run('squat', 5, { depth: 55 })), 'depth'); assert.equal(bad(run('squat', 4, { lean: 75 })), 'lean'); assert.equal(bad(run('squat', 6, {}, 0.8)), 'fast');
+  assert.equal(bad(run('push', 5, { depth: 50 })), 'depth'); assert.equal(run('push', 5, { sag: 0.09 }).tips[0].key, 'sag'); assert.equal(run('push', 5, { sag: -0.1 }).tips[0].key, 'pike'); assert.equal(bad(run('push', 5, { top: 132 })), 'lock');
+  // Toleranz: Füße nicht im Bild → zählt trotzdem; kurze Aussetzer werden überbrückt; kleines Wippen zählt nicht
+  const cut = run('squat', 5, { cut: 1 }); assert.equal(cut.reps, 5); assert.equal(cut.rough, 1);
+  // v2.6: Klimmzug, Ausfallschritt, Kreuzheben, Plank
+  assert.equal(P.kindOf({ id: 'klimmzug' }), 'pull'); assert.equal(P.kindOf({ id: 'rdl' }), 'dead'); assert.equal(P.kindOf({ id: 'plank' }), 'plank'); assert.equal(P.kindOf({ id: 'ausfallschritt' }), 'lunge'); assert.equal(P.kindOf({ id: 'bizeps' }), '');
+  { const s = run('pull', 5); assert.equal(s.reps, 5); assert.equal(s.score, 100); const h = run('pull', 5, { depth: 0.5 }); assert.equal(h.reps, 5); assert.equal(h.tips[0].key, 'high'); }
+  { const s = run('lunge', 4); assert.equal(s.reps, 4); assert.equal(run('lunge', 4, { depth: 55 }).tips[0].key, 'depth'); }
+  { const s = run('dead', 5); assert.equal(s.reps, 5); assert.equal(s.score, 100); assert.equal(run('dead', 5, { top: 150 }).tips[0].key, 'hipup'); assert.equal(run('dead', 5, { arm: 1 }).tips[0].key, 'arms');
+    // vom Boden: beginnt unten, das erste Aufrichten zählt mit
+    const T = new P.Tracker('dead'); for (let i = 0; i < 4 * 72 + 30; i++) { const t = i / 30, ph = Math.min(4, t / 2.4); T.push(P.fake('dead', ph >= 4 ? 1 : (1 + Math.cos(ph * 2 * Math.PI)) / 2), t); } assert.equal(T.summary().reps, 4); }
+  // v2.7: Dips, Rudern, Schulterdrücken, Hip Thrust
+  assert.equal(P.kindOf({ id: 'dips' }), 'dip'); assert.equal(P.kindOf({ id: 'lh_rudern' }), 'row'); assert.equal(P.kindOf({ id: 'kh_schulterdruecken' }), 'press'); assert.equal(P.kindOf({ id: 'hip_thrust' }), 'thrust');
+  { assert.equal(run('dip', 5).reps, 5); assert.equal(run('dip', 5).score, 100); assert.equal(run('dip', 5, { depth: 45 }).tips[0].key, 'depth'); assert.equal(run('row', 4).reps, 4); assert.equal(run('row', 4, { depth: 50 }).tips[0].key, 'pullin'); }
+  { const up = (kind, n, opt) => { const T = new P.Tracker(kind); for (let i = 0; i < n * 72 + 40; i++) { const t = i / 30, ph = Math.min(n, t / 2.4); T.push(P.fake(kind, ph >= n ? 0 : (1 - Math.cos(ph * 2 * Math.PI)) / 2, opt), t); } return T.summary(); };
+    assert.equal(up('press', 5).reps, 5); assert.equal(up('press', 5).score, 100); assert.equal(up('press', 4, { low: 0.115 }).tips[0].key, 'low'); assert.equal(up('press', 4, { top: 0.1 }).reps, 0, 'Hanteln nur anheben zählt nicht');
+    assert.equal(up('thrust', 5).reps, 5); assert.equal(up('thrust', 5, { top: 150 }).tips[0].key, 'thrust'); }
+  { const hold = (opt, stand) => { const T = new P.Tracker('plank'); let st; for (let i = 0; i < 20 * 30; i++) st = T.push(P.fake('plank', 0, stand && i > 300 ? { stand: 1 } : opt), i / 30); return [T.summary(), st]; };
+    const [s] = hold({}); assert.ok(s.secs && Math.abs(s.reps - 20) <= 1); assert.equal(s.score, 100);
+    const [g] = hold({ sag: 0.07 }); assert.equal(g.tips[0].key, 'sag'); assert.ok(g.score < 20); assert.equal(hold({ sag: -0.09 })[0].tips[0].key, 'pike');
+    const [u, st] = hold({}, 1); assert.ok(Math.abs(u.reps - 10) <= 1, 'Aufstehen hält die Uhr an'); assert.ok(st.hint); }
+  { const T = new P.Tracker('squat'); let lost = 0; for (let i = 0; i < 5 * 2.4 * 30 + 20; i++) { const t = i / 30, ph = Math.min(5, t / 2.4), gap = i > 60 && i % 40 < 12; const st = T.push(gap ? null : P.fake('squat', ph >= 5 ? 0 : (1 - Math.cos(ph * 2 * Math.PI)) / 2), t); if (!st.ready) lost++; } assert.equal(lost, 0); assert.ok(T.summary().reps >= 4); }
+  assert.equal(run('squat', 5, { depth: 25 }).reps, 0);
+  // ohne sichtbaren Körper: nicht bereit, keine Wiederholung
+  const T = new P.Tracker('squat'); assert.equal(T.push(null, 0).ready, false); assert.equal(T.push([...Array(33)].map(() => ({ x: 0.5, y: 0.5, visibility: 0.1 })), 0.1).ready, false); assert.equal(T.summary().reps, 0);
+  assert.equal(P.kindOf(by.kniebeuge_kg), 'squat'); assert.equal(P.kindOf(by.liegestuetz), 'push'); assert.equal(P.kindOf(by.klimmzug), 'pull'); assert.equal(P.kindOf(by.bankdruecken), '');
+  assert.ok(Math.abs(P.ang({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }) - 90) < 1e-6);
+});
