@@ -4,7 +4,8 @@ Web-App fürs iPhone (über „Zum Home-Bildschirm“): Ziel wählen, Trainingsp
 
 Live: https://alexdik7.github.io/Gaming-Gang/formwerk/
 
-## Was die App kann (v2.9.0)
+## Was die App kann (v2.9.1)
+- **Neu in v2.9.1:** In der Trainings-Übersicht sind während einer Pause die Übungen grün gestrichelt markiert, die andere Muskeln trainieren („geht in der Pause“).
 - **Neu in v2.9 (Kastel Sports + Formwerk, Schritt 1):** Trainingsort (Zuhause, Fitnesspark, Studio) plus frei wählbare Zusatzgeräte im Plan-Assistenten, Faszienrolle und Plyo-Box mit 7 neuen Übungen, anspruchsvolle Skills (Pistol, HSPU, One-Arm …) bekommen längere Pausen. Spielstände aus Kastel Sports werden beim ersten Öffnen übernommen (Körperdaten, Geräte, Hautton), vorher wird eine Sicherung angelegt.
 - **Neu in v2.2:** Technik-Check mit der Kamera (im Training und im Übungsblatt, vorerst Kniebeugen und Liegestütze): Körperpunkt-Erkennung MediaPipe Pose läuft nur auf dem Gerät, zählt Wiederholungen, sagt Hinweise an („Tiefer“, „Hüfte hoch“) und zeigt nach dem Satz eine Auswertung mit Standbild. Es wird kein Video gespeichert oder gesendet.
 - **Neu in v2.1:** mit „Kastel Sports“ (Abzweig von Formwerk v0.3, github.com/moriasnag/Kastel-Sports-, Stand v0.17) zusammengeführt: 291 Übungen (25 Physio nach Körperpartie, Mobility, Animal Walks, Sprünge), Haupt- und Hilfsmuskeln je Übung (25 feine Muskeln), Varianten per ⇄ im Plan und im Training, einseitige Übungen links/rechts getrennt, Pausen-Vorgaben nach Kategorie und Stufe, Baukasten für eigene Animationen, Bibliotheks-Übungen anpassen und zurücksetzen, Ziel Recovery. Schalter im Profil: Übungsnamen auf Englisch (Standard deutsch, Suche findet beide), strenge Pause (Standard aus).
