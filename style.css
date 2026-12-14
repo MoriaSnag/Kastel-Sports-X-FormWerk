@@ -614,3 +614,24 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .rn.inpb .media { opacity: .45; filter: grayscale(.7); outline: 2px solid rgba(255, 99, 99, .45); outline-offset: 3px; }
 .rn.inpb::after { content: '🔒'; position: absolute; right: -2px; top: -4px; font-size: 13px; }
 .olist li.inpb:not(.on) { border-left: 3px solid rgba(255, 99, 99, .5); opacity: .75; } .olist .bkt { font-style: normal; color: #ff8a8a; }
+/* v2.14 – „Heute“ als Dashboard (Kastel-Sports-Aufbau + Ernährung): Trainingsziel, fünf Ringe, Workout-Karte */
+.dash { padding: 14px 10px 10px; }
+.tgoal { display: flex; align-items: center; gap: 12px; margin: 0 4px 12px; padding: 10px 12px; border-radius: 14px; background: var(--c2); }
+.tgoal > i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 17px; color: var(--mu); box-shadow: inset 0 0 0 2px var(--c3, rgba(255, 255, 255, .12)); }
+.tgoal.on > i { background: var(--ok); color: #06150d; box-shadow: none; }
+.tgoal b { display: block; font-size: 15px; } .tgoal small { display: block; font-size: 12px; color: var(--mu); margin-top: 2px; }
+.dash .dh { margin: 0 4px 8px; }
+.rgs.r5 { justify-content: space-between; gap: 4px; padding: 0 2px; }
+.rgs.r5 .rg { width: 19%; max-width: 76px; } .rgs.r5 .rg b { font-size: 12.5px; } .rgs.r5 .rg small { font-size: 9.5px; line-height: 1.25; display: block; } .rgs.r5 .rg circle { stroke-width: 7; }
+.rgs.r5 .rgb { display: block; align-self: flex-start; width: 19%; max-width: 76px; padding: 0; background: none; border: 0; color: inherit; font: inherit; } .rgs.r5 .rgb .rg { width: 100%; max-width: none; }
+.dash .dh { display: flex; justify-content: space-between; align-items: baseline; width: calc(100% - 8px); background: none; border: 0; color: inherit; padding: 0; }
+.dash .dh small { color: var(--mu); font-size: 12px; }
+.rg.fb circle.p { stroke: #c9a46a; } .rg.mi circle.p { stroke: #b58cff; } .mb.mi i { background: #b58cff; }
+.tnext { padding: 16px; } .tnext h2 { margin: 2px 0 4px; font-size: 26px; } .tnext .wmeta { color: var(--mu); font-size: 13px; margin: 0 0 6px; }
+.fstrip { display: flex; gap: 8px; margin: 10px 0 12px; }
+.fstrip > button { flex: 1 1 0; min-width: 0; max-width: 60px; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--c2); color: var(--mu); font-weight: 700; font-size: 13px; padding: 0; }
+.fstrip .media { width: 100%; height: 100%; border-radius: 12px; }
+.lnks { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; }
+.lnks button { color: var(--mu); font-size: 13px; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; background: none; }
+.tnext .prev { margin-top: 10px; }
+.tnext .lbl { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; color: var(--ac2); }

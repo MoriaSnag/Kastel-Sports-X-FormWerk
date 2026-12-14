@@ -87,7 +87,9 @@ async function wake(on) { try { if (on && !lock && navigator.wakeLock) { lock = 
 const TABS = [['home', 'Heute', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>'], ['plans', 'Training', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>'], ['food', 'Essen', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5c-2-1.6-6-.8-6 4 0 4 2.6 8 4.6 8 .7 0 1-.4 1.4-.4s.7.4 1.4.4c2 0 4.6-4 4.6-8 0-4.8-4-5.6-6-4z"/><path d="M12 7.5c0-2 1-3.2 2.8-3.7"/></svg>'], ['stats', 'Fortschritt', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>'], ['profile', 'Profil', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c1-3.6 4-5.3 7.5-5.3s6.500 1.700 7.500 5.300"/></svg>']];
 const easy = () => !!S.profile.easy;
 const q = (k) => `<button class="q" data-a="gl" data-k="${k}" aria-label="Erklärung: ${GLOSS[k][0]}">?</button>`;
-const glrow = (ks) => `<div class="gls"><small>Was heißt …?</small>${ks.map((k) => `<button class="chip" data-a="gl" data-k="${k}">${GLOSS[k][0].replace(/ \(.*/, '')}</button>`).join('')}</div>`;
+/** v2.14: Erklär-Zeilen („Was heißt …?“) und die geführte erste Woche nur, wenn im Profil eingeschaltet (S.profile.help) – die Begriffe bleiben unter Profil → Begriffe. */
+const help = () => !!S.profile.help;
+const glrow = (ks) => !help() ? '' : `<div class="gls"><small>Was heißt …?</small>${ks.map((k) => `<button class="chip" data-a="gl" data-k="${k}">${GLOSS[k][0].replace(/ \(.*/, '')}</button>`).join('')}</div>`;
 const growCard = () => easy() && S.log.length >= (S.profile.easyAsk || 12) ? `<section class="card grow"><small class="vt">${S.log.length} Trainings geschafft 💪</small><h3>Bereit für mehr?</h3><p class="hint l">Du bist kein Anfänger mehr. Schalte Tempo, Supersätze, Zirkel, Erholungswoche und Herausforderungen frei.</p><button class="btn" data-a="easyoff">Alle Funktionen einschalten</button><button class="btn ghost" data-a="easylater">Später</button></section>` : '';
 // ---------- Geführte erste Woche ----------
 const day0 = () => new Date().setHours(0, 0, 0, 0);
@@ -145,7 +147,7 @@ const hello = (st = 0) => `<header class="hd hi"><div><small>${new Date().toLoca
 const estMin = (d) => Math.max(5, Math.round(d.items.reduce((a, it) => a + it.sets * ((it.t ? it.tgt : it.tgt * 3.5) + (it.rest || 90)), 0) / 60 / 5) * 5 + (S.profile.warm === 0 ? 0 : 5));
 
 // ---------- Heute ----------
-PAGES.home = () => {
+const homeOld = () => {
   const p = active();
   if (!p) return hello() + guideCard() + `
     <section class="hero"><div class="logo">K</div><h2>Training, Ernährung, Gesundheit.</h2>
@@ -173,6 +175,28 @@ PAGES.home = () => {
       <label class="fld chk warm"><input type="checkbox" ${S.profile.warm === 0 ? '' : 'checked'} data-c="pset" data-k="warm"> Mit Aufwärmen starten <small>${warmup(d).map((w) => X(w.ex).n).join(' · ')}</small></label>
       <button class="btn ghost" data-a="go" data-p="plan" data-id="${p.id}" data-day="${p.next % p.days.length}">Plan anpassen</button></details>
     </section>` + EAT.homeCard(wk.length, goal) + guideCard() + growCard() + chl + EAT.weekTeaser();
+};
+/** v2.14 Startseite „Heute“ als Dashboard im Stil von Kastel Sports: Trainingsziel + Ernährungsringe, darunter das heutige Workout.
+ *  Die bisherige Startseite bleibt über S.profile.hold (Einstellungen → „Bisherige Startseite“). */
+PAGES.home = () => {
+  if (S.profile.hold) return homeOld();
+  const p = active(), w0 = ST.weekStart(Date.now()), wk = S.log.filter((s) => s.date >= w0), st = ST.streak(S.log, Date.now());
+  const today = S.log.some((s) => new Date(s.date).toDateString() === new Date().toDateString()), goal = p ? Math.min(7, p.days.length) : 0;
+  const top = hello(st) + (S.cur ? `<button class="banner" data-a="resume">${IC.play} Laufendes Training fortsetzen<small>${esc(S.cur.name)}</small></button>` : '') + EAT.dashCard({ today, weekDone: wk.length, weekGoal: goal, plan: !!p });
+  const extra = (help() ? guideCard() + growCard() : '') + chals().filter((c) => c.e > Date.now()).map((c, i) => `<section class="card chs" data-a="go" data-p="stats"><small class="vt">Wochen-Herausforderung</small>${chalCard(c, i, 1)}</section>`).join('') + EAT.weekTeaser();
+  if (!p) return top + `<section class="card tnext"><small class="lbl">Dein Training</small><h2>Noch kein Plan</h2><p class="wmeta">Wähle ein Ziel und bekomme einen passenden Trainingsplan.</p>
+    <button class="btn big" data-a="wiz">Trainingsziel wählen</button><div class="lnks"><button data-a="go" data-p="lib">Übungen ansehen</button></div></section>` + extra;
+  const di = p.next % p.days.length, d = p.days[di], n = d.items.length;
+  return top + `<section class="card tnext"><small class="lbl">Heute · ${esc(p.name)}</small><h2>${esc(d.name)}</h2><p class="wmeta">${n} ${n === 1 ? 'Übung' : 'Übungen'} · ca. ${estMin(d)} min · ${d.items.reduce((a, it) => a + it.sets, 0)} Sätze</p>
+      <div class="fstrip">${d.items.slice(0, 5).map((it) => `<button data-a="ex" data-id="${it.ex}" aria-label="${esc(X(it.ex).n)}">${media(X(it.ex))}</button>`).join('')}${n > 5 ? `<button data-a="dlt" class="more">+${n - 5}</button>` : ''}</div>
+      <button class="btn big" data-a="start" ${n ? '' : 'disabled'}>${IC.play} ${today ? 'Noch ein Training starten' : 'Training starten'}</button>
+      ${p.days.length > 1 ? `<div class="daysel">${p.days.map((x, i) => `<button data-a="pickday" data-i="${i}" class="${i === di ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+      <div class="lnks"><button data-a="dlt">${U.dl ? 'Übungen ausblenden' : 'Übungen ansehen'}</button><button data-a="go" data-p="plan" data-id="${p.id}" data-day="${di}">Anpassen</button></div>
+      ${U.dl ? `<ol class="prev">${d.items.map((it) => `<li data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<span><b>${esc(X(it.ex).n)}</b><small>${line(it)}</small></span></li>`).join('')}</ol>
+      ${d.circ ? '<p class="hint circ">Zirkel – reihum, je ein Satz pro Runde</p>' : ''}
+      ${easy() && !deload() ? '' : `<label class="fld chk"><input type="checkbox" ${deload() ? 'checked' : ''} data-c="del"> Erholungswoche<small class="dl">${deload() ? 'aktiv bis Sonntag: weniger Sätze, 10 % leichter' : 'weniger Sätze, 10 % leichter'}</small></label>`}
+      <label class="fld chk warm"><input type="checkbox" ${S.profile.warm === 0 ? '' : 'checked'} data-c="pset" data-k="warm"> Mit Aufwärmen starten <small>${warmup(d).map((w) => X(w.ex).n).join(' · ')}</small></label>` : ''}
+    </section>` + extra;
 };
 /** Muskel-Karte: der 3D-Körper von vorn und hinten, eingefärbt nach den Sätzen je Muskel. */
 /** Profil: Aussehen der Figur mit Vorschau. */
@@ -388,6 +412,8 @@ PAGES.profile = () => head('Profil') + ME.profileCard() + ONB.levelCard(LVL, day
   <section class="card"><h3>Training</h3><label class="fld">Körpergewicht in kg<input type="number" inputmode="decimal" value="${S.profile.kg}" data-c="kg"></label><p class="hint">Wird nur für die Kalorien-Schätzung gebraucht.</p>
   <label class="fld chk"><input type="checkbox" ${S.profile.sound ? 'checked' : ''} data-c="sound"> Signaltöne für Timer und Pausen</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.en ? 'checked' : ''} data-c="pset" data-k="en"> Übungsnamen auf Englisch</label>
+  <label class="fld chk"><input type="checkbox" ${S.profile.help ? 'checked' : ''} data-c="pset" data-k="help"> Erklär-Hinweise zeigen („Was heißt …?“, geführte erste Woche)</label>
+  <label class="fld chk"><input type="checkbox" ${S.profile.hold ? 'checked' : ''} data-c="pset" data-k="hold"> Bisherige Startseite statt Dashboard</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.wold ? 'checked' : ''} data-c="pset" data-k="wold"> Bisheriger Trainingsablauf (direkt in die Übung, Übersicht nur auf Wunsch)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.lock === 0 ? '' : 'checked'} data-c="pset" data-k="lock"> In der Pause Übungen für dieselben Muskeln sperren (andere Körperregionen dürfen weiter)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.strict ? 'checked' : ''} data-c="pset" data-k="strict"> Strenge Pause – Pause lässt sich nicht überspringen</label>
@@ -912,7 +938,7 @@ const A = {
   wnext: () => { const nx = nextOpen(cur().i); if (nx < 0) return go('finish'); seek(nx); save(); render(); },
   undo: (d) => { const c = cur(), it = c.items[c.i]; it.sets.filter((x) => x.done)[+d.i].done = 0; it.sets.sort((a, b) => b.done - a.done); seek(c.i); save(); render(); },
   addset: () => { const c = cur(), it = c.items[c.i]; it.sets.push(...mkSets(1, it.tgt, c.in ? c.in.w : it.w0, isU(it))); save(); render(); },
-  wend: () => go('finish'), wquit: () => go('home'), wshow: () => { U.wW = cur().i; render(); }, dlt: () => { U.dl = !U.dl; },
+  wend: () => go('finish'), wquit: () => go('home'), wshow: () => { U.wW = cur().i; render(); }, dlt: () => { U.dl = !U.dl; if (!S.profile.hold) render(); },
   rpe: (d) => { cur().rpe = +d.v; save(); render(); },
   wsave: saveWorkout,
   accent: (d) => { S.profile.accent = d.k; save(); applyAccent(); render(); },

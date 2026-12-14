@@ -20,6 +20,9 @@ const out = process.argv[2];
   await shot('03e-schwerpunkt'); await tap('[data-a=wfocus][data-id=grund]'); await shot('04-recovery');
   await tap('.btn.big[data-a=wstep]'); await shot('05-vorschlag');
   await tap('[data-a=wtake]'); await shot('06-heute');
+  // v2.14: Heute als Dashboard – Trainingsziel, fünf Ernährungsringe, Mikronährstoffe als Blatt, keine Erklär-Zeilen
+  ok(await p.$('.dash .tgoal') && (await p.$$('.dash .rgs.r5 .rg')).length === 5 && !(await p.$('.gls')) && await p.$('.tnext [data-a=start]'), 'Dashboard unvollständig');
+  await tap('[data-a=micro]'); ok((await p.$$('.sh .mb.mi')).length === 6, 'Mikronährstoffe fehlen'); await shot('06b-mikros'); await tap('[data-a=close]');
   ok((await txt('h2')).includes('Ganzkörper A'), 'Plan nicht aktiv');
   // Plan anpassen: Satz-Zahl ändern, Übung hinzufügen
   await tap('[data-a=dlt]'); await tap('[data-a=go][data-p=plan]'); await p.fill('[data-c=item][data-k=sets][data-i="0"]', '2'); await p.dispatchEvent('[data-c=item][data-k=sets][data-i="0"]', 'change');

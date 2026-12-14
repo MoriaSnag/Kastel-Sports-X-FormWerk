@@ -29,6 +29,7 @@ Jeder Claude liest diese Datei vor dem ersten Schritt und hält „Laufende Arbe
 | Moria | `claude/project-thread-3q6dfh` (PR 2, bleibt offen) | Erster Zusammenführungs-Versuch; Inhalt doppelt zu v2.10.0, die vier fehlenden Teile kommen mit PR `claude/uebungen-figur`. | – |
 | Moria | `claude/uebungen-figur` | v2.11.0: eine Übungsbibliothek (muskeln.txt ergänzt), Studio-Figur mit Hauttönen als Standard, Figuren-Stabilität, Pausen-Markierung, Kastel-Körperdaten übernehmen | `js/body.js`, `js/store.js`, `js/app.js` (figCard, look, Übersicht), `style.css` (Block v2.11), `tools/` |
 | Moria | `claude/workout-ablauf` | v2.12.0: Workout-Ablauf wie Kastel Sports: Übersicht mit Fortschritt in Prozent und Timer; alter Ablauf bleibt umschaltbar | `js/app.js` (Training), `style.css` |
+| Moria | `claude/heute-dashboard` | v2.14.0: Heute als Dashboard (Training + Ernährung), Erklär-Hinweise nur auf Wunsch. Berührt Alex' `js/eat.js` nur mit einer neuen Funktion `dashCard` + Blatt `microSheet`/`A.micro`; neue Datei `js/micro.js` | `js/app.js` (Startseite, Einstellungen), `js/eat.js` (nur Zusatz), `js/micro.js`, `style.css` (Block v2.14) |
 | Alex | `claude/technik-check-training` (PR 4) | v2.10.1: Technik-Check repariert und im Training startbar | `js/check.js`, `js/onb.js`, `js/app.js` |
 
 ## Wichtig zu wissen

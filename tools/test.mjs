@@ -485,3 +485,14 @@ test('Übungen: jede Übung hat Muskeln in tools/muskeln.txt (build.py bricht so
   const mu = new Set(fs.readFileSync(new URL('./muskeln.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((l) => l.split('|')[0]));
   assert.deepEqual(EXERCISES.filter((e) => !mu.has(e.id)).map((e) => e.id), []);
 });
+
+// ---------- v2.14: Ballaststoffe und Mikronährstoffe fürs Dashboard ----------
+test('Mikronährstoffe: Werte für jedes Lebensmittel, Tagessumme und Abdeckung', async () => {
+  const { dayMicro, hasData, MICROS, FIBER } = await import('../js/micro.js');
+  const { FOODS } = await import('../js/food.js');
+  assert.deepEqual(FOODS.filter((f) => !hasData(f.id)).map((f) => f.id), [], 'jedes Lebensmittel braucht eine Zeile in micro.js');
+  const r = dayMicro([{ id: 'hafer', g: 100 }, { id: 'brokkoli', g: 200 }, { id: 'ean123', g: 100 }], 'f');
+  assert.equal(r.fb, 16); assert.equal(r.micros.find((m) => m.k === 'vc').v, 180); assert.equal(r.micros.find((m) => m.k === 'fe').ref, 15);
+  assert.ok(Math.abs(r.known - 0.75) < 1e-9); assert.ok(r.score > 0 && r.score <= 1); assert.equal(MICROS.length, 5); assert.equal(FIBER, 30);
+  assert.deepEqual(dayMicro([], 'm').score, 0);
+});
