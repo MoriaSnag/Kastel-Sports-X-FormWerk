@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.15.0';
+const VERSION = '2.17.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -110,7 +110,7 @@ function guideCard() {
     ${now.map(row).join('')}${old.length ? `<small class="vt">Noch offen</small>${old.slice(0, over ? 16 : 3).map(row).join('')}` : ''}
     ${over ? `<button class="btn" data-a="gend">Erste Woche abschließen</button>` : ''}</section>`;
 }
-const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
+const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', past: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
 // Seitenwechsel: zwischen Reitern gleitet die Seite in Richtung des Reiters, sonst blendet sie ein
 function slide(c) { main.classList.remove('sw', 'sl', 'sr'); void main.offsetWidth; main.classList.add(c); }
 function go(page, arg = {}) { if (page === 'week') gmark('week'); const ix = (p) => TABS.findIndex((t) => t[0] === ROOT[p]), a = ix(U.page), b = ix(page); U.page = page; U.arg = arg; closeSheet(); render(); main.scrollTop = 0; slide(a < 0 || b < 0 || a === b ? 'sw' : b > a ? 'sl' : 'sr'); }
@@ -296,7 +296,7 @@ const libList = () => {
 };
 PAGES.lib = () => {
   const f = U.f, pk = U.arg.pick, sel = (k, o, all) => `<select data-c="filter" data-k="${k}"><option value="">${all}</option>${Object.entries(o).map(([v, n]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  return head(pk ? 'Übung wählen' : 'Übungen', pk ? 'plan' : '', pk ? '' : `<button class="ic" data-a="newex">＋</button>`) + `
+  return head(pk ? 'Übung wählen' : 'Übungen', pk ? (pk.past ? 'past' : 'plan') : '', pk ? '' : `<button class="ic" data-a="newex">＋</button>`) + `
     ${pk ? '' : tseg('lib')}
     <input class="search" type="search" placeholder="Suchen …" value="${esc(f.q)}" data-c="q" autocapitalize="off">
     <div class="chips">${[['', 'Alle'], ...Object.entries(CAT)].map(([v, n]) => `<button class="chip ${f.c === v ? 'on' : ''}" data-a="fcat" data-v="${v}">${n}</button>`).join('')}</div>
@@ -322,9 +322,9 @@ function chart(pts, label) {
 function calendar() {
   const now = new Date(), m = new Date(now.getFullYear(), now.getMonth() + (U.calM || 0), 1), y = m.getFullYear(), mo = m.getMonth(), n = new Date(y, mo + 1, 0).getDate(), off = (m.getDay() + 6) % 7;
   const by = {}; S.log.forEach((s) => { const d = new Date(s.date); if (d.getFullYear() === y && d.getMonth() === mo) (by[d.getDate()] = by[d.getDate()] || []).push(s); });
-  const cells = [...Array(off)].map(() => '<i></i>').concat([...Array(n)].map((_, i) => { const d = i + 1, s = by[d], td = !U.calM && d === now.getDate(); return s ? `<button class="on ${td ? 'td' : ''}" data-a="go" data-p="session" data-id="${s[s.length - 1].id}">${d}</button>` : `<i class="${td ? 'td' : ''}">${d}</i>`; }));
+  const cells = [...Array(off)].map(() => '<i></i>').concat([...Array(n)].map((_, i) => { const d = i + 1, s = by[d], td = !U.calM && d === now.getDate(); if (s) return `<button class="on ${td ? 'td' : ''}" data-a="go" data-p="session" data-id="${s[s.length - 1].id}">${d}</button>`; const t = new Date(y, mo, d); return t <= now ? `<button class="add ${td ? 'td' : ''}" data-a="pastnew" data-d="${ymd(t)}" aria-label="Training am ${d}. nachtragen">${d}</button>` : `<i>${d}</i>`; }));
   return `<section class="card"><div class="calh"><button class="ic" data-a="calm" data-d="-1">‹</button><h3>${m.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</h3><button class="ic" data-a="calm" data-d="1" ${U.calM ? '' : 'disabled'}>›</button></div>
-    <div class="cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div><p class="hint">${Object.keys(by).length} Trainingstage in diesem Monat</p></section>`;
+    <div class="cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div><p class="hint">${Object.keys(by).length} Trainingstage in diesem Monat · leeren Tag antippen zum Nachtragen</p></section>`;
 }
 function badgeGrid() {
   chCheck(); const b = ST.badges(S.log, S.chs).concat(EAT.badges()), got = b.filter((x) => x.got).length;
@@ -373,7 +373,7 @@ function partners() {
     <textarea id="vcode" placeholder="FWV. … oder FWC. … Code vom Partner"></textarea><button class="btn ghost" data-a="vload">Code laden</button></section>`;
 }
 PAGES.stats = () => {
-  if (!S.log.length) return head('Fortschritt') + `<p class="empty">Noch keine Einheit gespeichert. Nach deinem ersten Training findest du hier Verlauf, Kalorien, Belastung und deine Entwicklung je Übung.</p>` + EAT.statsCard() + badgeGrid();
+  if (!S.log.length) return head('Fortschritt') + `<p class="empty">Noch keine Einheit gespeichert. Nach deinem ersten Training findest du hier Verlauf, Kalorien, Belastung und deine Entwicklung je Übung.</p><button class="btn ghost" data-a="pastnew">＋ Training nachtragen</button>` + EAT.statsCard() + badgeGrid();
   const now = ST.weekStart(Date.now()), W = 7 * 864e5, wk = [...Array(8)].map((_, i) => now - (7 - i) * W);
   const F = { load: ['Belastung', ST.load], kcal: ['kcal', (s) => s.kcal], min: ['Minuten', (s) => Math.round(s.dur / 60)], vol: ['Gewicht (kg)', ST.volume] };
   const vals = wk.map((w) => S.log.filter((s) => s.date >= w - 36e5 && s.date < w + W - 36e5).reduce((a, s) => a + F[U.stat][1](s), 0));
@@ -391,17 +391,64 @@ PAGES.stats = () => {
     <h3>Entwicklung je Übung</h3>
     ${rows.map((r) => { const t = ST.trend(r.se.map((x) => x.v)), l = r.se[r.se.length - 1]; return `<button class="ex" data-a="ex" data-id="${r.id}">${media(X(r.id))}<span><b>${esc(X(r.id).n)}</b><small>${val(l)}${l.unit === 'kg' ? ' geschätzte Maximalkraft' : ''} · ${r.se.length}×</small></span><i class="${ARROW[t][1]}">${ARROW[t][0]}</i></button>`; }).join('')}
     ${EAT.statsCard()}${ONB.levelHist(LVL)}${calendar()}${badgeGrid()}${easy() && !chals().length && !(S.partners || []).length ? '' : partners()}
-    <h3>Verlauf</h3>
-    ${[...S.log].reverse().map((s) => `<button class="opt" data-a="go" data-p="session" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${day(s.date)} · ${dur(s.dur)} · ${s.kcal} kcal · Anstrengung ${s.rpe}/10</small></span><i>›</i></button>`).join('')}`;
+    <div class="vhd"><h3>Verlauf</h3><button class="btn ghost" data-a="pastnew">＋ Nachtragen</button></div>
+    ${[...S.log].reverse().map((s) => `<button class="opt" data-a="go" data-p="session" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${day(s.date)} · ${dur(s.dur)} · ${s.kcal} kcal · Anstrengung ${s.rpe}/10${s.past ? ' · nachgetragen' : ''}</small></span><i>›</i></button>`).join('')}`;
 };
 PAGES.session = () => {
   const s = S.log.find((x) => x.id === U.arg.id); if (!s) return PAGES.stats();
-  return head(s.name, 'stats') + `<p class="hint">${day(s.date)} · ${esc(s.plan || '')}</p>
+  return head(s.name, 'stats') + `<p class="hint">${day(s.date)}${s.plan ? ' · ' + esc(s.plan) : ''}${s.past ? ' · nachgetragen' : ''}</p>
     <section class="tiles"><div><b>${dur(s.dur).replace(' min', '')}</b>Minuten</div><div><b>${s.kcal}</b>kcal</div><div><b>${s.rpe}/10</b>Anstrengung</div><div><b>${ST.load(s)}</b>Belastung</div></section>
     ${s.items.map((it) => `<div class="item"><div class="ih" data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<b>${esc(X(it.ex).n)}</b></div><div class="done">${it.sets.filter((x) => x.done).map((x) => chip(sdl(x) + (it.t ? fmt(x.v) : x.v + (x.w ? ' × ' + kg(x.w) + ' kg' : ' Wdh')))).join('') || chip('ausgelassen')}</div></div>`).join('')}
     ${s.note ? `<section class="card"><h3>Notiz</h3><p>${esc(s.note)}</p></section>` : ''}
     <button class="btn ghost danger" data-a="delsession">Einheit löschen</button>`;
 };
+
+// ---------- Training nachtragen (v2.17) ----------
+// Entwurf liegt nur in U.past (nicht gespeichert); erst „Eintragen“ schreibt eine Einheit mit past: 1 in den Verlauf.
+// Plan-Fortschritt (p.next), Gewichte im Plan und Steigerung bleiben unberührt.
+const ymd = (t) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const pastItem = (it) => ({ ex: it.ex, t: it.t ? 1 : 0, sets: mkSets(it.sets || 3, it.tgt || (it.t ? 30 : 10), it.t ? 0 : it.w || 0, isUni(X(it.ex))) });
+function pastTpl(P, key) {
+  const [pid, di] = (key || '').split(':'), p = plan(pid), d = p && p.days[+di];
+  P.tpl = d ? key : ''; P.items = d ? d.items.map(pastItem) : []; P.name = d ? d.name : 'Training'; P.pname = d ? p.name : ''; P.min = d ? estMin(d) : 45;
+}
+function pastNew(date) {
+  const p = active(), P = { date: date || ymd(Date.now() - 864e5), time: '18:00', rpe: 6, note: '' };
+  pastTpl(P, p ? p.id + ':' + (p.next % p.days.length) : ''); return P;
+}
+PAGES.past = () => {
+  const P = U.past = U.past || pastNew(), sv1 = (x) => x.v > 0;
+  const n = P.items.reduce((a, it) => a + it.sets.filter(sv1).length, 0), same = S.log.filter((s) => ymd(s.date) === P.date);
+  const opts = S.plans.flatMap((p) => p.days.map((d, i) => [p.id + ':' + i, (S.plans.length > 1 ? p.name + ' · ' : '') + d.name]));
+  return head('Training nachtragen', 'stats') + `<p class="hint">Für Trainings, die du ohne App gemacht hast. Dein Plan springt dabei nicht zum nächsten Tag.</p>
+    <section class="card"><div class="row prow"><label class="fld">Datum<input type="date" max="${ymd(Date.now())}" value="${P.date}" data-c="padate"></label><label class="fld">Uhrzeit<input type="time" value="${P.time}" data-c="patime"></label></div>
+    ${same.length ? `<p class="hint l">An diesem Tag ist schon eingetragen: ${same.map((s) => esc(s.name)).join(', ')}</p>` : ''}
+    <label class="fld">Vorlage<select data-c="patpl"><option value="">Leer – Übungen selbst wählen</option>${opts.map(([k, t]) => `<option value="${k}" ${P.tpl === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="fld">Name<input value="${esc(P.name)}" data-c="panm" maxlength="40"></label></section>
+    ${P.items.map((it, i) => `<div class="item past"><div class="ih"><span data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<b>${esc(X(it.ex).n)}</b></span><button class="ic" data-a="paxdel" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
+      <div class="psets">${it.sets.map((x, k) => `<div class="pset${it.t ? ' t' : ''}"><small>${k + 1}${x.sd ? ' ' + x.sd.toUpperCase() : ''}</small><input type="number" inputmode="decimal" min="0" value="${x.v}" data-c="pav" data-i="${i}" data-k="${k}" data-f="v"><span>${it.t ? 'Sek' : 'Wdh'}</span>${it.t ? '' : `<input type="number" inputmode="decimal" min="0" step="0.5" value="${x.w || 0}" data-c="pav" data-i="${i}" data-k="${k}" data-f="w"><span>kg</span>`}<button class="ic" data-a="pasdel" data-i="${i}" data-k="${k}" aria-label="Satz entfernen">−</button></div>`).join('')}</div>
+      <button class="btn ghost" data-a="pasadd" data-i="${i}">＋ Satz</button></div>`).join('')}
+    <button class="btn ghost" data-a="paxadd">＋ Übung hinzufügen</button>
+    <section class="card"><label class="fld">Dauer in Minuten<input type="number" inputmode="numeric" min="1" value="${P.min}" data-c="pamin"></label>
+    <h3>Wie anstrengend war es? ${q('rpe')}</h3><div class="rpe">${[...Array(10)].map((_, i) => `<button data-a="parpe" data-v="${i + 1}" class="${P.rpe === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div><p class="hint">${P.rpe} – ${RPE[P.rpe]}</p></section>
+    <section class="card"><h3>Notiz</h3><textarea data-c="panote" placeholder="Wo, wie lief es, Besonderes …">${esc(P.note)}</textarea></section>
+    <button class="btn big" data-a="pasave" ${n ? '' : 'disabled'}>Eintragen${n ? ` · ${n} ${n === 1 ? 'Satz' : 'Sätze'}` : ''}</button><button class="btn ghost danger" data-a="padrop">Verwerfen</button>`;
+};
+function pastSave() {
+  const P = U.past, t = new Date(P.date + 'T' + (P.time || '18:00')).getTime();
+  if (!(t > 0)) return toast('Bitte ein Datum wählen');
+  if (t > Date.now()) return toast('Datum und Uhrzeit liegen in der Zukunft');
+  const items = P.items.map((it) => ({ ex: it.ex, t: it.t, sets: it.sets.filter((x) => x.v > 0).map((x) => ({ v: x.v, w: it.t ? 0 : x.w || 0, done: 1, ...(x.sd ? { sd: x.sd } : {}) })) })).filter((it) => it.sets.length);
+  if (!items.length) return toast('Bitte mindestens einen Satz eintragen');
+  let id = 's' + t.toString(36); while (S.log.some((s) => s.id === id)) id += 'n';
+  const s = { id, date: t, plan: P.pname || '', name: (P.name || '').trim() || 'Training', dur: Math.max(1, P.min || 1) * 60, rpe: P.rpe, note: (P.note || '').trim(), items, past: 1 };
+  s.kcal = ST.kcal(s, bodyOf(), BY);
+  chCheck(); const b0 = ST.badges(S.log, S.chs).filter((x) => x.got).map((x) => x.id);
+  S.log.push(s); S.log.sort((a, b) => a.date - b.date); chCheck();
+  const nb = ST.badges(S.log, S.chs).filter((x) => x.got && !b0.includes(x.id));
+  U.past = null; save(); go('session', { id });
+  toast(nb.length ? `${nb[0].i} Abzeichen: ${nb[0].n}` : `Nachgetragen · ${s.kcal} kcal`);
+}
 
 PAGES.gloss = () => head('Begriffe', 'profile') + `<p class="hint">Tippe einen Begriff an.</p>` + [['Training', ['satz', 'wdh', 'pause', 'steigerung', 'aufwaermen', 'rpe', 'belastung', 'muskelkater', 'ruhetag', 'tempo', 'supersatz', 'zirkel', 'deload']], ['Ernährung', ['kcal', 'bedarf', 'defizit', 'ueberschuss', 'makros', 'eiweiss', 'kh', 'fett', 'handmass']]].map(([n, ks]) => `<section class="card glc"><h3>${n}</h3>${ks.map((k) => `<details><summary>${GLOSS[k][0]}</summary><p>${GLOSS[k][1]}</p></details>`).join('')}</section>`).join('');
 // ---------- Profil ----------
@@ -459,7 +506,7 @@ function exSheet(id) {
   const e = X(id), se = ST.series(S.log, id, BY), pk = U.page === 'lib' && U.arg.pick;
   openSheet(`${media(e, 'anim')}<h2>${esc(e.n)}</h2>${e.d && !e.own ? `<p class="hint" style="text-align:left;margin-top:-4px">${S.profile.en ? 'Deutsch' : 'Englisch'}: ${esc(e.d)}</p>` : ''}<div class="chips">${tags(e)}${chip('Belastung ' + loadTxt(e))}</div><p>${esc(e.h || '')}</p>${tipHtml(e)}${musBlock(e)}
     ${se.length ? `<h3>Deine Entwicklung</h3>${chart(se)}` : ''}
-    ${pk ? `<button class="btn big" data-a="pickex" data-id="${id}">Zum Plan hinzufügen</button>` : ''}
+    ${pk ? `<button class="btn big" data-a="pickex" data-id="${id}">${pk.past ? 'Zum Training hinzufügen' : 'Zum Plan hinzufügen'}</button>` : ''}
     ${varList(id, (v) => `data-a="ex" data-id="${v}"`)}
     ${CHECK.supported(e) ? `<button class="btn ghost" data-a="chk" data-id="${id}">📹 Technik-Check mit der Kamera</button>` : ''}
     ${BY[id] ? `<button class="btn ghost" data-a="editex" data-id="${id}">✎ Übung anpassen</button>
@@ -831,7 +878,7 @@ const A = {
   ss: (d) => { const it = curDay().items[+d.i]; it.ss = it.ss ? 0 : 1; save(); render(); },
   mode: (d) => { const it = curDay().items[+d.i]; it.t = it.t ? 0 : 1; it.tgt = it.t ? (isMin(it) ? 600 : 30) : 10; save(); render(); },
   addex: () => go('lib', { pick: { id: U.arg.id, day: U.arg.day || 0 } }),
-  pickex: (d) => { const pk = U.arg.pick, p = plan(pk.id); p.days[pk.day].items.push(defItem(X(d.id), p.lvl || 2, 'acc', p.goal || 'muskel')); save(); go('plan', pk); toast('Hinzugefügt'); },
+  pickex: (d) => { const pk = U.arg.pick; if (pk.past) { if (U.past) U.past.items.push(pastItem(defItem(X(d.id), S.profile.lvl || 2, 'acc', S.profile.goal || 'muskel'))); go('past'); main.scrollTop = main.scrollHeight; return toast('Hinzugefügt'); } const p = plan(pk.id); p.days[pk.day].items.push(defItem(X(d.id), p.lvl || 2, 'acc', p.goal || 'muskel')); save(); go('plan', pk); toast('Hinzugefügt'); },
   vshare: async () => {
     const c = ST.card(S.log, Date.now(), BY); c.ch = Object.fromEntries(chals().map((x) => [x.id, ST.chalVal(S.log, x)]));
     const code = 'FWV.' + btoa(unescape(encodeURIComponent(JSON.stringify({ n: (S.profile.name || 'Partner').slice(0, 16), d: Date.now(), c }))));
@@ -905,6 +952,11 @@ const A = {
     toast('Getauscht: ' + e.n);
   },
   stat: (d) => { U.stat = d.k; render(); }, calm: (d) => { const t = main.scrollTop; U.calM = Math.min(0, (U.calM || 0) + +d.d); render(); main.scrollTop = t; }, badge: (d) => toast(d.n + ': ' + d.d), mapr: (d) => { U.mapR = +d.v; render(); },
+  pastnew: (d) => { U.past = pastNew(d.d); go('past'); }, padrop: () => { U.past = null; go('stats'); }, pasave: () => pastSave(),
+  paxadd: () => go('lib', { pick: { past: 1 } }), paxdel: (d) => { U.past.items.splice(+d.i, 1); render(); },
+  pasadd: (d) => { const it = U.past.items[+d.i], l = it.sets[it.sets.length - 1] || { v: it.t ? 30 : 10, w: 0 }; it.sets.push(...(l.sd ? [{ v: l.v, w: l.w, done: 0, sd: 'l' }, { v: l.v, w: l.w, done: 0, sd: 'r' }] : [{ v: l.v, w: l.w, done: 0 }])); render(); },
+  pasdel: (d) => { const it = U.past.items[+d.i], k = +d.k, x = it.sets[k]; it.sets.splice(x.sd === 'r' ? k - 1 : k, x.sd ? 2 : 1); if (!it.sets.length) U.past.items.splice(+d.i, 1); render(); },
+  parpe: (d) => { U.past.rpe = +d.v; render(); },
   delsession: () => { if (!confirm('Diese Einheit löschen?')) return; S.log = S.log.filter((s) => s.id !== U.arg.id); save(); go('stats'); },
   export: async () => { const t = exportCode(); $('#code').value = t; try { await navigator.clipboard.writeText(t); toast('Code kopiert'); } catch (e) { $('#code').select(); toast('Code markiert – jetzt kopieren'); } },
   import: () => { if (!$('#code').value.trim()) return toast('Erst einen Code einfügen'); if (!confirm('Alle Daten auf diesem Gerät durch den Code ersetzen?')) return; try { importCode($('#code').value.trim()); S.onb = 1; S.ob = null; U.imp = 0; save(); reindex(); applyAccent(); go('home'); toast('Daten geladen'); } catch (e) { toast('Das ist kein gültiger Code'); } },
@@ -949,6 +1001,10 @@ const A = {
 };
 const C = {
   pname: (el) => { plan(U.arg.id).name = el.value.trim() || 'Plan'; }, dname: (el) => { curDay().name = el.value.trim() || 'Tag'; },
+  padate: (el) => { if (el.value) U.past.date = el.value; }, patime: (el) => { U.past.time = el.value || '18:00'; return 1; },
+  patpl: (el) => { pastTpl(U.past, el.value); }, panm: (el) => { U.past.name = el.value; return 1; }, panote: (el) => { U.past.note = el.value; return 1; },
+  pamin: (el) => { U.past.min = Math.max(1, Math.min(600, Math.round(+el.value) || 45)); el.value = U.past.min; return 1; },
+  pav: (el, d) => { const it = U.past.items[+d.i], x = it.sets[+d.k]; x[d.f] = Math.max(0, parseFloat(el.value.replace(',', '.')) || 0); if (d.f === 'v' && !it.t) x.v = Math.round(x.v); if (x.sd === 'l' && it.sets[+d.k + 1]) it.sets[+d.k + 1][d.f] = x[d.f]; const b = $('[data-a=pasave]'), n = U.past.items.reduce((a, j) => a + j.sets.filter((y) => y.v > 0).length, 0); if (b) { b.disabled = !n; b.textContent = n ? `Eintragen · ${n} ${n === 1 ? 'Satz' : 'Sätze'}` : 'Eintragen'; } return x.sd !== 'l'; },
   myname: (el) => { S.profile.name = el.value.trim().slice(0, 16); return 1; },
   tempo: (el, d) => { const it = curDay().items[+d.i]; if (el.value) it.tempo = el.value; else delete it.tempo; return 1; },
   item: (el, d) => { const it = curDay().items[+d.i]; let v = Math.max(0, parseFloat(el.value.replace(',', '.')) || 0); if (d.k === 'tgt' && isMin(it)) v *= 60; if (d.k === 'sets') v = Math.max(1, Math.min(20, Math.round(v))); it[d.k] = v; },

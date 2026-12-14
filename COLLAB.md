@@ -31,6 +31,7 @@ Jeder Claude liest diese Datei vor dem ersten Schritt und hält „Laufende Arbe
 | Moria | `claude/workout-ablauf` | v2.12.0: Workout-Ablauf wie Kastel Sports: Übersicht mit Fortschritt in Prozent und Timer; alter Ablauf bleibt umschaltbar | `js/app.js` (Training), `style.css` |
 | Moria | `claude/heute-dashboard` | v2.14.0: Heute als Dashboard (Training + Ernährung), Erklär-Hinweise nur auf Wunsch. Berührt Alex' `js/eat.js` nur mit einer neuen Funktion `dashCard` + Blatt `microSheet`/`A.micro`; neue Datei `js/micro.js` | `js/app.js` (Startseite, Einstellungen), `js/eat.js` (nur Zusatz), `js/micro.js`, `style.css` (Block v2.14) |
 | Alex | `claude/technik-check-training` (PR 4) | v2.10.1: Technik-Check repariert und im Training startbar | `js/check.js`, `js/onb.js`, `js/app.js` |
+| Moria | `claude/training-nachtragen` | v2.17.0: Vergangene Trainings nachtragen (Fortschritt + Kalender), Plan zählt dabei nicht weiter | `js/app.js` (Fortschritt, neue Seite `past`), `style.css` (Block v2.17), `tools/e2e.cjs` |
 
 ## Wichtig zu wissen
 - Beide Apps liegen auf derselben Herkunft `moriasnag.github.io`: localStorage-Schlüssel `formwerk.save` und die Service-Worker-Caches `formwerk-v*` teilen sich Hauptordner, `kastel-sports/` und das alte Repo `kastel-sports-`. Darum Änderungen an `js/store.js` immer abwärtskompatibel halten (Felder beider Apps erhalten).
