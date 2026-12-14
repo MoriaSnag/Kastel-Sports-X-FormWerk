@@ -4,6 +4,8 @@
 
 Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v1.5.0**. Ausführliche Doku: `README.md`.
 
+**Zusammenarbeit:** Vor jedem Schritt `COLLAB.md` lesen (Zuständigkeiten, laufende Arbeiten, Versionsregeln) – Alex und Moria arbeiten parallel mit eigenem Claude, nur über PRs.
+
 ## Starten und prüfen
 - Server: `python3 -m http.server 8057` in diesem Ordner, dann http://localhost:8057/
 - Tests: `node --test tools/test.mjs`
