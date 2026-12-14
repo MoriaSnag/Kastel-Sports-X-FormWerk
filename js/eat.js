@@ -3,6 +3,7 @@
 import { S } from './store.js';
 import { suggest, nbadges, shopList, buyAmount, weekReview, recipe, handMeasures, EXCL, FOODS, SLOTS, NGOALS, ACTS, needs, sum, val, dayKey, dayPlan, amount, eanOk } from './food.js';
 import { lookup, search, startScan } from './scan.js';
+import { dayMicro, FIBER } from './micro.js';
 
 let X = null;            // Helfer aus app.js
 let L = [];              // aktuell gezeigte Trefferliste
@@ -39,6 +40,33 @@ export function homeCard(weekDone, weekGoal) {
     <button class="btn ghost" data-a="go" data-p="nutset">Ernährungsziel festlegen</button></section>`;
   const t = target(), left = t.kcal - e.k;
   return `<section class="card day"><button class="dh" data-a="go" data-p="food"><b>Heute</b><small>${NGOALS[S.nut.goal].n} · Essen ›</small></button><div class="rgs" data-a="go" data-p="food">${ring(e.k / t.kcal, nf(Math.abs(left)), left >= 0 ? 'kcal übrig' : 'kcal drüber', left < 0 ? 'ov' : '')}${ring(e.p / t.p, nf(e.p) + ' g', 'Eiweiß · ' + nf(t.p) + ' g', 'pr')}${wr}</div>${quick}</section>`;
+}
+/** v2.14 Startseite als Dashboard (wie Kastel Sports, plus Ernährung): Trainingsziel heute + Ringe für kcal, Eiweiß, Ballaststoffe, Wasser, Mikronährstoffe.
+ *  o = { today: heute trainiert, weekDone, weekGoal, plan: es gibt einen Plan } */
+export function dashCard(o) {
+  const k = dayKey(), list = diary(k), e = sum(list), h = health(k), wg = waterGoal(), I = X.IC || {}, set = nutSet(), mi = dayMicro(list, nut().sex), t = set ? target() : null;
+  const tg = o.today ? ['on', '✓', 'Trainingsziel heute erreicht', 'Stark – Einheit ist eingetragen.'] : o.plan && o.weekGoal && o.weekDone >= o.weekGoal ? ['on', '✓', 'Wochenziel erreicht', 'Heute ist Erholung völlig okay.'] : o.plan ? ['', '○', 'Training heute offen', 'Starte unten dein Workout.'] : ['', '○', 'Noch kein Trainingsplan', 'Wähle ein Ziel, dann planen wir dein Training.'];
+  const left = t ? t.kcal - e.k : 0;
+  const rings = [
+    t ? ring(e.k / t.kcal, nf(Math.abs(left)), left >= 0 ? 'kcal übrig' : 'kcal drüber', left < 0 ? 'ov' : '') : ring(0, nf(e.k), 'kcal gegessen'),
+    ring(t ? e.p / t.p : 0, nf(e.p) + ' g', 'Eiweiß' + (t ? ' / ' + nf(t.p) : ''), 'pr'),
+    ring(mi.fb / FIBER, nf(mi.fb) + ' g', 'Ballaststoffe', 'fb'),
+    ring(h.w / wg, n1(h.w / 1000) + ' l', 'Wasser / ' + n1(wg / 1000), 'wa'),
+    `<button class="rgb" data-a="micro">${ring(mi.score, Math.round(mi.score * 100) + ' %', 'Mikros', 'mi')}</button>`];
+  const quick = `<div class="quick"><button data-a="water" data-v="250">＋ 250 ml</button><button data-a="qkg">${I.scale || ''}${String(S.profile.kg).replace('.', ',')} kg</button><button data-a="qsl">${I.moon || ''}${h.sl ? String(h.sl).replace('.', ',') + ' h' : 'Schlaf'}</button></div>`;
+  return `<section class="card dash"><div class="tgoal ${tg[0]}"><i>${tg[1]}</i><span><b>${tg[2]}</b><small>${tg[3]}${o.plan && o.weekGoal ? ` · ${o.weekDone} von ${o.weekGoal} diese Woche` : ''}</small></span></div>
+    <button class="dh" data-a="go" data-p="food"><b>Ernährung heute</b><small>${set ? NGOALS[S.nut.goal].n + ' · ' : ''}Essen ›</small></button>
+    <div class="rgs r5">${rings.join('')}</div>${quick}
+    ${set ? '' : '<button class="btn ghost" data-a="go" data-p="nutset">Ernährungsziel festlegen</button>'}</section>`;
+}
+/** Blatt: Mikronährstoffe und Ballaststoffe des Tages im Einzelnen. */
+function microSheet() {
+  const list = diary(dayKey()), mi = dayMicro(list, nut().sex);
+  const bar = (n, v, ref, u) => `<div class="mb mi"><span>${n}</span><div><i data-k="mi${n}" data-w="${Math.min(100, v / ref * 100)}" style="width:${Math.min(100, v / ref * 100)}%"></i></div><b>${String(v).replace('.', ',')}<small> / ${ref} ${u}</small></b></div>`;
+  X.openSheet(`<h2>Mikronährstoffe heute</h2><p class="hint l">Geschätzt aus deinem Tagebuch, verglichen mit dem Tagesbedarf für Erwachsene (DGE).</p>
+    ${bar('Ballaststoffe', mi.fb, FIBER, 'g')}${mi.micros.map((m) => bar(m.n, m.v, m.ref, m.u)).join('')}
+    <p class="hint l">${list.length ? (mi.known < 0.999 ? `Für ${Math.round(mi.known * 100)} % der Menge gibt es Werte – gescannte Produkte und eigene Rezepte zählen hier noch nicht mit. ` : '') + 'Richtwerte, keine Laboranalyse.' : 'Noch nichts eingetragen. Trag dein Essen unter „Essen“ ein, dann füllen sich die Balken.'}</p>
+    <button class="btn ghost" data-a="go" data-p="food">Zum Ernährungstagebuch</button>`);
 }
 export function healthCard() {
   const h = health(), wg = waterGoal(), n = Math.round(wg / 250), got = Math.round(h.w / 250);
@@ -139,6 +167,7 @@ async function scanSheet() {
 export function install(ctx) {
   X = ctx; const { PAGES, A, C, esc, head, go, render, save, toast } = ctx;
   A.hmq = () => toast('Grobe Richtwerte mit deiner Hand – mehr unter Profil → Begriffe');
+  A.micro = () => microSheet();
 
   PAGES.food = () => {
     const k = dayOf(), list = diary(k), e = sum(list), set = nutSet(), t = set ? target() : null, left = set ? t.kcal - e.k : 0, b = burned(k);
