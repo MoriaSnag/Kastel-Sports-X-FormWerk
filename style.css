@@ -609,3 +609,8 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .rc .pct { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ok); margin-top: 2px; }
 .rc.rp .rgo { background: var(--ac); color: var(--on, #111); }
 .rc.pgc b small { display: inline; font-size: 18px; margin-left: 1px; }
+
+/* v2.13: in der Pause gesperrte Übungen (gleiche Muskeln oder Körperregion) */
+.rn.inpb .media { opacity: .45; filter: grayscale(.7); outline: 2px solid rgba(255, 99, 99, .45); outline-offset: 3px; }
+.rn.inpb::after { content: '🔒'; position: absolute; right: -2px; top: -4px; font-size: 13px; }
+.olist li.inpb:not(.on) { border-left: 3px solid rgba(255, 99, 99, .5); opacity: .75; } .olist .bkt { font-style: normal; color: #ff8a8a; }
