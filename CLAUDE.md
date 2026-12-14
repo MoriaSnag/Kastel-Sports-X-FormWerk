@@ -5,8 +5,8 @@
 **Regel seit 14.12.2026 (Nutzer, mit dem Kollegen abgesprochen): Es wird NUR noch über Pull Requests gearbeitet.** Nie direkt auf `main` pushen. Für jede Änderung einen eigenen Branch `claude/<thema>` von aktuellem `origin/main`, pushen, PR gegen `main` öffnen (`gh api repos/MoriaSnag/Kastel-Sports-X-FormWerk/pulls`). Zusammenführen (Merge) machen Nutzer oder Kollege – Claude merged nicht selbst. Die Web-App aktualisiert sich erst nach dem Merge.
 
 **Sicherungen und fremde Arbeit (Nutzer-Regel seit 14.12.2026):**
-- Alte Versionen bleiben IMMER erhalten. Jede Version bekommt nach dem Merge einen Git-Tag `v<Version>` auf dem Merge-Commit von `main` (vorhanden: `formwerk-v2.8.1`, `kastel-sports-v0.22.0`, `v2.9.0`, `v2.10.0`). Tags werden nie gelöscht oder verschoben.
-- Zurück zu einer alten Version: `git checkout v2.9.0` zum Ansehen; zum Zurückholen einen neuen Branch mit dem alten Stand bzw. `git revert` als Pull Request – nie Geschichte umschreiben.
+- Alte Versionen bleiben IMMER erhalten. Jede Version bekommt nach dem Merge einen Sicherungs-Branch `backup/v<Version>` auf dem Stand von `main` (`git push origin <commit>:refs/heads/backup/v<Version>`; Tags lässt die Claude-Umgebung nicht pushen). Vorhanden: `backup/formwerk-v2.8.1`, `backup/kastel-sports-v0.22.0`, `backup/v2.9.0`, `backup/v2.10.0`. Sicherungs-Branches werden nie gelöscht, verschoben oder überschrieben.
+- Zurück zu einer alten Version: `git checkout origin/backup/v2.9.0` zum Ansehen; zum Zurückholen einen neuen Branch mit dem alten Stand bzw. `git revert` als Pull Request – nie Geschichte umschreiben.
 - Niemals eigenständig Arbeit eines anderen löschen: keine fremden Dateien/Ordner (z. B. `kastel-sports/`), Branches, Tags, Commits oder PRs entfernen, kein Force-Push, kein Rebase fremder Branches. Löschen nur, wenn Nutzer UND Kollege es ausdrücklich wollen. Commits enden mit den Attributionszeilen, keine Modell-IDs.
 
 Trainings-App mit Schwerpunkt Calisthenics (kein Spiel). Vanilla-JS-Module + DOM, kein Build-Schritt, Hochformat fürs iPhone (Web-App über „Zum Home-Bildschirm“), dunkel/orange. Stand: **v1.5.0**. Ausführliche Doku: `README.md`.
