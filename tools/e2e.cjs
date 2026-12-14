@@ -66,6 +66,10 @@ const out = process.argv[2];
   // zweite Einheit (älter) für die Kurven, dann Auswertung
   await p.evaluate(() => { const S = FW.S(), a = JSON.parse(JSON.stringify(S.log[0])); for (let k = 1; k <= 5; k++) { const c = JSON.parse(JSON.stringify(a)); c.id = 'o' + k; c.date -= k * 4 * 864e5; c.kcal -= k * 12; c.dur -= k * 120; c.items.forEach((it) => it.sets.forEach((x) => x.v = Math.max(1, x.v - k))); S.log.unshift(c); } FW.go('stats'); });
   await shot('15-fortschritt'); await tap('.ex'); await shot('16-kurve'); await tap('[data-a=close]');
+  // Training nachtragen (gestern, Vorlage = nächster Plan-Tag), Plan zählt nicht weiter
+  await tap('.vhd [data-a=pastnew]'); ok(await p.evaluate(() => document.querySelectorAll('.item.past').length > 0), 'Nachtragen ohne Vorlage');
+  await p.evaluate(() => { const e = document.querySelector('[data-c=pav][data-f=v]'); e.value = '9'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await shot('16b-nachtragen');
+  await tap('[data-a=pasave]'); ok(await p.evaluate(() => { const S = FW.S(), x = S.log.find((q) => q.past); return S.log.length === 7 && x && x.items[0].sets[0].v === 9 && x.date < Date.now() - 36e5 && S.plans[0].next === 1 && S.log.every((q, i) => !i || S.log[i - 1].date <= q.date); }), 'Nachtragen falsch');
   await tap('[data-a=tab][data-p=plans]'); await tap('[data-a=go][data-p=lib]'); await tap('[data-a=go][data-p=skills]'); await tap('[data-a=skill][data-id=klimmzug]'); await shot('17-skills');
   await tap('.step span[data-id=front_lever]'); await shot('18-figur'); await tap('[data-a=close]');
   // v2.16: Fortschritt aus der alten Kastel-Sports-App dazunehmen (Sicherungs-Code), zweimal = nichts doppelt
@@ -77,7 +81,7 @@ const out = process.argv[2];
   await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); await p.fill('#nx_n', 'Sandsack tragen'); await tap('[data-a=saveex]'); ok(await p.evaluate(() => FW.S().custom.length === 0), 'eigene Übung ohne Muskel gespeichert'); await tap('[data-a=nxmus][data-k=unterarm]'); await tap('[data-a=saveex]');
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
   // Neuladen behält alles
-  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 7 && FW.S().plans.length === 1), 'Speichern klappt nicht (6 eigene + 1 aus Kastel)');
+  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 8 && FW.S().plans.length === 1), 'Speichern klappt nicht (6 eigene + 1 nachgetragen + 1 aus Kastel)');
   ok(!errs.length, 'Fehler in der Konsole: ' + errs.join(' | '));
   console.log('e2e ok ·', sets, 'Sätze ·', s.kcal, 'kcal'); await b.close();
 })().catch((e) => { console.error('e2e FEHLER:', e.message); process.exit(1); });
