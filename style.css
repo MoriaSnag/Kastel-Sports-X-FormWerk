@@ -592,6 +592,23 @@ input, select, textarea { border-color: rgba(255, 255, 255, .08); }
 .lvcard .dh { display: flex; align-items: center; justify-content: space-between; } .lvcard .dh h3 { margin: 0; }
 .ttimer { text-align: center; margin: 10px 0; } .ttimer > b { display: block; font-size: 64px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-bottom: 8px; } .btn.stop { background: var(--bad); color: #fff; font-weight: 800; }
 h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-weight: 800; color: var(--ok); background: rgba(61, 220, 151, .14); padding: 2px 6px; border-radius: 7px; margin-left: 4px; vertical-align: 1px; } .statt { color: var(--ac2); font-style: normal; }
+/* v2.11 – Während der Pause startbare Übungen: dezent gestrichelt grün (fertige Übungen sind durchgehend grün) */
+.rn.inpz .media { outline: 2px dashed rgba(61, 220, 151, .6); outline-offset: 3px; }
+.olist li.inpz:not(.on) { border-left: 3px dashed rgba(61, 220, 151, .6); } .olist .frt { font-style: normal; color: var(--ok); opacity: .85; }
+/* v2.11 – Figur: Hautton als Farbkreise (wie Kastel Sports) */
+.skins { display: flex; gap: 10px; margin: 8px 0 4px; flex-wrap: wrap; }
+.skin { width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); padding: 0; transition: transform .15s; }
+.skin.on { border-color: var(--ac); transform: scale(1.08); }
+/* v2.12 – Trainingsablauf wie Kastel Sports: Fortschritt in Prozent (Balken unter dem Kopf, Ring um die Mitte der Übersicht) */
+.wprog { position: relative; height: 18px; margin: -4px 0 10px; border-radius: 9px; background: var(--c2); overflow: hidden; }
+.wprog i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--or1), var(--or2)); border-radius: 9px; transition: width .4s ease; }
+.wprog span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 18px; font-weight: 700; color: var(--tx); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.rc .pgr { position: absolute; inset: -13%; width: 126%; height: 126%; transform: rotate(-90deg); pointer-events: none; }
+.rc .pgr circle { fill: none; stroke: var(--c2); stroke-width: 3.5; } .rc .pgr circle + circle { stroke: var(--ok); stroke-linecap: round; transition: stroke-dashoffset .4s ease; }
+.rc.pgc b { font-variant-numeric: tabular-nums; }
+.rc .pct { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ok); margin-top: 2px; }
+.rc.rp .rgo { background: var(--ac); color: var(--on, #111); }
+.rc.pgc b small { display: inline; font-size: 18px; margin-left: 1px; }
 
 /* v2.10.1 – Technik-Check im Training */
 .btn.camb { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 10px 0 4px; min-height: 58px; box-shadow: inset 0 0 0 1.5px rgba(var(--acr), .45); color: var(--tx); }

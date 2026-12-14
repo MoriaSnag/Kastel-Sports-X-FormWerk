@@ -10,7 +10,10 @@ const V3 = THREE.Vector3, Qn = THREE.Quaternion;
 const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
 const W = 900, H = 600, TH = 200;
 /** Aussehen: Hauttöne (Faktor auf die Hauttextur), Haarfarben, Frisuren je Geschlecht (Datei models/haar_<x>.gltf). */
-export const TONES = { hell: [1.5, 1.38, 1.3, 'Hell'], mittel: [1.2, 1.12, 1.07, 'Mittel'], gebraeunt: [1, 1, 1, 'Gebräunt'], dunkel: [0.62, 0.54, 0.5, 'Dunkel'], tief: [0.4, 0.33, 0.3, 'Sehr dunkel'] };
+/** Stil der Figur: studio = einfarbig ohne Textur wie in Kastel Sports (Standard), sport = bisherige Figur mit Haut-Textur, Sportkleidung und Haaren. */
+export const FSTYLES = { studio: 'Studio (einfarbig)', sport: 'Sportlich (bisherige Figur)' };
+/** Hauttöne: [Farbe im Studio-Stil, Name, Faktor auf die Haut-Textur im Sport-Stil]. Abstufungen wie SKINS in Kastel Sports, dazu das neutrale Studio-Grau. */
+export const TONES = { studio: ['#d8d2ca', 'Studio'], sehrhell: ['#efcdb4', 'Sehr hell', [1.7, 1.56, 1.47]], hell: ['#e2b592', 'Hell', [1.5, 1.38, 1.3]], mittel: ['#d2a27a', 'Mittel', [1.2, 1.12, 1.07]], gebraeunt: ['#b07a50', 'Gebräunt', [1, 1, 1]], dunkel: ['#7f5134', 'Dunkel', [0.62, 0.54, 0.5]], tief: ['#4e3020', 'Sehr dunkel', [0.4, 0.33, 0.3]] };
 export const HCOLS = { braun: [0x6b4a36, 'Braun'], schwarz: [0x26211f, 'Schwarz'], blond: [0xd9b26a, 'Blond'], rot: [0xa5502a, 'Rot'], grau: [0xa9a9ad, 'Grau'] };
 export const HAIRS = { m: { kurz: 'Kurz', buzz: 'Sehr kurz', ohne: 'Glatze' }, f: { dutt: 'Dutt', lang: 'Lang', buzz_f: 'Sehr kurz', ohne: 'Ohne' } };
 /** Statur aus Größe und Gewicht: 0 = Ausgangsfigur, negativ schlanker, positiv fülliger (je 10 BMI-Punkte = 1). */
@@ -18,7 +21,8 @@ export function fatOf(kg, cm, sex) { if (!(kg > 0) || !(cm > 0)) return 0; const
 // Wo die Figur zu- oder abnimmt: Knochen-Muster → Meter je Statur-Einheit, Zuschlag für die Vorderseite (Bauch)
 const FAT = [[/^spine_01/, 0.04, 0.9], [/^pelvis/, 0.034, 0.35], [/^spine_02/, 0.034, 0.5], [/^spine_03/, 0.02, 0.2], [/^thigh/, 0.022, 0], [/^calf/, 0.008, 0], [/^clavicle/, 0.012, 0], [/^upperarm/, 0.012, 0], [/^lowerarm/, 0.006, 0], [/^neck/, 0.01, 0]];
 const COL = { hair: 0x6b4a36, cloth: 0x232733, hot: 0xff7a2f, steel: 0x8b94a8, dark: 0x3b4152, wood: 0x5a6074 };
-let B = null, find = null, cache = new Map(), az = 0, failed = false, pace = null, breath = 0;
+let B = null, find = null, cache = new Map(), az = 0, failed = false, pace = null, breath = 0, reviving = false;
+const CACHE_MAX = 120; // Standbilder im Speicher (je ca. 160 KB); ältere fallen heraus und werden bei Bedarf neu gemalt.
 
 // Welche Körperteile leuchten bei welchem Muskel? [Knochen-Muster, Seite: 1 vorn, -1 hinten, 0 beide, Abstand zum Gelenk]
 // Feine Muskeln aus MUSF (plans.js); primäre leuchten kräftig, sekundäre schwächer.
@@ -41,6 +45,9 @@ function basis(d, n, out) {
 async function load(look) { if (look && look.hot) COL.hot = look.hot;
   const sex = look.sex;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  // iOS wirft den WebGL-Zugang bei Speichermangel oder nach dem Wechsel in eine andere App gern weg. Dann stünde die Figur still –
+  // stattdessen die Figur mit einem frischen Renderer neu aufbauen.
+  renderer.domElement.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); if (B && B.renderer === renderer) revive(); });
   renderer.setSize(W, H, false); renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 40);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x565b70, 1.75));
@@ -54,7 +61,7 @@ async function load(look) { if (look && look.hot) COL.hot = look.hot;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.25, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = -0.002; scene.add(disc);
 
   const GL = new GLTFLoader(), url = (n) => new URL(`../models/${n}.gltf`, import.meta.url).href, fem = sex === 'f';
-  const hs = HAIRS[fem ? 'f' : 'm'], hair = look.hair in hs ? look.hair : Object.keys(hs)[0], hcol = (HCOLS[look.hcol] || HCOLS.braun)[0], tone = TONES[look.tone] || TONES.gebraeunt;
+  const hs = HAIRS[fem ? 'f' : 'm'], hair = look.hair in hs ? look.hair : Object.keys(hs)[0], hcol = (HCOLS[look.hcol] || HCOLS.braun)[0], studio = look.style !== 'sport', T = TONES[look.tone] || TONES[studio ? 'studio' : 'gebraeunt'], tone = T[2] || TONES.gebraeunt[2], mono = new THREE.Color(T[0]), dim = mono.clone().multiplyScalar(0.8);
   const opt = (n) => GL.loadAsync(url(n)).catch(() => null);
   const [gltf, hg0, bg] = await Promise.all([GL.loadAsync(url(fem ? 'frau' : 'mann')), hair === 'ohne' ? null : opt('haar_' + hair), look.beard && !fem ? opt('haar_bart') : null]);
   const model = gltf.scene; scene.add(model); model.updateMatrixWorld(true);
@@ -63,17 +70,22 @@ async function load(look) { if (look && look.hot) COL.hot = look.hot;
   const bones = {}, rest = {}, meshes = [];
   model.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { meshes.push(o); o.frustumCulled = false; o.castShadow = true; } });
   for (const k in bones) rest[k] = { p: bones[k].getWorldPosition(new V3()), q: bones[k].getWorldQuaternion(new Qn()), l: bones[k].quaternion.clone(), lp: bones[k].position.clone() };
-  // Materialien: Haut mit Textur; Sportkleidung und Muskel-Markierung malt der Shader (dress), Haare/Brauen werden eingefärbt
+  // Materialien: Sport = Haut mit Textur, Sportkleidung und Muskel-Markierung malt der Shader (dress), Haare/Brauen werden eingefärbt.
+  // Studio = ganz einfarbig im gewählten Hautton (Haare, Brauen und Augen etwas dunkler), nur die Muskel-Markierung färbt.
+  const plain = (mt, c) => { mt.map = null; mt.color.copy(c); mt.roughness = 0.78; mt.metalness = 0; mt.needsUpdate = true; };
   meshes.forEach((m) => {
     const nm = m.material.name || '';
-    if (/Hair/i.test(nm)) m.material.color.set(hcol);
+    if (/Hair/i.test(nm)) { if (studio) m.material.color.copy(dim); else m.material.color.set(hcol); }
+    if (/Eyes/i.test(nm) && studio) plain(m.material, dim);
     if (!/Superhero/i.test(nm)) return;
-    m.geometry.setAttribute('hot', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count), 1)); m.userData.body = 1; m.material.color.setRGB(tone[0], tone[1], tone[2]); dress(m, rest, fem, look.fat || 0);
+    m.geometry.setAttribute('hot', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count), 1)); m.userData.body = 1;
+    if (studio) plain(m.material, mono); else m.material.color.setRGB(tone[0], tone[1], tone[2]);
+    dress(m, rest, fem, look.fat || 0, studio);
   });
   // Frisur: hängt starr am Kopf
   for (const hg of [hg0, bg]) if (hg) {
     hg.scene.updateMatrixWorld(true); let hm = null, hb = null; hg.scene.traverse((o) => { if (o.isSkinnedMesh) hm = o; if (o.isBone && o.name === 'Head') hb = o; });
-    if (hm && hb) { const h = new THREE.Mesh(hm.geometry, hm.material); h.material.color.set(hcol); h.castShadow = true; h.matrix.copy(hb.matrixWorld).invert().multiply(hm.matrixWorld); h.matrix.decompose(h.position, h.quaternion, h.scale); bones.Head.add(h); }
+    if (hm && hb) { const h = new THREE.Mesh(hm.geometry, hm.material); if (studio) h.material.color.copy(dim); else h.material.color.set(hcol); h.castShadow = true; h.matrix.copy(hb.matrixWorld).invert().multiply(hm.matrixWorld); h.matrix.decompose(h.position, h.quaternion, h.scale); bones.Head.add(h); }
   }
   const near = rest.upperarm_l.p.x > 0 ? 'l' : 'r', far = near === 'l' ? 'r' : 'l';
   const fz = Math.sign(rest.ball_l.p.z - rest.foot_l.p.z) || 1;
@@ -286,21 +298,21 @@ function setMove(m) {
   }
 }
 /** Sportkleidung und Muskel-Markierung im Shader: gerechnet wird in der Ruhehaltung (vRest), dadurch sind die Kanten glatt und wandern mit. */
-function dress(m, rest, fem, fat) {
+function dress(m, rest, fem, fat, plain) {
   const y = (n) => rest[n].p.y, hip = y('thigh_l'), l1 = hip - y('calf_l'), shx = Math.abs(rest.upperarm_l.p.x), nk = rest.neck_01.p;
-  const U = { uFat: { value: fat }, uRest: { value: m.matrixWorld.clone() }, uHot: { value: new THREE.Color(COL.hot) }, uCloth: { value: new THREE.Color(COL.cloth) },
+  const U = { uPlain: { value: plain ? 1 : 0 }, uFat: { value: fat }, uRest: { value: m.matrixWorld.clone() }, uHot: { value: new THREE.Color(COL.hot) }, uCloth: { value: new THREE.Color(COL.cloth) },
     uShort: { value: new THREE.Vector2(hip - l1 * (fem ? 0.34 : 0.5), hip + l1 * 0.36) }, uTop: { value: new THREE.Vector4(y('spine_03') - 0.035, fem ? y('clavicle_l') + 0.045 : -1, shx * 0.86, 0.118) }, uNeck: { value: new V3(0, nk.y + 0.03, nk.z + 0.05 * Math.sign(rest.ball_l.p.z - rest.foot_l.p.z)) } };
   m.material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float hot; attribute vec2 fat; uniform float uFat; varying float vHot; varying vec3 vRest; uniform mat4 uRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot = hot; vRest = (uRest * vec4(position, 1.0)).xyz; transformed += normalize(normal) * (uFat > 0.0 ? fat.x : fat.y) * uFat;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHot; varying vec3 vRest; uniform vec3 uHot; uniform vec3 uCloth; uniform vec2 uShort; uniform vec4 uTop; uniform vec3 uNeck;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHot; varying vec3 vRest; uniform float uPlain; uniform vec3 uHot; uniform vec3 uCloth; uniform vec2 uShort; uniform vec4 uTop; uniform vec3 uNeck;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       float ce = 0.005;
       float cs = smoothstep(uShort.x - ce, uShort.x + ce, vRest.y) * (1.0 - smoothstep(uShort.y - ce, uShort.y + ce, vRest.y));
       float cb = cs * (1.0 - smoothstep(uShort.x + 0.016, uShort.x + 0.022, vRest.y)) + cs * smoothstep(uShort.y - 0.03, uShort.y - 0.024, vRest.y);
       float ct = uTop.y < 0.0 ? 0.0 : smoothstep(uTop.x - ce, uTop.x + ce, vRest.y) * (1.0 - smoothstep(uTop.y - ce, uTop.y + ce, vRest.y)) * (1.0 - smoothstep(uTop.z - ce, uTop.z + ce, abs(vRest.x))) * smoothstep(uTop.w - ce, uTop.w + ce, distance(vRest, uNeck));
       cb += ct * (1.0 - smoothstep(uTop.x + 0.016, uTop.x + 0.022, vRest.y));
-      float cl = max(cs, ct);
+      float cl = max(cs, ct) * (1.0 - uPlain); cb *= 1.0 - uPlain;
       diffuseColor.rgb = mix(diffuseColor.rgb, uCloth, cl);
       diffuseColor.rgb = mix(diffuseColor.rgb, uHot * 0.9, min(1.0, cb) * 0.9);
       diffuseColor.rgb = mix(diffuseColor.rgb, uHot, vHot * mix(0.74, 0.4, cl));`)
@@ -355,7 +367,7 @@ function centerIn(w, h) {
   const s = r / (Math.min(w, h) / 2) / 0.88, sw = w * s, sh = h * s;
   B.cam.setViewOffset(w, h, cx - sw / 2, cy - sh / 2, sw, sh);
 }
-function blit(cv, w, h) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, cv.width, cv.height); }
+function blit(cv, w, h) { const x = cv.getContext('2d'); if (!x) return false; x.clearRect(0, 0, cv.width, cv.height); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, cv.width, cv.height); return true; }
 
 function frame(ts) {
   requestAnimationFrame(frame);
@@ -365,26 +377,54 @@ function frame(ts) {
 export function paintNow() { paintAll(performance.now()); }
 function paintAll(ts) {
   if (!B || document.hidden) return;
-  const sheet = document.querySelector('#sheet.on'), vh = innerHeight;
+  if (B.renderer.getContext().isContextLost()) { revive(); return; }
+  const t0 = performance.now(), sheet = document.querySelector('#sheet.on'), vh = innerHeight;
   for (const cv of document.querySelectorAll('canvas.b3[data-live]')) {
     if (sheet && !sheet.contains(cv)) continue;
     const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh || !r.width) continue;
-    const e = find(cv.dataset.ex); if (!e) continue;
-    const ds = cv.dataset, w = ds.tall ? 400 : W;
-    if (cv.width !== w) { cv.width = w; cv.height = H; }
-    const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1); blit(cv, w, H); done(cv);
+    // Ein Fehler bei einer Figur darf die übrigen nicht anhalten.
+    try {
+      const e = find(cv.dataset.ex); if (!e) continue;
+      const ds = cv.dataset, w = ds.tall ? 400 : W;
+      if (cv.width !== w) { cv.width = w; cv.height = H; }
+      const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1); if (blit(cv, w, H)) done(cv);
+    } catch (err) { warnOnce(err); }
   }
   let n = 0;
   for (const cv of document.querySelectorAll('canvas.b3:not([data-live]):not(.ok)')) {
     const r = cv.getBoundingClientRect(); if (r.bottom < -300 || r.top > vh + 300 || !r.width) continue;
-    const id = cv.dataset.ex, e = find(id); if (!e) { cv.classList.add('ok'); continue; }
-    if (cv.width !== TH) { cv.width = TH; cv.height = TH; }
-    // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
-    const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
-    let c = cache.get(key);
-    if (!c) { if (n++ >= 3) break; const m = moveOf(e); breath = 0; shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 'full' : 1); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
-    cv.getContext('2d').drawImage(c, 0, 0); done(cv);
+    try {
+      const id = cv.dataset.ex, e = find(id); if (!e) { cv.classList.add('ok'); continue; }
+      // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
+      const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
+      let c = cache.get(key);
+      if (c) { cache.delete(key); cache.set(key, c); } // zuletzt benutzt nach hinten
+      else {
+        // Neue Standbilder kosten Zeit: höchstens ~12 ms je Bild, damit die laufende Figur und die Knöpfe nicht stocken.
+        if (n++ && performance.now() - t0 > 12) break;
+        const m = moveOf(e); breath = 0; shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 'full' : 1);
+        c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c);
+        while (cache.size > CACHE_MAX) { const k = cache.keys().next().value, o = cache.get(k); cache.delete(k); o.width = o.height = 0; }
+      }
+      if (cv.width !== TH) { cv.width = TH; cv.height = TH; }
+      const x = cv.getContext('2d'); if (!x) continue;
+      x.drawImage(c, 0, 0); done(cv);
+    } catch (err) { warnOnce(err); }
   }
+}
+function warnOnce(err) { if (!warnOnce.k) { warnOnce.k = 1; console.warn('3D-Figur:', err); } }
+/** Leinwände, die nicht mehr auf der Seite sind, sofort klein machen. iOS gibt ihren Speicher sonst erst spät frei; ist das
+ *  Leinwand-Budget (einige hundert MB) voll, liefert getContext nichts mehr und alle Figuren bleiben stehen. */
+function freeRemoved(list) {
+  for (const m of list) for (const n of m.removedNodes) {
+    if (n.nodeType !== 1) continue;
+    for (const cv of n.matches('canvas.b3') ? [n] : n.querySelectorAll('canvas.b3')) if (!cv.isConnected) cv.width = cv.height = 0;
+  }
+}
+/** WebGL verloren: Figur mit frischem Renderer neu laden (Standbilder werden neu gemalt). */
+async function revive() {
+  if (reviving || !B) return; reviving = true;
+  try { await setLook(JSON.parse(B.key), true); } catch (e) { failed = true; console.warn('3D-Figur nicht verfügbar:', e.message); } finally { reviving = false; }
 }
 function done(cv) { if (!cv.classList.contains('ok')) { cv.classList.add('ok'); const s = cv.parentNode.querySelector('svg'); if (s) s.remove(); } }
 
@@ -393,6 +433,7 @@ export function initBody(finder, look) {
   find = finder; if (typeof look === 'string') look = { sex: look }; want = JSON.stringify(look);
   load(look).catch((e) => { failed = true; console.warn('3D-Figur nicht verfügbar:', e.message); });
   requestAnimationFrame(frame);
+  new MutationObserver(freeRemoved).observe(document.body, { childList: true, subtree: true });
   // Ziehen dreht die Figur
   let drag = null;
   document.addEventListener('pointerdown', (ev) => { if (ev.target.matches && ev.target.matches('canvas.b3[data-live]')) drag = { x: ev.clientX, a: az }; });
@@ -401,10 +442,10 @@ export function initBody(finder, look) {
 }
 const ROLLSEG = { thigh: ['thigh_l', 'calf_l', 0.5], calf: ['calf_l', 'foot_l', 0.45], back: ['spine_02', 'spine_03', 0.8], pelvis: ['pelvis', 'thigh_l', 0.7] };
 let want = null;
-/** Aussehen der Figur ändern: { sex, hair, hcol, tone, beard, fat, cm } – lädt nur neu, wenn sich etwas geändert hat. */
-export async function setLook(look) { if (typeof look === 'string') look = { sex: look }; const key = JSON.stringify(look); if (key === want) return; want = key;
+/** Aussehen der Figur ändern: { style, sex, hair, hcol, tone, beard, fat, cm, hot } – lädt nur neu, wenn sich etwas geändert hat. */
+export async function setLook(look, force) { if (typeof look === 'string') look = { sex: look }; const key = JSON.stringify(look); if (key === want && !force) return; want = key;
   if (!B) { if (!failed) setTimeout(() => { if (want === key) { want = null; setLook(look); } }, 300); return; }
-  if (B.key === key) return; const old = B; B = null; cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(look); }
+  if (B.key === key && !force) return; const old = B; B = null; cache.forEach((c) => { c.width = c.height = 0; }); cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(look); }
 export const setSex = setLook;
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
 export function forget(id) { cache.delete(id); cache.delete(id + '#full'); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }

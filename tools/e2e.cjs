@@ -35,20 +35,24 @@ const out = process.argv[2];
   await p.evaluate(() => { FW.S().profile.easy = 0; }); await tap('[data-a=tab][data-p=plans]'); await tap('.opt'); await tap('[data-a=ss][data-i="0"]'); ok(await p.evaluate(() => FW.S().plans[0].days[0].items[0].ss === 1), 'Supersatz nicht gesetzt'); await shot('07b-supersatz');
   await tap('[data-a=tab][data-p=home]'); await tap('[data-a=start]');
   // Übersicht im Kreis: Übung öffnen, Sätze ändern, überspringen, umsortieren
-  await tap('[data-a=wov]'); ok((await p.$$('.ring .rn')).length === await p.evaluate(() => FW.S().cur.items.length) && await p.evaluate(() => FW.S().cur.items.filter((i) => i.warm).length >= 2), 'Kreis unvollständig'); await shot('10a-uebersicht');
+  // v2.12: Start führt wie in Kastel Sports direkt in die Übersicht – mit Fortschritt in Prozent
+  await p.waitForSelector('.ring .rn'); ok(await p.$('.rc.pgc .pgr') && (await p.textContent('.wprog')).includes('0 % erledigt'), 'Fortschritt fehlt'); ok((await p.$$('.ring .rn')).length === await p.evaluate(() => FW.S().cur.items.length) && await p.evaluate(() => FW.S().cur.items.filter((i) => i.warm).length >= 2), 'Kreis unvollständig'); await shot('10a-uebersicht');
   await tap('.rn[data-i="4"]'); await tap('[data-a=wmod][data-k=sets][data-d="1"]'); await tap('[data-a=wmod][data-k=tgt][data-d="1"]'); await shot('10b-uebung-gross');
   const o0 = await p.evaluate(() => { const it = FW.S().cur.items[4]; return [it.sets.length, it.ex]; });
   await tap('[data-a=wsk]'); ok(await p.evaluate(() => FW.S().cur.items[4].skip === 1), 'nicht übersprungen'); await tap('[data-a=wsk]');
   await tap('.sh [data-a=wmv][data-d="-1"]'); ok(await p.evaluate((x) => FW.S().cur.items[3].ex === x, o0[1]), 'nicht umsortiert');
   await tap('[data-a=close]'); await tap('.rc');
   // Training: alles durchklicken
-  let sets = 0, shots = 0;
+  let sets = 0, shots = 0, ovRest = 0;
   for (let i = 0; i < 80; i++) {
     if (await p.$('[data-a=wsave]')) break;
     if (await p.$('[data-a=rskip]:visible')) { if (shots === 1) { await shot('11-pause'); shots++; } await tap('[data-a=rskip]'); continue; }
     if (await p.$('[data-a=setdone]')) { if (!shots) { await shot('10-training'); shots++; } if (sets === 1) await tap('[data-a=stp][data-k=v][data-d="1"]'); await tap('[data-a=setdone]'); sets++; continue; }
     if (await p.$('[data-a=hstart]')) { if (shots < 4) { await tap('[data-a=hstart]'); await p.waitForTimeout(1300); await shot('12-timer'); shots = 4; await tap('[data-a=hstop]'); } else await tap('[data-a=hskip]'); sets++; continue; }
     if (await p.$('[data-a=wnext]')) { await tap('[data-a=wnext]'); continue; }
+    // v2.12: nach jeder fertigen Übung zurück in der Übersicht (in der Pause mit Timer in der Mitte)
+    if (await p.$('.rc.rp')) { if (!ovRest) { await shot('11b-uebersicht-pause'); ovRest = 1; } await tap('.rc.rp [data-a=wback]'); continue; }
+    if (await p.$('.rc.pgc')) { await tap('.rc.pgc'); continue; }
     throw new Error('Training hängt');
   }
   ok(sets > 15, 'zu wenige Sätze: ' + sets);
