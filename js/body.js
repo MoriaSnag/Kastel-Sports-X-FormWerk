@@ -18,7 +18,8 @@ export function fatOf(kg, cm, sex) { if (!(kg > 0) || !(cm > 0)) return 0; const
 // Wo die Figur zu- oder abnimmt: Knochen-Muster → Meter je Statur-Einheit, Zuschlag für die Vorderseite (Bauch)
 const FAT = [[/^spine_01/, 0.04, 0.9], [/^pelvis/, 0.034, 0.35], [/^spine_02/, 0.034, 0.5], [/^spine_03/, 0.02, 0.2], [/^thigh/, 0.022, 0], [/^calf/, 0.008, 0], [/^clavicle/, 0.012, 0], [/^upperarm/, 0.012, 0], [/^lowerarm/, 0.006, 0], [/^neck/, 0.01, 0]];
 const COL = { hair: 0x6b4a36, cloth: 0x232733, hot: 0xff7a2f, steel: 0x8b94a8, dark: 0x3b4152, wood: 0x5a6074 };
-let B = null, find = null, cache = new Map(), az = 0, failed = false, pace = null, breath = 0;
+let B = null, find = null, cache = new Map(), az = 0, failed = false, pace = null, breath = 0, reviving = false;
+const CACHE_MAX = 120; // Standbilder im Speicher (je ca. 160 KB); ältere fallen heraus und werden bei Bedarf neu gemalt.
 
 // Welche Körperteile leuchten bei welchem Muskel? [Knochen-Muster, Seite: 1 vorn, -1 hinten, 0 beide, Abstand zum Gelenk]
 // Feine Muskeln aus MUSF (plans.js); primäre leuchten kräftig, sekundäre schwächer.
@@ -41,6 +42,9 @@ function basis(d, n, out) {
 async function load(look) {
   const sex = look.sex;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  // iOS wirft den WebGL-Zugang bei Speichermangel oder nach dem Wechsel in eine andere App gern weg. Dann stünde die Figur still –
+  // stattdessen die Figur mit einem frischen Renderer neu aufbauen.
+  renderer.domElement.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); if (B && B.renderer === renderer) revive(); });
   renderer.setSize(W, H, false); renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 40);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x565b70, 1.75));
@@ -352,7 +356,7 @@ function centerIn(w, h) {
   const s = r / (Math.min(w, h) / 2) / 0.88, sw = w * s, sh = h * s;
   B.cam.setViewOffset(w, h, cx - sw / 2, cy - sh / 2, sw, sh);
 }
-function blit(cv, w, h) { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, cv.width, cv.height); }
+function blit(cv, w, h) { const x = cv.getContext('2d'); if (!x) return false; x.clearRect(0, 0, cv.width, cv.height); x.drawImage(B.renderer.domElement, 0, 0, w, h, 0, 0, cv.width, cv.height); return true; }
 
 function frame(ts) {
   requestAnimationFrame(frame);
@@ -362,26 +366,54 @@ function frame(ts) {
 export function paintNow() { paintAll(performance.now()); }
 function paintAll(ts) {
   if (!B || document.hidden) return;
-  const sheet = document.querySelector('#sheet.on'), vh = innerHeight;
+  if (B.renderer.getContext().isContextLost()) { revive(); return; }
+  const t0 = performance.now(), sheet = document.querySelector('#sheet.on'), vh = innerHeight;
   for (const cv of document.querySelectorAll('canvas.b3[data-live]')) {
     if (sheet && !sheet.contains(cv)) continue;
     const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh || !r.width) continue;
-    const e = find(cv.dataset.ex); if (!e) continue;
-    const ds = cv.dataset, w = ds.tall ? 400 : W;
-    if (cv.width !== w) { cv.width = w; cv.height = H; }
-    const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1); blit(cv, w, H); done(cv);
+    // Ein Fehler bei einer Figur darf die übrigen nicht anhalten.
+    try {
+      const e = find(cv.dataset.ex); if (!e) continue;
+      const ds = cv.dataset, w = ds.tall ? 400 : W;
+      if (cv.width !== w) { cv.width = w; cv.height = H; }
+      const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1); if (blit(cv, w, H)) done(cv);
+    } catch (err) { warnOnce(err); }
   }
   let n = 0;
   for (const cv of document.querySelectorAll('canvas.b3:not([data-live]):not(.ok)')) {
     const r = cv.getBoundingClientRect(); if (r.bottom < -300 || r.top > vh + 300 || !r.width) continue;
-    const id = cv.dataset.ex, e = find(id); if (!e) { cv.classList.add('ok'); continue; }
-    if (cv.width !== TH) { cv.width = TH; cv.height = TH; }
-    // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
-    const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
-    let c = cache.get(key);
-    if (!c) { if (n++ >= 3) break; const m = moveOf(e); breath = 0; shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 'full' : 1); c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c); }
-    cv.getContext('2d').drawImage(c, 0, 0); done(cv);
+    try {
+      const id = cv.dataset.ex, e = find(id); if (!e) { cv.classList.add('ok'); continue; }
+      // data-full: ganze Figur samt Gerät mit Rand (für runde Rahmen), sonst knapp eingepasst.
+      const full = 'full' in cv.dataset, key = full ? id + '#full' : id;
+      let c = cache.get(key);
+      if (c) { cache.delete(key); cache.set(key, c); } // zuletzt benutzt nach hinten
+      else {
+        // Neue Standbilder kosten Zeit: höchstens ~12 ms je Bild, damit die laufende Figur und die Knöpfe nicht stocken.
+        if (n++ && performance.now() - t0 > 12) break;
+        const m = moveOf(e); breath = 0; shoot(e, m.th ?? (m.hold ? 0.5 : 0.7), TH, TH, 0, full ? 'full' : 1);
+        c = document.createElement('canvas'); c.width = c.height = TH; c.getContext('2d').drawImage(B.renderer.domElement, 0, 0, TH, TH, 0, 0, TH, TH); cache.set(key, c);
+        while (cache.size > CACHE_MAX) { const k = cache.keys().next().value, o = cache.get(k); cache.delete(k); o.width = o.height = 0; }
+      }
+      if (cv.width !== TH) { cv.width = TH; cv.height = TH; }
+      const x = cv.getContext('2d'); if (!x) continue;
+      x.drawImage(c, 0, 0); done(cv);
+    } catch (err) { warnOnce(err); }
   }
+}
+function warnOnce(err) { if (!warnOnce.k) { warnOnce.k = 1; console.warn('3D-Figur:', err); } }
+/** Leinwände, die nicht mehr auf der Seite sind, sofort klein machen. iOS gibt ihren Speicher sonst erst spät frei; ist das
+ *  Leinwand-Budget (einige hundert MB) voll, liefert getContext nichts mehr und alle Figuren bleiben stehen. */
+function freeRemoved(list) {
+  for (const m of list) for (const n of m.removedNodes) {
+    if (n.nodeType !== 1) continue;
+    for (const cv of n.matches('canvas.b3') ? [n] : n.querySelectorAll('canvas.b3')) if (!cv.isConnected) cv.width = cv.height = 0;
+  }
+}
+/** WebGL verloren: Figur mit frischem Renderer neu laden (Standbilder werden neu gemalt). */
+async function revive() {
+  if (reviving || !B) return; reviving = true;
+  try { await setLook(JSON.parse(B.key), true); } catch (e) { failed = true; console.warn('3D-Figur nicht verfügbar:', e.message); } finally { reviving = false; }
 }
 function done(cv) { if (!cv.classList.contains('ok')) { cv.classList.add('ok'); const s = cv.parentNode.querySelector('svg'); if (s) s.remove(); } }
 
@@ -390,6 +422,7 @@ export function initBody(finder, look) {
   find = finder; if (typeof look === 'string') look = { sex: look }; want = JSON.stringify(look);
   load(look).catch((e) => { failed = true; console.warn('3D-Figur nicht verfügbar:', e.message); });
   requestAnimationFrame(frame);
+  new MutationObserver(freeRemoved).observe(document.body, { childList: true, subtree: true });
   // Ziehen dreht die Figur
   let drag = null;
   document.addEventListener('pointerdown', (ev) => { if (ev.target.matches && ev.target.matches('canvas.b3[data-live]')) drag = { x: ev.clientX, a: az }; });
@@ -398,9 +431,9 @@ export function initBody(finder, look) {
 }
 let want = null;
 /** Aussehen der Figur ändern: { sex, hair, hcol, tone, beard, fat, cm } – lädt nur neu, wenn sich etwas geändert hat. */
-export async function setLook(look) { if (typeof look === 'string') look = { sex: look }; const key = JSON.stringify(look); if (key === want) return; want = key;
+export async function setLook(look, force) { if (typeof look === 'string') look = { sex: look }; const key = JSON.stringify(look); if (key === want && !force) return; want = key;
   if (!B) { if (!failed) setTimeout(() => { if (want === key) { want = null; setLook(look); } }, 300); return; }
-  if (B.key === key) return; const old = B; B = null; cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(look); }
+  if (B.key === key && !force) return; const old = B; B = null; cache.forEach((c) => { c.width = c.height = 0; }); cache.clear(); if (old) { old.renderer.dispose(); old.renderer.forceContextLoss(); } for (const k of Object.values(_test.MOVES)) { delete k._p; delete k._fit; delete k._m; } ownReset(); document.querySelectorAll('canvas.b3.ok:not([data-live])').forEach((c) => c.classList.remove('ok')); await load(look); }
 export const setSex = setLook;
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
 export function forget(id) { cache.delete(id); cache.delete(id + '#full'); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
