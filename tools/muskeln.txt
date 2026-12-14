@@ -292,3 +292,10 @@ step_down|quad|po po_s
 einbeinstand|waden schienbein|po_s
 waden_exz|waden|
 knie_wand|waden|schienbein
+box_squat|quad po|adduktoren bauch
+depth_jump|quad po|waden beinb
+rolle_quad|quad|hueftb
+rolle_beinb|beinb|
+rolle_wade|waden|
+rolle_ruecken|ruecken_m|trapez
+rolle_po|po|po_s
