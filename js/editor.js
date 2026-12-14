@@ -250,8 +250,8 @@ export function mountEditor(host, start, onChange, preview = '') {
   host.addEventListener('pointerdown', (ev) => {
     if (!ev.target.closest('.edstage')) return;
     const p = pt(ev), P = m[pose], J = joints3(m, P);
-    // immer den nächstgelegenen Punkt nehmen (bei Gleichstand Hand/Fuß vor Rumpf)
-    let k = null, best = 15; for (const q of keys()) { const c = spot(q, P, J), dd = Math.hypot(c[0] - p[0], c[1] - p[1]) - (LIMB[q] || q === 'h' || q === 's' ? 0 : 0.6); if (dd <= best) { best = dd; k = q; } }
+    // immer den nächstgelegenen Punkt nehmen (bei Gleichstand Hand/Fuß vor Rumpf, vordere Seite vor der hinteren)
+    let k = null, best = 15; for (const q of keys()) { const c = spot(q, P, J), dd = Math.hypot(c[0] - p[0], c[1] - p[1]) - (LIMB[q] || q === 'h' || q === 's' ? 0 : 0.6) - (q.endsWith('2') ? 0 : 0.2); if (dd <= best) { best = dd; k = q; } }
     if (!k) return;
     own(k); const c = spot(k, m[pose], joints3(m, m[pose])); ev.preventDefault(); sel = k; drag = { k, off: [c[0] - p[0], c[1] - p[1]] }; svg().setPointerCapture(ev.pointerId); draw();
   });

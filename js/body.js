@@ -248,6 +248,9 @@ function buildProps(m) {
     if (p[0] === 'grip') for (const s of [-1, 1]) { const hgt = Math.max(0.02, y(p[2]) - 0.05); const o = cyl(0.018, 0.3, COL.steel, 'z'); o.position.set(s * sw, hgt, z(p[1])); g.add(o); }
     if (p[0] === 'slab') { const a = new V3(0, y(p[2]), z(p[1])), b2 = new V3(0, y(p[4]), z(p[3])), o = box(p[5] || 0.36, 1, 0.06, COL.wood); between(o, a, b2); const bk = new V3(0, 0, -B.fz * 0.075).applyQuaternion(o.quaternion); o.position.add(bk); g.add(o); }
     if (p[0] === 'bandh') { const o = cyl(0.008, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h.hand.clone().addScaledVector(h.fore, 0.08), h.hand2.clone().addScaledVector(h.fore2, 0.08))); }
+    // Faszienrolle quer auf dem Boden: ['roll', x (nur 2D), Körperteil] – liegt unter der Mitte des Körperteils, der Körper rollt darüber
+    if (p[0] === 'roll') { const o = cyl(0.075, 0.6, COL.hot), seg = ROLLSEG[p[2]] || ROLLSEG.thigh; o.position.set(0, 0.075, z(p[1])); g.add(o);
+      dyn.push((h, t) => { if (o.userData.at || Math.abs(t - 0.5) > 1e-6) return; const a = B.bones[seg[0]].getWorldPosition(new V3()), c = B.bones[seg[1]].getWorldPosition(new V3()); o.position.z = a.lerp(c, seg[2]).z; o.userData.at = 1; }); }
     if (p[0] === 'box') { const hh = Math.max(0.04, y(p[2]) - 0.035), o = box(p[4] || 0.46, hh, Math.abs(p[3] * u), COL.wood); o.position.set(0, hh / 2, z(p[1] + p[3] / 2)); g.add(o); }
     if (p[0] === 'pad') { const o = box(p[5] || 0.4, p[4] * u, p[3] * u, COL.wood); o.position.set(0, y(p[2]), z(p[1])); g.add(o); }
     if (p[0] === 'wall') { const o = box(1.8, 2.3, 0.05, COL.dark); o.position.set(0, 1.15, z(p[1] - 5.5)); g.add(o); }
@@ -396,6 +399,7 @@ export function initBody(finder, look) {
   document.addEventListener('pointermove', (ev) => { if (drag) az = drag.a - (ev.clientX - drag.x) * 0.6; });
   const end = () => { drag = null; }; document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 }
+const ROLLSEG = { thigh: ['thigh_l', 'calf_l', 0.5], calf: ['calf_l', 'foot_l', 0.45], back: ['spine_02', 'spine_03', 0.8], pelvis: ['pelvis', 'thigh_l', 0.7] };
 let want = null;
 /** Aussehen der Figur ändern: { sex, hair, hcol, tone, beard, fat, cm } – lädt nur neu, wenn sich etwas geändert hat. */
 export async function setLook(look) { if (typeof look === 'string') look = { sex: look }; const key = JSON.stringify(look); if (key === want) return; want = key;

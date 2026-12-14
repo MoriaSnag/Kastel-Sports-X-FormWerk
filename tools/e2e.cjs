@@ -9,11 +9,16 @@ const out = process.argv[2];
   const tap = (sel) => p.click(sel), txt = (s) => p.textContent(s), ok = (c, m) => { if (!c) throw new Error(m); };
   await p.goto('http://localhost:8057/'); await p.evaluate(() => localStorage.clear()); await p.reload();
   await shot('01-start');
-  await tap('[data-a=wiz]'); await shot('02-ziele');
-  await tap('[data-a=wgoal][data-id=calis]'); await shot('03-schwerpunkt');
-  await tap('[data-a=wfocus][data-id=grund]');
-  await tap('[data-a=wset][data-k=lvl][data-v="2"]'); await tap('[data-a=weq][data-id=park]'); await shot('04-rahmen');
-  await tap('[data-a=wstep][data-s="3"]'); await shot('05-vorschlag');
+  // Einstieg: Über dich → Ziel → Training bisher → Fitness-Check → Level → Plan
+  await tap('[data-a=obstep][data-s="1"]'); await p.fill('[data-c=myname]', 'Test'); await tap('[data-a=osex][data-v=m]'); await p.fill('[data-c=onum][data-k=kg]', '80'); await p.dispatchEvent('[data-c=onum][data-k=kg]', 'change'); await shot('02-ueber-dich');
+  await tap('.btn.big[data-a=obstep]'); await shot('02b-ziele'); await tap('[data-a=ogoal][data-id=calis]');
+  await tap('[data-a=oset][data-k=freq][data-v="2"]'); await tap('[data-a=oset][data-k=exp][data-v="2"]'); await tap('[data-a=oset][data-k=set][data-v=park]'); await tap('[data-a=oxtra][data-id=band]'); await shot('03-training');
+  await tap('.btn.big[data-a=obstep]'); await tap('[data-a=otstep][data-k=push][data-d="1"]'); await p.fill('[data-c=otv][data-k=push]', '20'); await p.dispatchEvent('[data-c=otv][data-k=push]', 'change'); await p.fill('[data-c=otv][data-k=pull]', '6'); await p.dispatchEvent('[data-c=otv][data-k=pull]', 'change'); await shot('03b-check');
+  await tap('[data-a=otest][data-k=core]'); await shot('03c-test'); await tap('[data-a=close]');
+  await tap('[data-a=obcalc]'); await shot('03d-level'); ok(await p.evaluate(() => !FW.S().onb && FW.S().ob.step === 5), 'Level-Seite fehlt');
+  await tap('[data-a=obdone][data-plan="1"]'); ok(await p.evaluate(() => FW.S().onb === 1 && FW.S().checks.length === 1 && FW.S().profile.lvl === 2), 'Check nicht gespeichert');
+  await shot('03e-schwerpunkt'); await tap('[data-a=wfocus][data-id=grund]'); await shot('04-recovery');
+  await tap('.btn.big[data-a=wstep]'); await shot('05-vorschlag');
   await tap('[data-a=wtake]'); await shot('06-heute');
   ok((await txt('h2')).includes('Ganzkörper A'), 'Plan nicht aktiv');
   // Plan anpassen: Satz-Zahl ändern, Übung hinzufügen

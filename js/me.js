@@ -64,7 +64,7 @@ export function install(ctx) {
   Object.assign(A, {
     pdays: (d) => { S.profile.days = +d.v; save(); render(); },
     plvl: (d) => { S.profile.lvl = +d.v; save(); render(); },
-    mplan: () => { const P = S.profile, w = S.wiz && S.wiz.eq ? S.wiz : { set: 'nix', eq: [] }; S.wiz = { ...w, step: P.goal ? 1 : 0, goal: P.goal || null, focus: null, lvl: P.lvl || 1, days: P.days || 3 }; save(); go('wizard'); },
+    mplan: () => { const P = S.profile; A.wiz(); Object.assign(S.wiz, { step: P.goal ? 1 : 0, goal: P.goal || null, focus: null, lvl: P.lvl || S.wiz.lvl || 1, days: P.days || 3 }); save(); render(); },
     labtake: () => { const L = lab(); Object.assign(L.v, found); if (!L.d) L.d = Date.now(); found = null; save(); closeSheet(); render(); toast('Werte übernommen'); },
     docopen: async (d) => { const m = (S.docs || []).find((x) => x.id === d.id), b = await getDoc(d.id).catch(() => null); if (!b) return toast('Die Datei liegt nicht auf diesem Gerät');
       const url = URL.createObjectURL(b); openSheet(`<h2>${esc(m.name)}</h2>${m.type.startsWith('image/') ? `<img class="dimg" src="${url}" alt="">` : `<a class="btn big" href="${url}" target="_blank" rel="noopener">PDF öffnen</a>`}`); },

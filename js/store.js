@@ -1,6 +1,6 @@
 // Spielstand der App: alles in localStorage unter einem Schlüssel.
 const KEY = 'formwerk.save';
-const fresh = () => ({ v: 1, profile: { kg: 75, sound: 1 }, plans: [], active: null, custom: [], mods: {}, log: [], weights: [], skills: {}, cur: null, wiz: null });
+const fresh = () => ({ v: 1, profile: { kg: 75, sound: 1, freq: null, exp: null, set: '', extra: [] }, plans: [], active: null, custom: [], mods: {}, log: [], weights: [], skills: {}, checks: [], cur: null, wiz: null, onb: null });
 
 export let S = fresh();
 export function load() {
@@ -11,7 +11,7 @@ export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } c
 export function exportCode() { return JSON.stringify(S); }
 export function importCode(txt) {
   const d = JSON.parse(txt);
-  if (!d || !d.v || !Array.isArray(d.plans) || !Array.isArray(d.log)) throw new Error('kein Formwerk-Code');
+  if (!d || !d.v || !Array.isArray(d.plans) || !Array.isArray(d.log)) throw new Error('kein gültiger Code');
   S = Object.assign(fresh(), d); S.profile = Object.assign(fresh().profile, d.profile); save();
 }
 export function reset() { S = fresh(); save(); }

@@ -1,6 +1,7 @@
 // Formwerk – Oberfläche. Seiten werden als HTML-Text gebaut, Klicks laufen über data-a.
 import { EXERCISES } from './exercises.js';
-import { MUS, MUSF, EQ, CAT, ZONE, LVL, EQ_SETS, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
+import * as ONB from './onb.js';
+import { MUS, MUSF, EQ, CAT, ZONE, RLOAD, RMODE, LVL, eqOf, GOALS, SKILLS, generate, defItem, variantsOf, isUni, musclesOf, inGroup, overlap } from './plans.js';
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, lowers, moveByKey, moveKeyOf } from './anim.js';
@@ -13,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.9.0';
+const VERSION = '2.10.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -107,14 +108,14 @@ function guideCard() {
     ${now.map(row).join('')}${old.length ? `<small class="vt">Noch offen</small>${old.slice(0, over ? 16 : 3).map(row).join('')}` : ''}
     ${over ? `<button class="btn" data-a="gend">Erste Woche abschließen</button>` : ''}</section>`;
 }
-const ROOT = { gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
+const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
 // Seitenwechsel: zwischen Reitern gleitet die Seite in Richtung des Reiters, sonst blendet sie ein
 function slide(c) { main.classList.remove('sw', 'sl', 'sr'); void main.offsetWidth; main.classList.add(c); }
 function go(page, arg = {}) { if (page === 'week') gmark('week'); const ix = (p) => TABS.findIndex((t) => t[0] === ROOT[p]), a = ix(U.page), b = ix(page); U.page = page; U.arg = arg; closeSheet(); render(); main.scrollTop = 0; slide(a < 0 || b < 0 || a === b ? 'sw' : b > a ? 'sl' : 'sr'); }
 function render() {
   setLook(look());
   const full = ['workout', 'wover', 'finish'].includes(U.page);
-  tabs.style.display = full ? 'none' : '';
+  tabs.style.display = full || U.page === 'onb' || U.page === 'check' ? 'none' : '';
   const root = ROOT[U.page];
   tabs.innerHTML = TABS.map(([p, n, i]) => `<button data-a="tab" data-p="${p}" class="${root === p ? 'on' : ''}"><i>${i}</i>${n}</button>`).join('');
   // Gleiche Seite neu aufgebaut (z. B. nach ＋/−): ohne Einblende-Animation, sonst blitzt der dunkle Hintergrund kurz durch.
@@ -199,23 +200,35 @@ function muscleMap(since, title, seg = '') {
 
 // ---------- Ziel-Auswahl ----------
 PAGES.wizard = () => {
-  const w = S.wiz, G = GOALS.find((g) => g.id === w.goal), F = G && G.focus.find((f) => f.id === w.focus);
-  const crumbs = `<div class="crumbs"><button data-a="wstep" data-s="0" class="${w.step === 0 ? 'on' : ''}">${G ? G.icon + ' ' + G.n : '1 Ziel'}</button><button data-a="wstep" data-s="1" ${G ? '' : 'disabled'} class="${w.step === 1 ? 'on' : ''}">${F ? esc(F.n.replace('Skill: ', '')) : '2 Schwerpunkt'}</button><button data-a="wstep" data-s="2" ${F ? '' : 'disabled'} class="${w.step === 2 ? 'on' : ''}">3 Rahmen</button><button data-a="wstep" data-s="3" ${F ? '' : 'disabled'} class="${w.step === 3 ? 'on' : ''}">4 Plan</button></div>`;
+  const w = S.wiz, G = GOALS.find((g) => g.id === w.goal), F = G && G.focus.find((f) => f.id === w.focus), rec = !G || G.id !== 'recovery';
+  const crumbs = `<div class="crumbs"><button data-a="wstep" data-s="0" class="${w.step === 0 ? 'on' : ''}">${G ? G.icon + ' ' + G.n : '1 Ziel'}</button><button data-a="wstep" data-s="1" ${G ? '' : 'disabled'} class="${w.step === 1 ? 'on' : ''}">${F ? esc(F.n.replace('Skill: ', '')) : '2 Schwerpunkt'}</button>${rec ? `<button data-a="wstep" data-s="4" ${F ? '' : 'disabled'} class="${w.step === 4 ? 'on' : ''}">${w.rz ? '🌿 ' + ZONE[w.rz] : '3 Recovery'}</button>` : ''}<button data-a="wstep" data-s="2" ${F ? '' : 'disabled'} class="${w.step === 2 ? 'on' : ''}">${rec ? 4 : 3} Rahmen</button><button data-a="wstep" data-s="3" ${F ? '' : 'disabled'} class="${w.step === 3 ? 'on' : ''}">${rec ? 5 : 4} Plan</button></div>`;
   let b = '';
   if (w.step === 0) b = `<p class="lead">Was willst du erreichen?</p>` + GOALS.map((g) => `<button class="opt ${g.star ? 'star' : ''}" data-a="wgoal" data-id="${g.id}"><i>${g.icon}</i><span><b>${g.n}${g.star ? ' <em>Schwerpunkt</em>' : ''}</b><small>${g.d}</small></span></button>`).join('');
   else if (w.step === 1) b = `<p class="lead">${G.n}: Worauf liegt der Schwerpunkt?</p>` + G.focus.map((f) => `<button class="opt" data-a="wfocus" data-id="${f.id}"><span><b>${f.n}</b><small>${f.d}</small></span></button>`).join('');
+  else if (w.step === 4) {
+    // Recovery für einen Bereich zum normalen Ziel dazunehmen (aus Kastel Sports v0.21)
+    const sg = (k, list) => `<div class="seg">${list.map(([v, n]) => `<button data-a="wrec" data-k="${k}" data-v="${v}" class="${w[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    b = `<p class="lead">Recovery für einen Bereich?</p><p class="hint l">Zum Beispiel nach einer Verletzung oder bei Beschwerden: Der Bereich bekommt Physio-Übungen, alles andere trainierst du nach deinem Ziel weiter.</p>
+    <div class="chips"><button class="chip tg ${w.rz ? '' : 'on'}" data-a="wrec" data-k="rz" data-v="">Nein</button>${Object.entries(ZONE).map(([k, n]) => `<button class="chip tg ${w.rz === k ? 'on' : ''}" data-a="wrec" data-k="rz" data-v="${k}">${n}</button>`).join('')}</div>`;
+    if (w.rz) {
+      b += `<p class="lead">Wie einbauen?</p>${sg('rmode', Object.entries(RMODE).map(([k, v]) => [k, v[0]]))}<p class="hint l">${RMODE[w.rmode][1]}</p>`;
+      if (w.rmode === 'tage') b += `<p class="lead">Reha-Tage pro Woche <small>von ${w.days} Trainingstagen</small></p>${sg('rdays', [1, 2, 3].filter((n) => n < w.days).map((n) => [n, n]))}`;
+      if (w.rmode !== 'nur') b += `<p class="lead">${ZONE[w.rz]} im übrigen Training</p>${sg('rload', Object.entries(RLOAD).map(([k, v]) => [k, v[0]]))}<p class="hint l">${RLOAD[w.rload][1]}</p>`;
+    }
+    b += `<button class="btn big" data-a="wstep" data-s="${w.pre ? 3 : 2}">Weiter</button>`;
+  }
   else if (w.step === 2) b = `
+    ${w.pre ? `<p class="hint l">Aus deinem Profil übernommen – ändere hier nur, was für diesen Plan anders sein soll.</p>` : ''}
     <p class="lead">Dein Stand</p><div class="seg">${[1, 2, 3].map((l) => `<button data-a="wset" data-k="lvl" data-v="${l}" class="${w.lvl === l ? 'on' : ''}">${LVL[l]}</button>`).join('')}</div>
     <button class="lnk fitl" data-a="fit">${S.profile.fit ? 'Einstufung wiederholen' : 'Unsicher? Kurzer Test in 30 Sekunden'}</button>
     <p class="lead">Trainingstage pro Woche</p><div class="seg">${[2, 3, 4, 5, 6].map((l) => `<button data-a="wset" data-k="days" data-v="${l}" class="${w.days === l ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <p class="lead">Was hast du zur Verfügung?</p><div class="grid2">${EQ_SETS.map((s) => `<button class="opt sm ${w.set === s.id ? 'on' : ''}" data-a="weq" data-id="${s.id}"><span><b>${s.n}</b><small>${s.d}</small></span></button>`).join('')}</div>
-    <div class="chips">${Object.keys(EQ).filter((k) => k !== 'none').map((k) => `<button class="chip ${w.eq.includes(k) ? 'on' : ''}" data-a="wtog" data-id="${k}">${EQ[k]}</button>`).join('')}</div>
+    ${ONB.eqPick(w.set, w.extra, 'weq', 'wtog')}
     <button class="btn big" data-a="wstep" data-s="3">Plan vorschlagen</button>`;
   else {
     const p = generate({ ...w, done: S.skills }, all()); U.draft = p; const fitN = S.profile.fit ? adapt(p, S.profile.fit, BY) : 0;
     b = `<section class="card"><small>Vorschlag</small><h2>${esc(p.name)}</h2><p class="hint">${p.info}${fitN ? ' · an deine Einstufung angepasst' : ''}</p>
-      ${p.days.map((d) => `<h3>${esc(d.name)}</h3><ol class="prev">${d.items.map((it) => `<li data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<span><b>${esc(X(it.ex).n)}</b><small>${line(it)}</small></span></li>`).join('')}</ol>`).join('')}
-      </section><button class="btn big" data-a="wtake">Plan übernehmen</button><p class="hint">Danach kannst du jede Übung, Sätze, Wiederholungen, Zeiten und Gewichte frei anpassen.</p>`;
+      ${p.days.map((d) => `<h3 class="${d.reha ? 'rehah' : ''}">${d.reha ? '🌿 ' : ''}${esc(d.name)}</h3><ol class="prev">${d.items.map((it) => `<li data-a="ex" data-id="${it.ex}">${media(X(it.ex))}<span><b>${esc(X(it.ex).n)}${it.reha && !d.reha ? ' <em class="rtg">Reha</em>' : ''}</b><small>${line(it)}${it.statt ? ` · <i class="statt">statt ${esc(X(it.statt).n)}</i>` : ''}${it.lt ? ' · leichter' : ''}</small></span></li>`).join('')}</ol>`).join('')}
+      </section>${w.pre ? `<button class="btn ghost" data-a="wstep" data-s="2">Level, Tage oder Geräte ändern</button>` : ''}<button class="btn big" data-a="wtake">Plan übernehmen</button><p class="hint">Danach kannst du jede Übung, Sätze, Wiederholungen, Zeiten und Gewichte frei anpassen.</p>`;
   }
   return head('Neuer Plan', 'plans') + crumbs + b;
 };
@@ -351,7 +364,7 @@ PAGES.stats = () => {
     ${(S.weights || []).length > 1 ? chart(S.weights.map((w) => ({ d: w.d, v: w.kg, unit: 'kgw' })), (S.weights[S.weights.length - 1].kg - S.weights[0].kg >= 0 ? '+' : '') + kg(Math.round((S.weights[S.weights.length - 1].kg - S.weights[0].kg) * 10) / 10) + ' kg seit Beginn') : '<p class="hint">Trag dein Gewicht regelmäßig ein – ab dem zweiten Wert siehst du hier den Verlauf.</p>'}</section>
     <h3>Entwicklung je Übung</h3>
     ${rows.map((r) => { const t = ST.trend(r.se.map((x) => x.v)), l = r.se[r.se.length - 1]; return `<button class="ex" data-a="ex" data-id="${r.id}">${media(X(r.id))}<span><b>${esc(X(r.id).n)}</b><small>${val(l)}${l.unit === 'kg' ? ' geschätzte Maximalkraft' : ''} · ${r.se.length}×</small></span><i class="${ARROW[t][1]}">${ARROW[t][0]}</i></button>`; }).join('')}
-    ${EAT.statsCard()}${calendar()}${badgeGrid()}${easy() && !chals().length && !(S.partners || []).length ? '' : partners()}
+    ${EAT.statsCard()}${ONB.levelHist(LVL)}${calendar()}${badgeGrid()}${easy() && !chals().length && !(S.partners || []).length ? '' : partners()}
     <h3>Verlauf</h3>
     ${[...S.log].reverse().map((s) => `<button class="opt" data-a="go" data-p="session" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${day(s.date)} · ${dur(s.dur)} · ${s.kcal} kcal · Anstrengung ${s.rpe}/10</small></span><i>›</i></button>`).join('')}`;
 };
@@ -366,7 +379,7 @@ PAGES.session = () => {
 
 PAGES.gloss = () => head('Begriffe', 'profile') + `<p class="hint">Tippe einen Begriff an.</p>` + [['Training', ['satz', 'wdh', 'pause', 'steigerung', 'aufwaermen', 'rpe', 'belastung', 'muskelkater', 'ruhetag', 'tempo', 'supersatz', 'zirkel', 'deload']], ['Ernährung', ['kcal', 'bedarf', 'defizit', 'ueberschuss', 'makros', 'eiweiss', 'kh', 'fett', 'handmass']]].map(([n, ks]) => `<section class="card glc"><h3>${n}</h3>${ks.map((k) => `<details><summary>${GLOSS[k][0]}</summary><p>${GLOSS[k][1]}</p></details>`).join('')}</section>`).join('');
 // ---------- Profil ----------
-PAGES.profile = () => head('Profil') + ME.profileCard() + `
+PAGES.profile = () => head('Profil') + ME.profileCard() + ONB.levelCard(LVL, day) + `
   <section class="card"><button class="btn ghost" data-a="go" data-p="nutset">🍽 Ernährungsziel${EAT.nutSet() ? ' ändern' : ' festlegen'}</button></section>
   <section class="card"><h3>Für Einsteiger</h3><label class="fld chk"><input type="checkbox" ${easy() ? 'checked' : ''} data-c="pset" data-k="easy"> Einsteiger-Modus</label><p class="hint l">Zeigt nur das Nötige. Tempo, Supersätze, Zirkel, Erholungswoche, Trainingspartner und Herausforderungen bleiben ausgeblendet, bis du ihn ausschaltest.</p>
   <button class="btn ghost" data-a="go" data-p="gloss">📖 Begriffe einfach erklärt</button><button class="btn ghost" data-a="gstart">🗓 Geführte erste Woche ${S.profile.guide ? 'neu ' : ''}starten</button></section>
@@ -649,6 +662,7 @@ function saveWorkout() {
 
 // Uhr, Pause und Halte-Timer laufen über Zeitstempel – so stimmen sie auch nach einem App-Wechsel.
 function tick() {
+  if (U.tt) ONB.ttTick();
   const c = cur(); if (!c || (U.page !== 'workout' && U.page !== 'wover')) return;
   const now = Date.now(), cl = $('#wclock'); if (cl) cl.textContent = fmt((now - c.start) / 1000);
   const r = $('#rest'), rc = $('#restc'), rw = $('#restw');
@@ -752,13 +766,14 @@ const A = {
     seek(c.i); save(); render();
     toast(msg + ' · rückgängig', () => { c.items[c.i] = JSON.parse(snap); if (pit) pit.ex = old; seek(c.i); save(); render(); });
   },
-  wiz: () => { S.wiz = S.wiz && S.wiz.eq ? { ...S.wiz, step: 0 } : { step: 0, goal: null, focus: null, lvl: S.profile.lvl || 1, days: S.profile.days || 3, set: 'nix', eq: [] }; go('wizard'); },
+  wiz: () => { S.wiz = S.profile.freq != null && S.profile.set ? { ...ONB.wizFromProfile(), goal: null } : S.wiz && S.wiz.extra ? { ...S.wiz, step: 0 } : { step: 0, goal: null, focus: null, lvl: S.profile.lvl || 1, days: S.profile.days || 3, set: 'heim', extra: [], eq: [] }; go('wizard'); },
   wstep: (d) => { S.wiz.step = +d.s; render(); main.scrollTop = 0; },
-  wgoal: (d) => { const g = GOALS.find((x) => x.id === d.id); Object.assign(S.wiz, { goal: d.id, focus: g.focus.length === 1 ? g.focus[0].id : null, step: g.focus.length === 1 ? 2 : 1 }); render(); main.scrollTop = 0; },
-  wfocus: (d) => { Object.assign(S.wiz, { focus: d.id, step: 2 }); render(); main.scrollTop = 0; },
+  wgoal: (d) => { const g = GOALS.find((x) => x.id === d.id); Object.assign(S.wiz, { goal: d.id, focus: g.focus.length === 1 ? g.focus[0].id : null, step: 1 }); if (g.focus.length === 1) S.wiz.step = ONB.wizNext(); render(); main.scrollTop = 0; },
+  wfocus: (d) => { S.wiz.focus = d.id; S.wiz.step = ONB.wizNext(); render(); main.scrollTop = 0; },
+  wrec: (d) => { const w = S.wiz; w[d.k] = d.k === 'rdays' ? +d.v : d.v || null; if (w.rdays >= w.days) w.rdays = 1; render(); },
   wset: (d) => { S.wiz[d.k] = +d.v; render(); },
-  weq: (d) => { S.wiz.set = d.id; S.wiz.eq = [...EQ_SETS.find((s) => s.id === d.id).eq]; render(); },
-  wtog: (d) => { const q = S.wiz.eq, i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); S.wiz.set = ''; render(); },
+  weq: (d) => { const w = S.wiz; w.set = d.id; w.eq = eqOf(w.set, w.extra); render(); },
+  wtog: (d) => { const w = S.wiz, q = w.extra || (w.extra = []), i = q.indexOf(d.id); i < 0 ? q.push(d.id) : q.splice(i, 1); w.eq = eqOf(w.set, q); render(); },
   wtake: () => { S.plans.push(U.draft); S.active = U.draft.id; save(); go('home'); toast('Plan übernommen'); },
   newplan: () => { const p = { id: 'p' + Date.now().toString(36), name: 'Mein Plan', info: 'Eigener Plan', next: 0, days: [{ name: 'Tag 1', items: [] }] }; S.plans.push(p); if (!S.active) S.active = p.id; save(); go('plan', { id: p.id }); },
   pickday: (d) => { active().next = +d.i; save(); render(); },
@@ -846,8 +861,8 @@ const A = {
   stat: (d) => { U.stat = d.k; render(); }, calm: (d) => { const t = main.scrollTop; U.calM = Math.min(0, (U.calM || 0) + +d.d); render(); main.scrollTop = t; }, badge: (d) => toast(d.n + ': ' + d.d), mapr: (d) => { U.mapR = +d.v; render(); },
   delsession: () => { if (!confirm('Diese Einheit löschen?')) return; S.log = S.log.filter((s) => s.id !== U.arg.id); save(); go('stats'); },
   export: async () => { const t = exportCode(); $('#code').value = t; try { await navigator.clipboard.writeText(t); toast('Code kopiert'); } catch (e) { $('#code').select(); toast('Code markiert – jetzt kopieren'); } },
-  import: () => { if (!$('#code').value.trim()) return toast('Erst einen Code einfügen'); if (!confirm('Alle Daten auf diesem Gerät durch den Code ersetzen?')) return; try { importCode($('#code').value.trim()); reindex(); go('home'); toast('Daten geladen'); } catch (e) { toast('Das ist kein gültiger Code'); } },
-  reset: () => { if (confirm('Wirklich alle Pläne und den ganzen Verlauf löschen?')) { reset(); reindex(); go('home'); } },
+  import: () => { if (!$('#code').value.trim()) return toast('Erst einen Code einfügen'); if (!confirm('Alle Daten auf diesem Gerät durch den Code ersetzen?')) return; try { importCode($('#code').value.trim()); S.onb = 1; S.ob = null; U.imp = 0; save(); reindex(); applyAccent(); go('home'); toast('Daten geladen'); } catch (e) { toast('Das ist kein gültiger Code'); } },
+  reset: () => { if (confirm('Wirklich alle Pläne und den ganzen Verlauf löschen?')) { reset(); reindex(); applyAccent(); go('onb'); } },
   // Training
   start: startWorkout, resume: () => { S.cur.end = 0; go('workout'); },
   stp: (d) => { const c = cur(); c.in[d.k] = Math.max(0, Math.round((+c.in[d.k] + +d.d) * 100) / 100); save(); render(); },
@@ -907,10 +922,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 window.addEventListener('pagehide', save);
 
 CHECK.install({ A, X, esc, toast, openSheet, closeSheet, render, save, beep, cur, logSet });
+ONB.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, media, X, fmt, beep, U: () => U, GOALS, LVL, main, sheet });
 ME.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, GOALS, LVL });
 EAT.install({ IC, boost: ME.boost, boostNote: ME.boostNote, GLOSS, glrow, easy, PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, bars, buzz, beep, slide, copy, U: () => U });
 load(); reindex(); applyAccent();
 if (S.profile.easy == null) { S.profile.easy = S.log.length || S.plans.length ? 0 : 1; if (S.profile.easy) S.profile.guide = { t0: day0(), done: {} }; }
+if (!S.onb) { if (S.plans.length || S.log.length) S.onb = 1; else U.page = S.ob && S.ob.mode === 'check' ? 'check' : 'onb'; }
 if (S.cur) U.page = 'workout';
 render(); setInterval(tick, 200); const finder = (id) => id === '_neu' ? U.neu : id === '_map' ? U.map : id === '_fig' ? U.fig : id === '_ed' ? U.ed : BY[id];
 // Wischen im Training: links = nächste Übung, rechts = vorherige
