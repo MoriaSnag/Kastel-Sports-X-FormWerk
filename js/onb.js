@@ -151,7 +151,8 @@ export function install(ctx) {
     obcalc: () => { const o = ob(); o.skip = 0; o.step = 5; save(); render(); top(); },
     obskip: () => { const o = ob(); o.skip = 1; o.step = 5; save(); render(); top(); },
     obdone: (d) => obCommit(+d.plan),
-    chk: () => { S.ob = { step: 4, tests: defTests(), mode: 'check' }; save(); go('check'); },
+    // Name „fchk“: „chk“ gehört dem Technik-Check (check.js) – sonst überschreibt einer den anderen
+    fchk: () => { S.ob = { step: 4, tests: defTests(), mode: 'check' }; save(); go('check'); },
   });
   Object.assign(C, {
     // Zahl im Einstieg: Alter/Größe nach S.nut, Gewicht nach S.profile.kg (ohne Eintrag in die Gewichtskurve); 1 = nicht neu zeichnen
@@ -167,7 +168,7 @@ export function levelCard(LVL, day) {
   return `<section class="card lvcard"><div class="dh"><h3>Fitness-Level</h3>${P.lvl ? `<span class="lvbadge sm">${P.lvl} · ${LVL[P.lvl]}</span>` : ''}</div>
   ${c ? `<div class="lvbars">${LV.AREAS.filter((a) => c.areas[a.id] != null).map((a) => `<div><span>${a.n}</span><s><i style="width:${c.areas[a.id]}%"></i></s><em>${LV.label(c.areas[a.id])}</em></div>`).join('')}</div><p class="hint l">Letzter Check: ${day(c.date)} · ${c.score} Punkte${checkDue() ? ' · neuer Check fällig' : ''}</p>`
     : `<p class="hint l">Mit dem Fitness-Check (4 Grundübungen, ca. 5 Minuten) wird dein Level genauer und dein Plan passt besser.</p>`}
-  <button class="btn ${c && !checkDue() ? 'ghost' : ''}" data-a="chk">Fitness-Check ${c ? 'wiederholen' : 'machen'}</button>
+  <button class="btn ${c && !checkDue() ? 'ghost' : ''}" data-a="fchk">Fitness-Check ${c ? 'wiederholen' : 'machen'}</button>
   <button class="btn ghost" data-a="go" data-p="setup">${pl ? PLACE_IC[pl.id] + ' ' + pl.n + ((P.extra || []).length ? ' + ' + P.extra.length + ' Geräte' : '') + ' · ändern' : '📍 Trainingsort und Geräte festlegen'}</button></section>`;
 }
 /** Verlauf der Checks für die Fortschritt-Seite. */
