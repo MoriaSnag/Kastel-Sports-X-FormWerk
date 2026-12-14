@@ -5,7 +5,7 @@ import { MUS, MUSF, EQ, CAT, ZONE, RLOAD, RMODE, LVL, eqOf, GOALS, SKILLS, gener
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, lowers, moveByKey, moveKeyOf } from './anim.js';
-import { initBody, setLook, TONES, HCOLS, HAIRS, fatOf, bodyState, setPace, forget, dims, realPose, paintNow } from './body.js';
+import { initBody, setLook, TONES, FSTYLES, HCOLS, HAIRS, fatOf, bodyState, setPace, forget, dims, realPose, paintNow } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
 import * as EAT from './eat.js';
 import * as ME from './me.js';
@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.10.0';
+const VERSION = '2.11.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -30,7 +30,7 @@ const ACCENTS = [['orange', 'Orange', '#ff8a3d', '#ff5a1f', 0xff7a2f], ['gold', 
 const accent = () => ACCENTS.find((x) => x[0] === S.profile.accent) || ACCENTS[0];
 function applyAccent() { const k = accent()[0]; if (k === 'orange') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = k; try { localStorage.setItem('ks.accent', k); } catch (e) { /* egal */ } }
 const accCard = () => `<section class="card"><h3>Akzentfarbe</h3><p class="hint l">Färbt Knöpfe, Ringe, Auswahl und den Zielmuskel der Figur.</p><div class="accs">${ACCENTS.map((x) => `<button data-a="accent" data-k="${x[0]}" class="${x[0] === accent()[0] ? 'on' : ''}" style="--a1:${x[2]};--a2:${x[3]}"><i>${x[0] === accent()[0] ? '✓' : ''}</i>${x[1]}</button>`).join('')}</div></section>`;
-const look = () => { const P = S.profile, sex = P.fig === 'f' ? 'f' : 'm', cm = S.nut ? +S.nut.cm : 0, b = BUILDS[P.fbuild]; return { sex, hair: P.fhair || '', hcol: P.fhcol || 'braun', tone: P.ftone || 'gebraeunt', beard: sex === 'm' && P.fbeard ? 1 : 0, fat: b && b.length > 1 ? b[1] : Math.round(fatOf(+P.kg, cm, sex) * 20) / 20, cm: cm > 0 ? Math.round(cm) : 0, hot: accent()[4] }; };
+const look = () => { const P = S.profile, sex = P.fig === 'f' ? 'f' : 'm', cm = S.nut ? +S.nut.cm : 0, b = BUILDS[P.fbuild]; const style = P.fstyle === 'sport' ? 'sport' : 'studio'; return { style, sex, hair: P.fhair || '', hcol: P.fhcol || 'braun', tone: P.ftone in TONES && !(style === 'sport' && P.ftone === 'studio') ? P.ftone : style === 'studio' ? 'studio' : 'gebraeunt', beard: sex === 'm' && P.fbeard ? 1 : 0, fat: b && b.length > 1 ? b[1] : Math.round(fatOf(+P.kg, cm, sex) * 20) / 20, cm: cm > 0 ? Math.round(cm) : 0, hot: accent()[4] }; };
 const bodyOf = () => ({ kg: S.profile.kg, ...(S.nut ? { cm: S.nut.cm, age: S.nut.age, sex: S.nut.sex } : {}) });
 const all = () => EXERCISES.map((e) => { const b = named(e); return S.mods && S.mods[e.id] ? { ...b, ...S.mods[e.id], mod: 1 } : b; }).concat(S.custom);
 const ORIG = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -183,11 +183,12 @@ function figCard() {
   return `<section class="card"><h3>Deine Figur</h3><p class="hint">So siehst du dich in allen Übungen. Statur „Automatisch“ richtet sich grob nach Größe und Gewicht aus „Über mich“ – eine Annäherung, kein Abbild.</p>
   <div class="figrow"><div class="media fig mapc"><canvas class="b3" data-ex="_fig" data-live data-tall="1" data-zoom="0.57" width="8" height="8"></canvas></div><div class="figopt">
   <label class="fld">Figur<select data-c="fig"><option value="m" ${sx === 'f' ? '' : 'selected'}>Mann</option><option value="f" ${sx === 'f' ? 'selected' : ''}>Frau</option></select></label>
+  <label class="fld">Stil${sel('fstyle', L.style, FSTYLES)}</label>
   <label class="fld">Statur${sel('fbuild', P.fbuild || 'auto', Object.fromEntries(Object.entries(BUILDS).map(([k, v]) => [k, v[0]])))}</label>
-  <label class="fld">Hautton${sel('ftone', L.tone, Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v[3]])))}</label>
   <label class="fld">Frisur${sel('fhair', L.hair in hs ? L.hair : Object.keys(hs)[0], hs)}</label>
-  <label class="fld">Haarfarbe${sel('fhcol', L.hcol, Object.fromEntries(Object.entries(HCOLS).map(([k, v]) => [k, v[1]])))}</label>
-  ${sx === 'm' ? `<label class="fld chk"><input type="checkbox" ${P.fbeard ? 'checked' : ''} data-c="figp" data-k="fbeard"> Bart</label>` : ''}</div></div></section>`;
+  ${L.style === 'sport' ? `<label class="fld">Haarfarbe${sel('fhcol', L.hcol, Object.fromEntries(Object.entries(HCOLS).map(([k, v]) => [k, v[1]])))}</label>` : ''}
+  ${sx === 'm' ? `<label class="fld chk"><input type="checkbox" ${P.fbeard ? 'checked' : ''} data-c="figp" data-k="fbeard"> Bart</label>` : ''}</div></div>
+  <div class="fld">Hautton<div class="skins">${Object.entries(TONES).filter(([k]) => L.style === 'studio' || k !== 'studio').map(([k, [c, t]]) => `<button class="skin ${k === L.tone ? 'on' : ''}" data-a="ftone" data-v="${k}" style="background:${c}" title="${t}" aria-label="${t}"></button>`).join('')}</div><small class="hint l">${esc(TONES[L.tone][1])}${L.style === 'studio' ? ' · die trainierten Muskeln leuchten in der Akzentfarbe' : ''}</small></div></section>`;
 }
 function muscleMap(since, title, seg = '') {
   const r = ST.muscles(S.log, since, BY), mx = Math.max(0, ...Object.values(r)); if (!mx && !seg) return '';
@@ -601,7 +602,9 @@ PAGES.workout = () => {
     <footer class="wbar"><button class="ic" data-a="wprev" aria-label="Vorige Übung" ${c.i ? '' : 'disabled'}>${IC.left}</button>${act}<button class="ic" data-a="wskip" aria-label="Übung überspringen">${IC.right}</button></footer>`;
 };
 // ---------- Übersicht über das laufende Training: Übungen im Kreis ----------
-const itState = (x, i, c) => x.skip ? 'sk' : setIdx(x) < 0 ? 'dd' : i === c.i ? 'on' : '';
+const itState = (x, i, c) => x.skip ? 'sk' : setIdx(x) < 0 ? 'dd' : (i === c.i ? 'on' : '') + (free(x) ? ' inpz' : '');
+/** Während der Pause gut startbar: offene Übung ohne gemeinsame Muskeln mit der Pausen-Übung (in der Übersicht dezent grün gestrichelt). */
+const free = (x) => { const c = cur(); return resting() && !!c.restEx && !x.skip && setIdx(x) >= 0 && overlap(X(x.ex), X(c.restEx)) === 0; };
 PAGES.wover = () => {
   const c = cur(); if (!c) return PAGES.home();
   const n = c.items.length, dn = c.items.filter((x) => !x.skip && setIdx(x) < 0).length, R = n > 10 ? 43 : 40, sz = n <= 6 ? 26 : n <= 9 ? 21 : n <= 12 ? 17 : 14;
@@ -615,10 +618,10 @@ PAGES.wover = () => {
   return `<header class="hd w"><button class="ic" data-a="wback">‹</button><h1>${esc(c.name)}</h1><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>
     <div class="ring" style="--sz:${sz}%">${c.items.map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<button class="rn ${itState(x, i, c)}" style="left:${50 + Math.cos(a) * R}%;top:${50 + Math.sin(a) * R}%" data-a="wo" data-i="${i}">${media(X(x.ex), '', 1)}<i>${i + 1}</i><em>${x.skip ? '–' : sets(x)}</em></button>`; }).join('')}
       ${mid}</div>
-    <p class="hint">Tippe eine Übung an: Dort startest du sie, änderst Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor. Während einer Pause lassen sich nur Übungen für andere Muskeln starten.</p>
+    <p class="hint">Tippe eine Übung an: Dort startest du sie, änderst Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor. Übungen für andere Muskeln passen gut in eine Pause – sie sind grün gestrichelt umrandet.</p>
     <p class="ovl">Zurück zur Übersicht nach …</p><div class="seg sm">${ovb('set', 'jedem Satz')}${ovb('ex', 'jeder Übung')}${ovb('no', 'nie')}</div>
     <p class="hint">${ov === 'set' ? 'Für Supersätze: nach jedem Satz hierher und die nächste Übung frei wählen, z. B. abwechselnd 1 und 2.' : ov === 'ex' ? 'Ist eine Übung fertig, wählst du hier, womit es weitergeht.' : 'Das Training läuft der Reihe nach durch.'}</p>
-    <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
+    <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${free(x) ? '<em class="frt">geht in der Pause</em> · ' : ''}${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
     <footer class="wf"><button class="btn ghost" data-a="wend">Training beenden</button></footer>`;
 };
 function woSheet(i) {
@@ -896,6 +899,7 @@ const A = {
   rpe: (d) => { cur().rpe = +d.v; save(); render(); },
   wsave: saveWorkout,
   accent: (d) => { S.profile.accent = d.k; save(); applyAccent(); render(); },
+  ftone: (d) => { S.profile.ftone = d.v; setLook(look()); save(); render(); },
   psex: (d) => { S.profile.sex = d.v; if (!S.profile.figSet) { S.profile.fig = d.v; setLook(look()); } save(); render(); },
   pact: (d) => { S.profile.act = +d.v; save(); render(); },
   wdrop: () => { if (confirm('Dieses Training verwerfen?')) { S.cur = null; save(); go('home'); } },

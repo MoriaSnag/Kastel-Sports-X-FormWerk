@@ -1,0 +1,35 @@
+# Zusammenarbeit – wer macht was (für Menschen und Claude)
+
+Zwei Leute arbeiten parallel in diesem Repo, jeweils mit eigenem Claude: **Moria** (GitHub `MoriaSnag`) und **Alex** (GitHub `alexdik7`).
+Jeder Claude liest diese Datei vor dem ersten Schritt und hält „Laufende Arbeiten“ aktuell.
+
+## Regeln
+1. **Vor jedem Schritt** `git fetch origin` und auf dem neuesten `main` aufsetzen; offene PRs und Branches ansehen (`gh api repos/MoriaSnag/Kastel-Sports-X-FormWerk/pulls`).
+2. **Nie direkt auf `main` pushen.** Jede Änderung über einen eigenen Branch + Pull Request, in kleinen Schritten (eine Sache pro PR).
+3. **Eintragen, bevor man anfängt:** Zeile unter „Laufende Arbeiten“ (Wer, Branch, Dateien/Bereich) – im selben PR oder als kleiner Vorab-Commit. Nach dem Merge wieder austragen.
+4. **Fremde Bereiche nur mit Absprache** umbauen (siehe Zuständigkeiten). Kleine, nötige Anpassungen (z. B. ein neuer Aufruf) sind ok, im PR erwähnen.
+5. **Versionsnummer:** `VERSION` in `js/app.js` und `CACHE` in `sw.js` ändert nur der PR, der als nächster gemergt wird. Kommt es zum Konflikt, gewinnt `main`; der eigene PR zählt eine Stufe weiter (Patch = Fehler/Design, Minor = Funktion).
+6. **Konflikt in `js/app.js`/`style.css`:** nicht die Arbeit des anderen überschreiben – `main` hineinmergen, beide Änderungen behalten, Tests + e2e laufen lassen.
+7. Tests vor jedem PR: `node --test tools/test.mjs`, bei Oberflächenänderungen `node tools/e2e.cjs`.
+8. **Es wird nichts gelöscht** (Moria, 14.12.2026): keine Dateien, Ordner, Funktionen, Branches oder PRs des anderen entfernen – auch nicht `kastel-sports/` oder offene PRs. Löschen nur, wenn Moria UND Alex es ausdrücklich wollen.
+9. **Überschreiben = alte Version ablegen** (Moria, 14.12.2026): Vor einer Änderung, die etwas Bestehendes ersetzt, den alten Stand sichern – als Branch `backup/v<Version>` (Tags lässt die Claude-Umgebung nicht pushen) und, wo es für Nutzer sichtbar ist, als umschaltbare Option („bisherige …“) in der App. Beispiel v2.11: neue Studio-Figur als Standard, die bisherige Figur bleibt unter Profil → Figur → Stil „Sportlich (bisherige Figur)“.
+
+## Zuständigkeiten
+| Bereich | Dateien | Zuständig |
+|---|---|---|
+| Ernährung & Gesundheit | `js/food.js`, `js/eat.js`, `js/scan.js`, `js/health.js`, `js/me.js`, `js/docs.js` | Alex |
+| Technik-Check (Kamera/Video) | `js/pose.js`, `js/check.js`, `lib/mp/` | Alex |
+| Design Richtung B | `style.css` (Blöcke „v2.8“ ff.), `docs/entwurf/` | Alex |
+| Zusammenführung Kastel Sports → Formwerk | `js/plans.js`, `js/level.js`, `js/store.js`, Onboarding/Wizard/Training in `js/app.js`, `js/body.js`, `tools/uebungen.txt` | Moria |
+| Gemeinsam (Absprache) | `js/app.js` allgemein, `sw.js`, `CLAUDE.md`, `README.md` | beide |
+
+## Laufende Arbeiten
+| Wer | Branch | Was | Dateien |
+|---|---|---|---|
+| Moria | `claude/project-thread-3q6dfh` (PR 2, bleibt offen) | Erster Zusammenführungs-Versuch; Inhalt doppelt zu v2.10.0, die vier fehlenden Teile kommen mit PR `claude/uebungen-figur`. | – |
+| Moria | `claude/uebungen-figur` | v2.11.0: eine Übungsbibliothek (muskeln.txt ergänzt), Studio-Figur mit Hauttönen als Standard, Figuren-Stabilität, Pausen-Markierung, Kastel-Körperdaten übernehmen | `js/body.js`, `js/store.js`, `js/app.js` (figCard, look, Übersicht), `style.css` (Block v2.11), `tools/` |
+| Moria | (folgt) | Workout-Ablauf wie Kastel Sports: Übersicht mit Fortschritt in Prozent und Timer; alter Ablauf bleibt umschaltbar | `js/app.js` (Training), `style.css` |
+| Alex | `claude/technik-check-training` (PR 4) | v2.10.1: Technik-Check repariert und im Training startbar | `js/check.js`, `js/onb.js`, `js/app.js` |
+
+## Wichtig zu wissen
+- Beide Apps liegen auf derselben Herkunft `moriasnag.github.io`: localStorage-Schlüssel `formwerk.save` und die Service-Worker-Caches `formwerk-v*` teilen sich Hauptordner, `kastel-sports/` und das alte Repo `kastel-sports-`. Darum Änderungen an `js/store.js` immer abwärtskompatibel halten (Felder beider Apps erhalten).

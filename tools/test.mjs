@@ -444,3 +444,21 @@ test('Geräte: Ort + Zusatzgeräte, Bänder austauschbar, Faszienrolle und Box i
   assert.ok(f.days.some((d) => d.items.some((it) => it.ex === 'box_jump')));
   assert.ok(f.info.endsWith('Zuhause + Plyo-Box'));
 });
+
+// ---------- v2.11: Spielstände beider Apps (gleicher Schlüssel auf moriasnag.github.io) ----------
+test('Speicher: Kastel-Sports-Stand wird übernommen, Formwerk-Stand bleibt unverändert', async () => {
+  const { migrate } = await import('../js/store.js');
+  const ks = { v: 1, profile: { kg: 82, cm: 184, age: 33, sex: 'f', act: 3, set: 'heim', skin: 4, look: 'sport', goal: 'calis' }, plans: [{ id: 1 }], log: [], wiz: { set: 'nix' } };
+  migrate(ks);
+  assert.deepEqual(ks.profile.extra, ['bar', 'kh', 'band']); assert.equal(ks.wiz.set, 'heim');
+  assert.deepEqual([ks.nut.sex, ks.nut.age, ks.nut.cm, ks.nut.act], ['f', 33, 184, 1.75]); assert.equal(ks.profile.ftone, 'dunkel'); assert.equal(ks.profile.fstyle, 'sport'); assert.equal(ks.profile.fig, 'f');
+  const before = JSON.stringify(ks.nut); ks.profile.cm = 150; migrate(ks); assert.equal(JSON.stringify(ks.nut), before, 'nur einmal umrechnen');
+  const fw = { v: 1, profile: { kg: 70, fig: 'm', extra: [] }, plans: [], log: [{ d: 1 }], nut: { sex: 'm', age: 40, cm: 170, act: 1.6 } };
+  const alt = JSON.stringify(fw); migrate(fw); assert.equal(JSON.stringify(fw), alt, 'Formwerk-Stand unverändert');
+  const neu = { v: 1, profile: {}, plans: [], log: [] }; migrate(neu); assert.equal(neu.nut, undefined); assert.equal(neu.profile.fstyle, undefined);
+});
+test('Übungen: jede Übung hat Muskeln in tools/muskeln.txt (build.py bricht sonst ab)', async () => {
+  const fs = await import('node:fs');
+  const mu = new Set(fs.readFileSync(new URL('./muskeln.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((l) => l.split('|')[0]));
+  assert.deepEqual(EXERCISES.filter((e) => !mu.has(e.id)).map((e) => e.id), []);
+});
