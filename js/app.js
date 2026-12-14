@@ -13,7 +13,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.8.1';
+const VERSION = '2.9.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -24,7 +24,12 @@ let BY = {};
 const named = (e) => S.profile.en || !e.d ? e : { ...e, n: e.d, d: e.n };
 /** Aussehen der 3D-Figur aus dem Profil: Statur automatisch aus Größe und Gewicht oder fest gewählt. */
 const BUILDS = { auto: ['Automatisch'], s: ['Schlank', -0.6], n: ['Sportlich', 0], k: ['Kräftig', 0.7], xl: ['Sehr kräftig', 1.5] };
-const look = () => { const P = S.profile, sex = P.fig === 'f' ? 'f' : 'm', cm = S.nut ? +S.nut.cm : 0, b = BUILDS[P.fbuild]; return { sex, hair: P.fhair || '', hcol: P.fhcol || 'braun', tone: P.ftone || 'gebraeunt', beard: sex === 'm' && P.fbeard ? 1 : 0, fat: b && b.length > 1 ? b[1] : Math.round(fatOf(+P.kg, cm, sex) * 20) / 20, cm: cm > 0 ? Math.round(cm) : 0 }; };
+// Akzentfarben: [Schlüssel, Name, hell, kräftig, Farbe für die 3D-Figur]
+const ACCENTS = [['orange', 'Orange', '#ff8a3d', '#ff5a1f', 0xff7a2f], ['gold', 'Gold', '#f6dc8a', '#d4af37', 0xd4af37], ['eis', 'Eisblau', '#5cc8ff', '#2f8cff', 0x3ca0ff], ['limette', 'Limette', '#d4f55a', '#9bd620', 0xaadc32], ['rot', 'Rot', '#ff6b6b', '#e5283c', 0xf03c46], ['violett', 'Violett', '#b79bff', '#7c5cff', 0x8c6eff]];
+const accent = () => ACCENTS.find((x) => x[0] === S.profile.accent) || ACCENTS[0];
+function applyAccent() { const k = accent()[0]; if (k === 'orange') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = k; try { localStorage.setItem('ks.accent', k); } catch (e) { /* egal */ } }
+const accCard = () => `<section class="card"><h3>Akzentfarbe</h3><p class="hint l">Färbt Knöpfe, Ringe, Auswahl und den Zielmuskel der Figur.</p><div class="accs">${ACCENTS.map((x) => `<button data-a="accent" data-k="${x[0]}" class="${x[0] === accent()[0] ? 'on' : ''}" style="--a1:${x[2]};--a2:${x[3]}"><i>${x[0] === accent()[0] ? '✓' : ''}</i>${x[1]}</button>`).join('')}</div></section>`;
+const look = () => { const P = S.profile, sex = P.fig === 'f' ? 'f' : 'm', cm = S.nut ? +S.nut.cm : 0, b = BUILDS[P.fbuild]; return { sex, hair: P.fhair || '', hcol: P.fhcol || 'braun', tone: P.ftone || 'gebraeunt', beard: sex === 'm' && P.fbeard ? 1 : 0, fat: b && b.length > 1 ? b[1] : Math.round(fatOf(+P.kg, cm, sex) * 20) / 20, cm: cm > 0 ? Math.round(cm) : 0, hot: accent()[4] }; };
 const bodyOf = () => ({ kg: S.profile.kg, ...(S.nut ? { cm: S.nut.cm, age: S.nut.age, sex: S.nut.sex } : {}) });
 const all = () => EXERCISES.map((e) => { const b = named(e); return S.mods && S.mods[e.id] ? { ...b, ...S.mods[e.id], mod: 1 } : b; }).concat(S.custom);
 const ORIG = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -142,7 +147,7 @@ const estMin = (d) => Math.max(5, Math.round(d.items.reduce((a, it) => a + it.se
 PAGES.home = () => {
   const p = active();
   if (!p) return hello() + guideCard() + `
-    <section class="hero"><div class="logo">F</div><h2>Training, Ernährung, Gesundheit.</h2>
+    <section class="hero"><div class="logo">K</div><h2>Training, Ernährung, Gesundheit.</h2>
     <p>Wähle ein Trainingsziel, bekomme einen passenden Plan und behalte Kalorien, Eiweiß, Wasser und Schlaf im Blick.</p>
     <button class="btn big" data-a="wiz">Trainingsziel wählen</button>
     <button class="btn ghost" data-a="go" data-p="lib">Übungen ansehen</button></section>` + EAT.homeCard(0, 0) + EAT.healthCard();
@@ -373,10 +378,11 @@ PAGES.profile = () => head('Profil') + ME.profileCard() + `
   <label class="fld chk"><input type="checkbox" ${S.profile.cd === 0 ? '' : 'checked'} data-c="pset" data-k="cd"> 3-Sekunden-Countdown vor Halteübungen</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.prog === 0 ? '' : 'checked'} data-c="pset" data-k="prog"> Automatische Steigerung, wenn alle Sätze geschafft wurden</label>
 </section>
+  ${accCard()}
   ${figCard()}
   <section class="card"><h3>Sicherung</h3><p class="hint">Alles liegt nur auf diesem Gerät. Mit dem Code kannst du deine Daten sichern oder auf ein anderes Gerät bringen.</p>
   <button class="btn" data-a="export">Sicherungs-Code kopieren</button><textarea id="code" placeholder="Code hier einfügen …"></textarea><button class="btn ghost" data-a="import">Code laden</button></section>
-  <button class="btn ghost danger" data-a="reset">Alles zurücksetzen</button><p class="hint">Formwerk ${VERSION} · 3D-Figur: Quaternius (CC0) · three.js (MIT) · Barcode: ZXing (Apache 2.0) · Produktdaten: Open Food Facts (ODbL)</p>`;
+  <button class="btn ghost danger" data-a="reset">Alles zurücksetzen</button><p class="hint">Kastel Sports ${VERSION} · 3D-Figur: Quaternius (CC0) · three.js (MIT) · Barcode: ZXing (Apache 2.0) · Produktdaten: Open Food Facts (ODbL)</p>`;
 
 // ---------- Übungs-Blatt ----------
 // Blatt schließen: eine Kopie fährt nach unten weg, das echte Blatt ist sofort leer (Aktionen dürfen direkt weitermachen)
@@ -444,7 +450,7 @@ function newExSheet(src) {
     <h3>Animation</h3><p class="hint" id="nx_hint">${e ? (e.anim ? 'Diese Übung hat eine selbst eingestellte Figur. Mit „Figur selbst einstellen“ kannst du sie ändern.' : 'So sieht die Bewegung gerade aus. Du kannst eine andere vorschlagen lassen oder die Figur selbst einstellen.') : 'Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.'}</p>
     <div class="row"><button class="btn ghost" data-a="nxmake" id="nx_make">${e ? '✦ Andere vorschlagen' : '✦ Animation erstellen'}</button><button class="btn ghost" data-a="nxedit" id="nx_edit">✎ Figur selbst einstellen</button></div>
     <div id="nx_prev"></div><div id="nx_ed"></div>
-    <button class="btn big" data-a="saveex">Speichern</button>${e ? `<button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>` : ''}<p class="hint">Formwerk ${VERSION}</p>`);
+    <button class="btn big" data-a="saveex">Speichern</button>${e ? `<button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button>` : ''}<p class="hint">Kastel Sports ${VERSION}</p>`);
   U.neu = e ? { id: '_neu', n: e.n, m: e.m, p: e.p, mv: moveKeyOf(e), mv0: e.mv, pick: 0, made: 0, anim: e.anim ? JSON.parse(JSON.stringify(e.anim)) : null, edit: e.id } : { id: '_neu', n: '', m: 'chest', p: 'custom', mv: null, pick: 0, made: 0 }; U.ned = null;
   U.neu.m0 = e ? e.m : null; nxMusFrom(e);
   if (e) { forget('_neu'); $('#nx_prev').innerHTML = media(U.neu, 'anim'); }
@@ -622,7 +628,7 @@ PAGES.finish = () => {
   const c = cur(); if (!c) return PAGES.home();
   c.end = c.end || Date.now(); c.rpe = c.rpe || 6;
   const n = c.items.reduce((a, it) => a + it.sets.filter((x) => x.done).length, 0), ns = c.items.reduce((a, it) => a + nDone(it), 0);
-  return head('Geschafft!') + `<div class="confetti">${[...Array(26)].map((_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.12}s;background:${['#ff8a28', '#ffd166', '#3ddc97', '#6cc4ff', '#f3f5f9'][i % 5]};transform:rotate(${i * 47}deg)"></i>`).join('')}</div><section class="hero fin"><div class="logo">✓</div><h2>${esc(c.name)}</h2><p>${dur((c.end - c.start) / 1000)} · ${ns} Sätze</p></section>
+  return head('Geschafft!') + `<div class="confetti">${[...Array(26)].map((_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.12}s;background:${[accent()[2], '#ffd166', '#3ddc97', '#6cc4ff', '#f3f5f9'][i % 5]};transform:rotate(${i * 47}deg)"></i>`).join('')}</div><section class="hero fin"><div class="logo">✓</div><h2>${esc(c.name)}</h2><p>${dur((c.end - c.start) / 1000)} · ${ns} Sätze</p></section>
     <section class="card"><h3>Wie anstrengend war es? ${q('rpe')}</h3><div class="rpe">${[...Array(10)].map((_, i) => `<button data-a="rpe" data-v="${i + 1}" class="${c.rpe === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div><p class="hint" id="rpet">${c.rpe} – ${RPE[c.rpe]}</p></section>
     <section class="card"><h3>Notiz</h3><textarea data-c="note" placeholder="Wie lief es? Schlaf, Form, Schmerzen, Besonderes …">${esc(c.note || '')}</textarea></section>
     <button class="btn big" data-a="wsave" ${n ? '' : 'disabled'}>Einheit speichern</button><button class="btn ghost" data-a="resume">Zurück ins Training</button><button class="btn ghost danger" data-a="wdrop">Verwerfen</button>`;
@@ -821,7 +827,7 @@ const A = {
   },
   edanim: (d) => {
     const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
-    openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Formwerk ${VERSION}</p>`);
+    openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Kastel Sports ${VERSION}</p>`);
     mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'));
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; if (e.own) { e.anim = U.ed.anim; delete e.mv; } else { const m = S.mods[e.id] = { ...(S.mods[e.id] || {}), anim: U.ed.anim }; delete m.mv; } U.ed = null; reindex(); save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
@@ -874,6 +880,7 @@ const A = {
   wend: () => go('finish'), wquit: () => go('home'), wshow: () => { U.wW = cur().i; render(); }, dlt: () => { U.dl = !U.dl; },
   rpe: (d) => { cur().rpe = +d.v; save(); render(); },
   wsave: saveWorkout,
+  accent: (d) => { S.profile.accent = d.k; save(); applyAccent(); render(); },
   psex: (d) => { S.profile.sex = d.v; if (!S.profile.figSet) { S.profile.fig = d.v; setLook(look()); } save(); render(); },
   pact: (d) => { S.profile.act = +d.v; save(); render(); },
   wdrop: () => { if (confirm('Dieses Training verwerfen?')) { S.cur = null; save(); go('home'); } },
@@ -902,7 +909,7 @@ window.addEventListener('pagehide', save);
 CHECK.install({ A, X, esc, toast, openSheet, closeSheet, render, save, beep, cur, logSet });
 ME.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, GOALS, LVL });
 EAT.install({ IC, boost: ME.boost, boostNote: ME.boostNote, GLOSS, glrow, easy, PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, bars, buzz, beep, slide, copy, U: () => U });
-load(); reindex();
+load(); reindex(); applyAccent();
 if (S.profile.easy == null) { S.profile.easy = S.log.length || S.plans.length ? 0 : 1; if (S.profile.easy) S.profile.guide = { t0: day0(), done: {} }; }
 if (S.cur) U.page = 'workout';
 render(); setInterval(tick, 200); const finder = (id) => id === '_neu' ? U.neu : id === '_map' ? U.map : id === '_fig' ? U.fig : id === '_ed' ? U.ed : BY[id];

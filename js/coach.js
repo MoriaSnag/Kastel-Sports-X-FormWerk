@@ -98,7 +98,7 @@ export const GLOSS = {
   zirkel: ['Zirkel', 'Alle Übungen nacheinander, je ein Satz, dann die nächste Runde. Hält den Puls hoch – gut für Ausdauer und Fettabbau.'],
   deload: ['Erholungswoche', 'Eine bewusst leichtere Woche mit weniger Sätzen und weniger Gewicht. Sinnvoll alle vier bis acht Wochen oder wenn du dich dauerhaft müde fühlst.'],
   kcal: ['Kalorien (kcal)', 'Die Energie im Essen. Dein Körper verbraucht jeden Tag eine bestimmte Menge – isst du auf Dauer mehr, nimmst du zu, isst du weniger, nimmst du ab.'],
-  bedarf: ['Kalorienziel', 'Formwerk schätzt aus Größe, Gewicht, Alter und Alltag, was du am Tag verbrauchst, und zieht je nach Ziel etwas ab oder schlägt etwas drauf. Es ist ein Richtwert: ±100 kcal am Tag sind egal, der Wochenschnitt zählt.'],
+  bedarf: ['Kalorienziel', 'Die App schätzt aus Größe, Gewicht, Alter und Alltag, was du am Tag verbrauchst, und zieht je nach Ziel etwas ab oder schlägt etwas drauf. Es ist ein Richtwert: ±100 kcal am Tag sind egal, der Wochenschnitt zählt.'],
   defizit: ['Defizit', 'Du isst weniger, als du verbrauchst – der Körper holt den Rest aus den Fettreserven. 300–500 kcal unter dem Verbrauch sind ein gutes Maß, mehr kostet Kraft und Muskeln.'],
   ueberschuss: ['Überschuss', 'Du isst mehr, als du verbrauchst. Nötig für Muskelaufbau. Lean Bulk = kleiner Überschuss (wenig Fett dazu), Bulk = großer Überschuss (schneller, aber mehr Fett).'],
   makros: ['Makros', 'Die drei Nährstoffe, aus denen Kalorien kommen: Eiweiß, Kohlenhydrate und Fett. Am wichtigsten für den Anfang: Kalorien und Eiweiß treffen.'],

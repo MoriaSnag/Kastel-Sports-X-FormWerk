@@ -38,7 +38,7 @@ function basis(d, n, out) {
   return out.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, nn, new V3().crossVectors(d, nn)));
 }
 
-async function load(look) {
+async function load(look) { if (look && look.hot) COL.hot = look.hot;
   const sex = look.sex;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H, false); renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;

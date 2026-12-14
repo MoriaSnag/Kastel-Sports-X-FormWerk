@@ -1,8 +1,8 @@
-# Formwerk – Trainingsplaner
+# Kastel Sports – Training & Ernährung (früher „Formwerk“)
 
 Web-App fürs iPhone (über „Zum Home-Bildschirm“): Ziel wählen, Trainingsplan vorschlagen lassen, anpassen, Satz für Satz durchs Training führen lassen und die eigene Entwicklung verfolgen. Schwerpunkt: **Calisthenics**. Alles läuft offline, die Daten liegen nur auf dem Gerät.
 
-Live: https://alexdik7.github.io/Gaming-Gang/formwerk/
+Live: https://moriasnag.github.io/Kastel-Sports-X-FormWerk/
 
 ## Was die App kann (v2.2.0)
 - **Neu in v2.2:** Technik-Check mit der Kamera (im Training und im Übungsblatt, vorerst Kniebeugen und Liegestütze): Körperpunkt-Erkennung MediaPipe Pose läuft nur auf dem Gerät, zählt Wiederholungen, sagt Hinweise an („Tiefer“, „Hüfte hoch“) und zeigt nach dem Satz eine Auswertung mit Standbild. Es wird kein Video gespeichert oder gesendet.
@@ -91,6 +91,7 @@ Die 3D-Figur stammt von Quaternius (Universal Animation Library, CC0), three.js 
 - [x] v2.7.1: Fehler aus der Design-Prüfung behoben – schwarzer Kasten auf „Fortschritt“ (Partner/Herausforderung), „Plan anpassen“ öffnet den richtigen Tag, Wochenrückblick-Karte, Gewichts-Hinweis bei Lean Bulk/Bulk, leeres Gewichtsfeld, Tendenz ohne laufende Woche, Löschen mit Rückgängig, Rückfrage vor „Code laden“, dunkle iOS-Bedienelemente, kein Neuladen beim ersten Öffnen
 - [x] v2.8: Neues Design Teil 1 (Richtung „Kraftvoll & sportlich“) – Startseite mit großer „Heute dran“-Karte (Figur, Übungen/Minuten/Sätze, Wochenleiste Mo–So, ein Startknopf, Übungsliste zum Aufklappen), Tageskarte mit Ringen und Schnelleingaben (Wasser, Gewicht, Schlaf per Blatt), Training mit Daumen-Leiste unten (zurück · Hauptaktion · weiter), Satz-Chips (erledigt antippen = zurücknehmen), Zusatzgewicht bei Körpergewicht-Übungen erst auf Wunsch, größere Pause; Linien-Symbole statt Emoji in Kopf und Leiste, Schalter statt Kästchen, Meldungen oben, ausgewählte Chips weich statt orange Fläche.
 - [x] v2.8.1: Design Teil 2 (Anfang) – Essen, Plan, Profil, Fortschritt im selben Stil: kräftige Überschriften, ruhige Karten, Makro-Farben (Eiweiß blau, Kohlenhydrate grün, Fett lila), Schalter, ausgewählte Pläne mit orangem Rand.
+- [x] v2.9.0: Zusammenführung Teil 1 – App heißt jetzt „Kastel Sports“, sechs Akzentfarben im Profil umschaltbar (Orange, Gold, Eisblau, Limette, Rot, Violett; färbt auch den Zielmuskel der 3D-Figur). Bild: `docs/v2.9-farben.png`. Als Nächstes: Einstieg, Fitness-Check, Trainingsort/Geräte, Erholung im Plan und neue Übungen aus `kastel-sports/` übernehmen.
 - [x] v2.4: eigene Figur – Statur aus Größe und Gewicht (oder fest gewählt), Hautton, Frisur, Haarfarbe, Bart; Vorschau im Profil
 - [ ] Ideen: Verlauf mehrerer Blutabnahmen, Mikronährstoffe im Tagebuch (bräuchte Nährstoff-Daten je Lebensmittel), Einschränkungen/Verletzungen im Plan, Fotos per Texterkennung lesen
 - [ ] Ideen: Erinnerungen
