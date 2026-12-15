@@ -247,11 +247,14 @@ Object.assign(BY_ID, {
 });
 // ---------- Physio / Reha (Recovery) ----------
 // Neue Schlüssel nur hier: hs/hr = Kopf seitlich neigen/drehen, rt = Oberkörper gegen das Becken drehen (Grad), el = Ellbogen-Richtung (m),
-// cam = Blickwinkel der Kamera (Grad), Geräte 'bandx' (Band zur Tür) und 'loop' (Miniband um die Knöchel).
+// ar = Arm um die eigene Achse drehen (Grad, + = außen), cam = Blickwinkel der Kamera (Grad), Geräte 'bandx' (Band zur Tür) und 'loop' (Miniband um die Knöchel).
 const STOOL = ['box', 32, 68, 20], SITP = { h: [44, 66], s: [44, 40], ha: [56, 64, 0.16], f: [61, 90] }, QUAD = { h: [40, 70], s: [66, 68], ha: [68, 90], f: [20, 88] };
 Object.assign(MOVES, {
   physER: { a: { ...STAND, ha: [63, 43, 0.2] }, b: { ha: [50, 48.4, 0.46] }, p: [FLOOR, ['bandh']], el: -0.25, cam: 55, an: 'f', dur: 3 },
   physIR: { a: { ...STAND, ha: [50, 48.4, 0.46], ha2: [53, 55] }, b: { ha: [60, 45, 0.04] }, p: [FLOOR, ['bandx', 58, 43, 0.85]], el: -0.25, cam: 55, an: 'f', dur: 3 },
+  // Band-Zug mit gestreckten Armen (Band vorn über Kopfhöhe), Arme drehen dabei nach außen (ar > 0) bzw. innen (ar < 0) – ar in Grad
+  sapdER: { a: { ...STAND, s: [52, 30], ha: [72, 13.3, 0.22], ar: 0 }, k: [{ ha: [78, 30, 0.22] }, { ha: [70.4, 48.4, 0.22] }], b: { ha: [56, 55.7, 0.22], ar: 70 }, p: [FLOOR, ['bandv', 100, 8]], an: 'f', cam: 40, dur: 3.2 },
+  sapdIR: { a: { ...STAND, s: [52, 30], ha: [72, 13.3, 0.22], ar: 0 }, k: [{ ha: [78, 30, 0.22] }, { ha: [70.4, 48.4, 0.22] }], b: { ha: [56, 55.7, 0.22], ar: -70 }, p: [FLOOR, ['bandv', 100, 8]], an: 'f', cam: 40, dur: 3.2 },
   physER90: { a: { ...STAND, ha: [68.4, 30, 0.46], ha2: [53, 55] }, b: { ha: [50, 11.6, 0.46] }, p: [FLOOR, ['bandx', 96, 30, 0.46]], cam: 50, an: 'f', dur: 3 },
   wallangel: { a: { ...STAND, ha: [48, 11.6, 0.46], ha2: [48, 11.6, 0.46] }, b: { ha: [48, 4, 0.3], ha2: [48, 4, 0.3] }, p: [FLOOR, ['wall', 51]], view: 'front', an: 'f', dur: 3.4 },
   yraise: { a: { h: [50, 86], s: [76, 85], ha: [100, 88, 0.45], f: [16, 88] }, b: { s: [76, 82], ha: [99, 75, 0.45] }, p: [FLOOR], cam: 45, dur: 3 },
@@ -276,7 +279,7 @@ Object.assign(MOVES, {
   calfecc: { a: { h: [50, 35], s: [50, 9], ha: [53, 34], f: [50, 69], f2: [42, 62] }, b: { h: [50, 41], s: [50, 15], ha: [53, 40], f: [50, 75] }, p: [FLOOR, ['box', 48, 72, 22]], an: 'f', c2: null, dur: 4 },
   kneewall: { a: { h: [44, 60], s: [50, 34], ha: [72, 40], ha2: [72, 40], f: [60, 90], f2: [34, 90] }, b: { h: [49, 62], s: [56, 36], ha: [76, 40], ha2: [76, 40] }, p: [FLOOR, ['wall', 84]], an: 'f', cam: -25, dur: 3 },
 });
-Object.assign(BY_ID, { aussenrot_band: 'physER', innenrot_band: 'physIR', aussenrot_90: 'physER90', wandengel: 'wallangel', y_heben: 'yraise', pendel: 'pendel', liegestuetz_plus: 'pushplus',
+Object.assign(BY_ID, { zug_band_aussen: 'sapdER', zug_band_innen: 'sapdIR', aussenrot_band: 'physER', innenrot_band: 'physIR', aussenrot_90: 'physER90', wandengel: 'wallangel', y_heben: 'yraise', pendel: 'pendel', liegestuetz_plus: 'pushplus',
   kinn_einziehen: 'chintuck', nacken_seit: 'necktilt', nacken_drehen: 'neckturn', bws_rotation: 'bwsrot', bird_dog: 'birddog', becken_kippen: 'pelvtilt', mckenzie: 'mckenzie', knie_brust: 'kneechest',
   monster_walk: 'monster', hueft_abd: 'hipabd', fire_hydrant: 'hydrant', bein_gestreckt: 'slr', fersengleiten: 'heelslide', knie_strecken: 'kneeext', step_down: 'stepdown', einbeinstand: 'balance', waden_exz: 'calfecc', knie_wand: 'kneewall' });
 BY_PAT.physio = 'stand';
@@ -424,6 +427,7 @@ const WORDS = {
 };
 // Physio-Bewegungen (Recovery)
 Object.assign(WORDS, {
+  sapdER: 'Band-Zug_außen bandzug gestreckt arme runter ziehen außen daumen', sapdIR: 'Band-Zug_innen bandzug gestreckt arme runter ziehen innen daumen',
   physER: 'Außenrotation außenrotation schulter rotation band ellbogen außen', physIR: 'Innenrotation innenrotation schulter rotation band innen', physER90: 'Außenrotation_90° außenrotation 90 schulterhöhe band', wallangel: 'Wand-Engel wandengel wallslide wand arme gleiten', yraise: 'Y-Heben bauchlage arme heben schulterblatt', pendel: 'Pendelübung pendel codman arm hängen kreisen', pushplus: 'Liegestütz-Plus serratus schulterblatt plus',
   chintuck: 'Kinn_einziehen kinn chintuck doppelkinn nacken', necktilt: 'Nackendehnung nacken seitlich neigen ohr', neckturn: 'Kopf_drehen kopf nacken drehen rotation', bwsrot: 'BWS-Rotation brustwirbelsäule rotation drehen sitzen oberkörper', birddog: 'Bird_Dog birddog vierfüßler arm bein strecken', pelvtilt: 'Beckenkippen becken kippen rückenlage', mckenzie: 'McKenzie bauchlage rücken strecken hochdrücken', kneechest: 'Knie_zur_Brust knie brust rückenlage ziehen',
   monster: 'Miniband monsterwalk seitgehen band seitlich gehen', hipabd: 'Hüftabduktion abduktion bein seitlich heben stehen', hydrant: 'Fire_Hydrant hydrant vierfüßler knie seitlich', slr: 'Beinheben_gestreckt gestreckt bein heben knie liegen', heelslide: 'Fersengleiten ferse gleiten knie beugen', kneeext: 'Kniestrecken knie strecken sitzen stuhl', stepdown: 'Step-down stufe abstieg absenken', balance: 'Einbeinstand einbeinig balance gleichgewicht stehen', calfecc: 'Wadenabsenken exzentrisch achilles ferse stufe', kneewall: 'Knie-zur-Wand sprunggelenk knie wand dorsalflexion',
