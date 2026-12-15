@@ -97,11 +97,11 @@ farmers|unterarm trapez|bauch_s waden quad
 kniebeuge_kg|quad|po adduktoren
 sumo_kniebeuge|po adduktoren|quad
 band_kniebeuge|quad|po
-wandsitzen|quad|
+wandsitzen|quad|po adduktoren
 sprungkniebeuge|quad po|waden
 pistol_box|quad|po po_s
-shrimp|quad|po po_s
-pistol|quad|po po_s bauch
+shrimp|quad po|po_s adduktoren
+pistol|quad po|po_s adduktoren bauch
 goblet|quad|po adduktoren bauch
 kniebeuge_kh|quad|po adduktoren
 kb_sumo|po adduktoren|quad
@@ -111,6 +111,7 @@ beinpresse|quad|po adduktoren
 hackenschmidt|quad|po
 beinstrecker|quad|
 sissy|quad|hueftb
+nordic_squat|quad|hueftb bauch
 ausfallschritt|quad po|adduktoren po_s
 rueck_ausfall|quad po|adduktoren po_s
 bulgarian_kg|quad po|adduktoren po_s
@@ -131,7 +132,7 @@ hip_thrust_1|po|beinb po_s
 hip_thrust_kh|po|beinb quad
 einbein_rdl_kg|beinb po|po_s ruecken_u
 slider_curl|beinb|po
-nordic|beinb|po
+nordic|beinb|po waden
 kh_rdl|beinb po|ruecken_u unterarm
 band_rdl|beinb po|ruecken_u
 einbein_rdl|beinb po|po_s ruecken_u
@@ -270,6 +271,12 @@ einbeinsprung|waden|quad po
 aussenrot_band|rotatoren|schulter_h
 innenrot_band|rotatoren|brust
 aussenrot_90|rotatoren|schulter_h
+zug_band_aussen|lat rotatoren|schulter_h ruecken_m trizeps
+zug_band_innen|lat rotatoren|brust trizeps serratus
+rudern_band_brust|ruecken_m schulter_h|lat bizeps rotatoren trapez
+ball_wand_kreisen|serratus rotatoren|schulter_v trapez ruecken_m
+ball_wand_hoch|serratus trapez|rotatoren schulter_v
+saege_rudern_band|lat ruecken_m|schulter_h bizeps rotatoren
 wandengel|ruecken_m trapez|rotatoren serratus
 y_heben|trapez schulter_h|ruecken_m
 pendel|rotatoren|

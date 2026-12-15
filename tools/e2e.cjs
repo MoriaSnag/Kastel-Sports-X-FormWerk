@@ -20,6 +20,9 @@ const out = process.argv[2];
   await shot('03e-schwerpunkt'); await tap('[data-a=wfocus][data-id=grund]'); await shot('04-recovery');
   await tap('.btn.big[data-a=wstep]'); await shot('05-vorschlag');
   await tap('[data-a=wtake]'); await shot('06-heute');
+  // v2.14: Heute als Dashboard – Trainingsziel, fünf Ernährungsringe, Mikronährstoffe als Blatt, keine Erklär-Zeilen
+  ok(await p.$('.dash .tgoal') && (await p.$$('.dash .rgs.r5 .rg')).length === 5 && !(await p.$('.gls')) && await p.$('.tnext [data-a=start]'), 'Dashboard unvollständig');
+  await tap('[data-a=micro]'); ok((await p.$$('.sh .mb.mi')).length === 6, 'Mikronährstoffe fehlen'); await shot('06b-mikros'); await tap('[data-a=close]');
   ok((await txt('h2')).includes('Ganzkörper A'), 'Plan nicht aktiv');
   // Plan anpassen: Satz-Zahl ändern, Übung hinzufügen
   await tap('[data-a=dlt]'); await tap('[data-a=go][data-p=plan]'); await p.fill('[data-c=item][data-k=sets][data-i="0"]', '2'); await p.dispatchEvent('[data-c=item][data-k=sets][data-i="0"]', 'change');
@@ -32,7 +35,7 @@ const out = process.argv[2];
   await tap('[data-a=tab][data-p=plans]'); await p.fill('#pcode', code); await tap('[data-a=pload]'); ok(await p.evaluate(() => FW.S().plans.length === 2 && FW.S().plans[1].days[0].items.length === 7), 'Plan-Code nicht geladen');
   await p.evaluate(() => { FW.S().plans.pop(); });
   // Supersatz im Plan: Übung 1 + 2
-  await p.evaluate(() => { FW.S().profile.easy = 0; }); await tap('[data-a=tab][data-p=plans]'); await tap('.opt'); await tap('[data-a=ss][data-i="0"]'); ok(await p.evaluate(() => FW.S().plans[0].days[0].items[0].ss === 1), 'Supersatz nicht gesetzt'); await shot('07b-supersatz');
+  await p.evaluate(() => { FW.S().profile.easy = 0; }); await tap('[data-a=tab][data-p=plans]'); await tap('.opt'); await tap('[data-a=ss][data-i="0"]'); ok(await p.evaluate(() => FW.S().plans[0].days[0].items[0].ss === 1), 'Supersatz nicht gesetzt'); ok((await p.textContent('.grp .gh')).includes('Supersatz A'), 'Klammer fehlt'); await tap('[data-a=ss][data-i="1"]'); ok((await p.textContent('.grp .gh')).includes('Zirkel A · 3 Übungen'), 'Zirkel-Klammer fehlt'); await shot('07b-supersatz');
   await tap('[data-a=tab][data-p=home]'); await tap('[data-a=start]');
   // Übersicht im Kreis: Übung öffnen, Sätze ändern, überspringen, umsortieren
   // v2.12: Start führt wie in Kastel Sports direkt in die Übersicht – mit Fortschritt in Prozent
@@ -63,13 +66,22 @@ const out = process.argv[2];
   // zweite Einheit (älter) für die Kurven, dann Auswertung
   await p.evaluate(() => { const S = FW.S(), a = JSON.parse(JSON.stringify(S.log[0])); for (let k = 1; k <= 5; k++) { const c = JSON.parse(JSON.stringify(a)); c.id = 'o' + k; c.date -= k * 4 * 864e5; c.kcal -= k * 12; c.dur -= k * 120; c.items.forEach((it) => it.sets.forEach((x) => x.v = Math.max(1, x.v - k))); S.log.unshift(c); } FW.go('stats'); });
   await shot('15-fortschritt'); await tap('.ex'); await shot('16-kurve'); await tap('[data-a=close]');
+  // Training nachtragen (gestern, Vorlage = nächster Plan-Tag), Plan zählt nicht weiter
+  await tap('.vhd [data-a=pastnew]'); ok(await p.evaluate(() => document.querySelectorAll('.item.past').length > 0), 'Nachtragen ohne Vorlage');
+  await p.evaluate(() => { const e = document.querySelector('[data-c=pav][data-f=v]'); e.value = '9'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await shot('16b-nachtragen');
+  await tap('[data-a=pasave]'); ok(await p.evaluate(() => { const S = FW.S(), x = S.log.find((q) => q.past); return S.log.length === 7 && x && x.items[0].sets[0].v === 9 && x.date < Date.now() - 36e5 && S.plans[0].next === 1 && S.log.every((q, i) => !i || S.log[i - 1].date <= q.date); }), 'Nachtragen falsch');
   await tap('[data-a=tab][data-p=plans]'); await tap('[data-a=go][data-p=lib]'); await tap('[data-a=go][data-p=skills]'); await tap('[data-a=skill][data-id=klimmzug]'); await shot('17-skills');
   await tap('.step span[data-id=front_lever]'); await shot('18-figur'); await tap('[data-a=close]');
+  // v2.16: Fortschritt aus der alten Kastel-Sports-App dazunehmen (Sicherungs-Code), zweimal = nichts doppelt
+  const n0 = await p.evaluate(() => FW.S().log.length), kc = JSON.stringify({ v: 1, profile: { kg: 80, cm: 182, age: 33, sex: 'm', act: 2 }, plans: [], log: [{ id: 'sks1', date: Date.UTC(2026, 9, 5, 17), name: 'Kastel A', plan: 'Alt', dur: 1500, rpe: 7, kcal: 180, items: [{ ex: 'klimmzug', sets: [{ v: 6, w: 0, done: 1 }] }] }], skills: { klimmzug: 1 }, checks: [] });
+  await tap('[data-a=tab][data-p=profile]'); await p.fill('#kcode', kc); await tap('[data-a=kmerge]'); await p.fill('#kcode', kc); await tap('[data-a=kmerge]');
+  ok(await p.evaluate((n) => FW.S().log.length === n + 1 && FW.S().log[0].name === 'Kastel A' && !!localStorage.getItem('formwerk.save.vor-uebernahme'), n0), 'Kastel-Übernahme falsch');
+  await tap('[data-a=tab][data-p=plans]');
   // eigene Übung
   await tap('[data-a=go][data-p=lib]'); await tap('[data-a=newex]'); await p.fill('#nx_n', 'Sandsack tragen'); await tap('[data-a=saveex]'); ok(await p.evaluate(() => FW.S().custom.length === 0), 'eigene Übung ohne Muskel gespeichert'); await tap('[data-a=nxmus][data-k=unterarm]'); await tap('[data-a=saveex]');
   ok(await p.evaluate(() => FW.S().custom.length === 1), 'eigene Übung fehlt');
   // Neuladen behält alles
-  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 6 && FW.S().plans.length === 1), 'Speichern klappt nicht');
+  await p.reload(); ok(await p.evaluate(() => FW.S().log.length === 8 && FW.S().plans.length === 1), 'Speichern klappt nicht (6 eigene + 1 nachgetragen + 1 aus Kastel)');
   ok(!errs.length, 'Fehler in der Konsole: ' + errs.join(' | '));
   console.log('e2e ok ·', sets, 'Sätze ·', s.kcal, 'kcal'); await b.close();
 })().catch((e) => { console.error('e2e FEHLER:', e.message); process.exit(1); });

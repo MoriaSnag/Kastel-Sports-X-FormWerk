@@ -610,6 +610,57 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .rc.rp .rgo { background: var(--ac); color: var(--on, #111); }
 .rc.pgc b small { display: inline; font-size: 18px; margin-left: 1px; }
 
+/* v2.13: in der Pause gesperrte Übungen (gleiche Muskeln oder Körperregion) */
+.rn.inpb .media { opacity: .45; filter: grayscale(.7); outline: 2px solid rgba(255, 99, 99, .45); outline-offset: 3px; }
+.rn.inpb::after { content: '🔒'; position: absolute; right: -2px; top: -4px; font-size: 13px; }
+.olist li.inpb:not(.on) { border-left: 3px solid rgba(255, 99, 99, .5); opacity: .75; } .olist .bkt { font-style: normal; color: #ff8a8a; }
+/* v2.14 – „Heute“ als Dashboard (Kastel-Sports-Aufbau + Ernährung): Trainingsziel, fünf Ringe, Workout-Karte */
+.dash { padding: 14px 10px 10px; }
+.tgoal { display: flex; align-items: center; gap: 12px; margin: 0 4px 12px; padding: 10px 12px; border-radius: 14px; background: var(--c2); }
+.tgoal > i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 17px; color: var(--mu); box-shadow: inset 0 0 0 2px var(--c3, rgba(255, 255, 255, .12)); }
+.tgoal.on > i { background: var(--ok); color: #06150d; box-shadow: none; }
+.tgoal b { display: block; font-size: 15px; } .tgoal small { display: block; font-size: 12px; color: var(--mu); margin-top: 2px; }
+.dash .dh { margin: 0 4px 8px; }
+.rgs.r5 { justify-content: space-between; gap: 4px; padding: 0 2px; }
+.rgs.r5 .rg { width: 19%; max-width: 76px; } .rgs.r5 .rg b { font-size: 12.5px; } .rgs.r5 .rg small { font-size: 9.5px; line-height: 1.25; display: block; } .rgs.r5 .rg circle { stroke-width: 7; }
+.rgs.r5 .rgb { display: block; align-self: flex-start; width: 19%; max-width: 76px; padding: 0; background: none; border: 0; color: inherit; font: inherit; } .rgs.r5 .rgb .rg { width: 100%; max-width: none; }
+.dash .dh { display: flex; justify-content: space-between; align-items: baseline; width: calc(100% - 8px); background: none; border: 0; color: inherit; padding: 0; }
+.dash .dh small { color: var(--mu); font-size: 12px; }
+.rg.fb circle.p { stroke: #c9a46a; } .rg.mi circle.p { stroke: #b58cff; } .mb.mi i { background: #b58cff; }
+.tnext { padding: 16px; } .tnext h2 { margin: 2px 0 4px; font-size: 26px; } .tnext .wmeta { color: var(--mu); font-size: 13px; margin: 0 0 6px; }
+.fstrip { display: flex; gap: 8px; margin: 10px 0 12px; }
+.fstrip > button { flex: 1 1 0; min-width: 0; max-width: 60px; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--c2); color: var(--mu); font-weight: 700; font-size: 13px; padding: 0; }
+.fstrip .media { width: 100%; height: 100%; border-radius: 12px; }
+.lnks { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; }
+.lnks button { color: var(--mu); font-size: 13px; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; background: none; }
+.tnext .prev { margin-top: 10px; }
+.tnext .lbl { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; color: var(--ac2); }
+/* v2.16 – Fortschritt aus Kastel Sports übernehmen */
+.kmig .ksteps { margin: 8px 0 10px; padding-left: 20px; color: var(--mu); font-size: 13px; line-height: 1.55; } .kmig .ksteps b { color: var(--tx); }
+.kmig textarea { width: 100%; min-height: 70px; margin-bottom: 10px; }
+
+/* v2.17 – Training nachtragen */
+.vhd { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .vhd .btn { width: auto; margin: 0; min-height: 40px; padding: 0 14px; font-size: 14px; }
+.prow { display: flex; gap: 10px; } .prow .fld { flex: 1; min-width: 0; }
+.item.past .ih > span { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.psets { display: grid; gap: 6px; margin: 8px 0 4px; }
+.pset { display: grid; grid-template-columns: 34px 1fr auto 1fr auto 36px; align-items: center; gap: 6px; font-size: 13px; color: var(--mu); }
+.pset small { font-weight: 700; color: var(--tx); }
+.pset input { min-width: 0; height: 40px; padding: 0 8px; font-size: 16px; text-align: center; border-radius: 10px; background: var(--bg); color: var(--tx); }
+.pset .ic { width: 36px; height: 36px; background: var(--c2); }
+.pset.t { grid-template-columns: 34px 1fr auto 36px; }
+.item.past > .btn { margin: 4px 0 0; min-height: 40px; }
+.cal button.add { color: var(--mu); } .cal button.add:active { background: rgba(var(--acr), .25); }
+.cal i:not(.td):not(:empty) { opacity: .45; } .cal button.add { color: var(--tx); opacity: .8; }
+
+/* v2.19 – Klammer: Supersatz/Zirkel aus einzelnen Übungen */
+.grp { position: relative; margin: 10px 0; padding: 8px 8px 8px 14px; border-radius: var(--r); background: rgba(var(--acr), .07); }
+.grp::before { content: ''; position: absolute; left: 4px; top: 12px; bottom: 12px; width: 4px; border-radius: 3px; background: var(--ac); }
+.grp .item { margin: 6px 0; }
+.gh { margin: 2px 0 4px; font-size: 13px; color: var(--mu); } .gh b { color: var(--ac2); } .gh small { display: block; margin-top: 2px; font-size: 12px; }
+.glink { display: block; width: 100%; margin: -2px 0; padding: 6px 0; font-size: 12.5px; font-weight: 600; color: var(--mu); background: none; text-align: center; }
+.glink.on { color: var(--ac2); }
+.olist li.ing { box-shadow: inset 3px 0 0 var(--ac); } .gtag { font-style: normal; font-size: 11px; font-weight: 800; color: var(--ac2); margin-left: 4px; }
 /* v2.10.1 – Technik-Check im Training */
 .btn.camb { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 10px 0 4px; min-height: 58px; box-shadow: inset 0 0 0 1.5px rgba(var(--acr), .45); color: var(--tx); }
 .btn.camb small { font-size: 12px; font-weight: 500; color: var(--mu); }
