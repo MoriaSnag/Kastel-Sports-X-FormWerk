@@ -27,10 +27,12 @@ async function open(e) {
   const kind = kindOf(e); if (!kind) return X.toast('Für diese Übung gibt es den Technik-Check noch nicht');
   close(); X.closeSheet();
   const K = kindInfo(kind), el = document.createElement('div'); el.id = 'chk';
+  // Mitten im Training gestartet: aktuellen Satz und Ziel einblenden, Ergebnis geht danach direkt in den Satz
+  const cw = X.cur(), it = cw && cw.items[cw.i], live = it && it.ex === e.id ? X.setInfo(it) : '';
   el.innerHTML = `<canvas id="chkc"></canvas><video id="chkv" playsinline muted></video>
     <div class="chkt"><button class="ic" data-a="chkx" aria-label="Abbrechen">✕</button><b>${X.esc(e.n)}</b><button class="ic" data-a="chkflip" aria-label="Kamera wechseln">⟲</button></div>
     <div class="chkn"><b id="chkn">0</b><small>${K.hold ? 'Sek' : 'Wdh'}</small></div><p id="chkh" class="chkh">Lade Erkennung …</p>
-    <div class="chkb"><p class="chks">${K.view}</p><button class="btn big" data-a="chkdone">Fertig – auswerten</button></div>`;
+    <div class="chkb">${live ? `<p class="chkset">${X.esc(live)}</p>` : ''}<p class="chks">${K.view}</p><button class="btn big" data-a="chkdone">${live ? 'Satz fertig – auswerten' : 'Fertig – auswerten'}</button></div>`;
   document.body.appendChild(el);
   R = { e, kind, el, T: new Tracker(kind), face: 'user', t0: performance.now(), shot: null, best: null, said: 0, was: false, last: -1 };
   const feed = window.__poseFeed;
@@ -89,7 +91,7 @@ function done() {
     <ul class="chkl">${s.crit.map((c) => `<li class="${c.ok ? 'ok1' : 'no1'}"><i>${c.ok ? '✓' : '!'}</i>${c.label}${c.bad ? `<small>${c.bad} von ${s.reps} ${s.secs ? 'Sek' : 'Wdh'}</small>` : ''}</li>`).join('')}</ul>
     ${s.tips.length ? `<h3>Darauf achten</h3>${s.tips.map((t) => `<p class="tip bad">${t.text}</p>`).join('')}` : ''}
     ${best && best.f ? `<h3>${s.secs ? 'So sah es aus' : `Wiederholung ${best.n} am ${s.kind === 'pull' ? 'höchsten' : 'tiefsten'} Punkt`}</h3><img class="chkimg" src="${best.url}" alt="Standbild">` : ''}
-    ${take ? `<button class="btn big" data-a="chktake" data-n="${s.reps}"${s.secs ? ' data-s="1"' : ''}>${s.secs ? `${s.reps} Sek als Satz eintragen` : `${s.reps} Wdh übernehmen`}</button>` : ''}
+    ${take ? `<button class="btn big" data-a="chktake" data-n="${s.reps}"${s.secs ? ' data-s="1"' : ''}>${s.secs ? `${s.reps} Sek als Satz eintragen` : `${s.reps} Wdh als Satz eintragen`}</button>` : ''}
     <button class="btn ${take ? 'ghost' : 'big'}" data-a="chk" data-id="${e.id}">Nochmal prüfen</button>
     ${s.rough ? `<p class="hint">${s.rough > 1 ? 'Knie und Füße' : 'Die Füße'} waren nicht durchgehend im Bild – die Tiefe ist deshalb nur geschätzt.</p>` : ''}
     ${s.note ? `<p class="hint">${s.note}</p>` : ''}
@@ -104,7 +106,7 @@ export function install(ctx) {
   Object.assign(ctx.A, {
     chk: (d) => open(ctx.X(d.id)), chkx: () => close(), chkdone: () => done(),
     chkflip: async () => { if (!R || window.__poseFeed) return; stopCam(); R.face = R.face === 'user' ? 'environment' : 'user'; try { R.stream = await camera(R.face); const v = $('#chkv'); v.srcObject = R.stream; await v.play(); } catch (e) { close(); ctx.toast('Kamera nicht verfügbar'); } },
-    chktake: (d) => { const c = ctx.cur(); if (d.s) { ctx.closeSheet(); if (c) ctx.logSet(+d.n); return; } if (c) { c.in.v = +d.n; ctx.save(); } ctx.closeSheet(); ctx.render(); ctx.toast(d.n + ' Wdh eingetragen – mit „Satz fertig“ bestätigen'); },
+    chktake: (d) => { const c = ctx.cur(); ctx.closeSheet(); if (!c) return; if (!d.s) c.in.v = +d.n; ctx.logSet(+d.n); ctx.toast((d.s ? d.n + ' Sek' : d.n + ' Wdh') + ' eingetragen'); },
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
 }
