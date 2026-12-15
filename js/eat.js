@@ -23,7 +23,7 @@ const diary = (k) => (S.food = S.food || {})[k] || [];
 const diaryW = (k) => ((S.food = S.food || {})[k] = S.food[k] || []);
 const dayOf = () => X.U().fd || dayKey();
 const health = (k = dayKey()) => ((S.health = S.health || {})[k] = S.health[k] || { w: 0, sl: 0 });
-const waterGoal = () => Math.round(S.profile.kg * 35 / 250) * 250;
+export const waterGoal = () => Math.round(S.profile.kg * 35 / 250) * 250;
 const burned = (k) => S.log.filter((s) => dayKey(s.date) === k).reduce((a, s) => a + (s.kcal || 0), 0);
 const dayName = (k) => { const d = new Date(k + 'T12:00'), t = dayKey(); return k === t ? 'Heute' : k === dayKey(Date.now() - DAY) ? 'Gestern' : k === dayKey(Date.now() + DAY) ? 'Morgen' : d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const shift = (k, n) => { const d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return dayKey(d.getTime()); };

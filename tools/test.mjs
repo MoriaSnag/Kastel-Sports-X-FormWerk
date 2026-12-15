@@ -517,3 +517,38 @@ test('Übernahme: Kastel-Stand wird dazugemischt, nichts geht verloren, doppelt 
   const other = { ...ks, plans: [{ id: 'p1', name: 'Alt', next: 0, days: [{ name: 'Y', items: [{ ex: 'dips', sets: 3, tgt: 8 }] }] }], log: [], checks: [], skills: {}, custom: [] };
   mergeInto(me, other); assert.ok(me.plans.some((p) => p.id === 'p1k' && p.name === 'Alt (Kastel)'));
 });
+
+// v2.21: neue Fortschrittsseite – Auswertungen in trend.js
+import * as TR from '../js/trend.js';
+test('Fortschritt: Dranbleiben, Kraft, Körper, Ernährung', async () => {
+  const { dayKey } = await import('../js/food.js');
+  const now = new Date(2026, 11, 17, 12).getTime(), D = 864e5; // Donnerstag
+  const ses = (d, v, w = 0) => ({ id: 's' + d, date: now - d * D, dur: 2400, rpe: 7, kcal: 200, items: [{ ex: 'klimmzug', sets: [{ v, w, done: 1 }] }, { ex: 'kniebeuge_kg', warm: 1, sets: [{ v: 10, done: 1 }] }] });
+  const log = [ses(40, 5), ses(30, 6), ses(15, 6), ses(8, 7), ses(2, 8), ses(1, 7)].sort((a, b) => a.date - b.date);
+  const h = TR.habit(log, now, 3);
+  assert.equal(h.done, 2); assert.equal(h.on.filter(Boolean).length, 2); assert.equal(h.today, 3); assert.ok(h.streak >= 2); assert.equal(h.per.length, 8);
+  const l = TR.lifts(log, by, now);
+  assert.equal(l.length, 1, 'Aufwärmen zählt nicht'); assert.equal(l[0].id, 'klimmzug'); assert.equal(l[0].pct, 17); assert.ok(l[0].four); assert.equal(l[0].best, 8);
+  const r = TR.records(log, by); assert.deepEqual(r.map((x) => x.v), [8, 7, 6]); assert.equal(r[0].prev, 7);
+  assert.deepEqual(TR.skillPaths({ klimmzug: 1, explosiv_klimmzug: 1 }, SKILLS).find((p) => p.k === 'mu').done, 2);
+  const w = TR.weightTrend([{ d: now - 40 * D, kg: 82 }, { d: now - 29 * D, kg: 81 }, { d: now, kg: 79.6 }], now); assert.equal(w.delta, -1.4); assert.ok(w.four);
+  const m = TR.measureTrend([{ d: now - 20 * D, v: { taille: 90 } }, { d: now, v: { taille: 88.5, arm: 36 } }]); assert.equal(m[0].delta, -1.5); assert.equal(m[1].delta, null);
+  const food = {}; for (let i = 0; i < 5; i++) food[dayKey(now - i * D)] = [{ id: 'hafer', n: 'Hafer', k: 370, p: 13, c: 59, f: 7, g: 200 }, { id: 'magerquark', n: 'Quark', k: 67, p: 12, c: 4, f: 0.3, g: 500 }];
+  const need = { kcal: 1100, p: 80 }, nw = TR.nutWeek({ food, health: { [dayKey(now)]: { w: 3000 } }, need, wgoal: 2500, sex: 'm' }, now);
+  assert.equal(nw.logged, 5); const g = Object.fromEntries(nw.goals.map((x) => [x.key, x]));
+  assert.equal(g.k.hit, 5); assert.equal(g.p.hit, 5); assert.equal(g.w.hit, 1); assert.equal(g.w.n, 1); assert.equal(g.k.dots.filter((x) => x === null).length, 2);
+  const lm = TR.lowMicros(food, 'm', now); assert.ok(lm.ok); assert.ok(lm.list.some((x) => x.k === 'vc'), 'Vitamin C fehlt bei Hafer + Quark');
+  assert.equal(TR.lowMicros({}, 'm', now).ok, false);
+  const b = TR.balance({ food, weights: [{ d: now - 10 * D, kg: 80 }, { d: now - 1 * D, kg: 79.5 }], need }, now); assert.equal(b.length, 4); assert.ok(b[3].bal !== null); assert.equal(b[3].dkg, -0.5);
+  const s = TR.summary({ habit: h, lifts: l, nut: nw, weight: w, name: (id) => by[id].n }); assert.match(s[0], /2 von 3/); assert.match(s.join(' '), /\+17 %/); assert.match(s.join(' '), /Eiweißziel an 5 von 5/);
+});
+test('Fortschritt: Wochen-Dashboard in Prozent', async () => {
+  const { dayKey } = await import('../js/food.js');
+  const now = new Date(2026, 11, 17, 12).getTime(), D = 864e5; // Donnerstag → 4 Tage
+  const log = [{ id: 'a', date: now - 2 * D, items: [] }, { id: 'b', date: now - 9 * D, items: [] }];
+  const food = { [dayKey(now)]: [{ id: 'magerquark', k: 67, p: 12, c: 4, f: 0.2, g: 1500 }], [dayKey(now - 8 * D)]: [{ id: 'magerquark', k: 67, p: 12, c: 4, f: 0.2, g: 1500 }] };
+  const r = TR.weekDash({ log, goal: 2, food, health: {}, need: { kcal: 1000, p: 170 }, wgoal: 2500, sex: 'm' }, now);
+  assert.equal(r.days, 4); const g = Object.fromEntries(r.rings.map((x) => [x.k, x]));
+  assert.equal(g.tr.pc, 0.5); assert.equal(g.tr.txt, '1/2'); assert.equal(g.k.pc, 0.25); assert.equal(g.p.pc, 0.25); assert.equal(g.w.pc, 0);
+  assert.ok(Math.abs(r.total - (0.5 + 0.25 + 0.25 + 0 + 0) / 5) < 1e-9);
+});

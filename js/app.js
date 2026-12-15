@@ -10,11 +10,12 @@ import { mountEditor, fromMove, setBody } from './editor.js';
 import * as EAT from './eat.js';
 import * as ME from './me.js';
 import * as CHECK from './check.js';
+import * as PROG from './prog.js';
 import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coach.js';
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.20.0';
+const VERSION = '2.21.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -110,7 +111,7 @@ function guideCard() {
     ${now.map(row).join('')}${old.length ? `<small class="vt">Noch offen</small>${old.slice(0, over ? 16 : 3).map(row).join('')}` : ''}
     ${over ? `<button class="btn" data-a="gend">Erste Woche abschließen</button>` : ''}</section>`;
 }
-const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', past: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
+const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', past: 'stats', hist: 'stats', sdran: 'stats', skraft: 'stats', skoerper: 'stats', snut: 'stats', stbadge: 'stats', stdetail: 'stats', stvs: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
 // Seitenwechsel: zwischen Reitern gleitet die Seite in Richtung des Reiters, sonst blendet sie ein
 function slide(c) { main.classList.remove('sw', 'sl', 'sr'); void main.offsetWidth; main.classList.add(c); }
 function go(page, arg = {}) { if (page === 'week') gmark('week'); const ix = (p) => TABS.findIndex((t) => t[0] === ROOT[p]), a = ix(U.page), b = ix(page); U.page = page; U.arg = arg; closeSheet(); render(); main.scrollTop = 0; slide(a < 0 || b < 0 || a === b ? 'sw' : b > a ? 'sl' : 'sr'); }
@@ -125,7 +126,7 @@ function render() {
   main.className = 'pg-' + U.page + (same ? ' still' : '');
   main.innerHTML = PAGES[U.page]();
   tick(); paintNow();
-  wake(full); EAT.animate();
+  wake(full); EAT.animate(); PROG.paint();
 }
 const head = (t, back, right = '') => `<header class="hd">${back ? `<button class="ic" data-a="go" data-p="${back}">‹</button>` : ''}<h1>${esc(t)}</h1>${right}</header>`;
 
@@ -391,15 +392,17 @@ function partners() {
     <p class="hint">Läuft 7 Tage ab heute. Beim Starten wird der Code kopiert – wer ihn lädt, macht mit.</p></div>
     <textarea id="vcode" placeholder="FWV. … oder FWC. … Code vom Partner"></textarea><button class="btn ghost" data-a="vload">Code laden</button></section>`;
 }
-PAGES.stats = () => {
-  if (!S.log.length) return head('Fortschritt') + `<p class="empty">Noch keine Einheit gespeichert. Nach deinem ersten Training findest du hier Verlauf, Kalorien, Belastung und deine Entwicklung je Übung.</p><button class="btn ghost" data-a="pastnew">＋ Training nachtragen</button>` + EAT.statsCard() + badgeGrid();
+/** Bisherige Fortschrittsseite (bis v2.20) – bleibt über S.profile.sold umschaltbar; die neue Seite steht in prog.js. */
+const oldBar = '<button class="lnk2 fxnew" data-a="sold" data-v="0">Zur neuen Fortschritts-Ansicht ›</button>';
+const statsOld = () => {
+  if (!S.log.length) return head('Fortschritt') + oldBar + `<p class="empty">Noch keine Einheit gespeichert. Nach deinem ersten Training findest du hier Verlauf, Kalorien, Belastung und deine Entwicklung je Übung.</p><button class="btn ghost" data-a="pastnew">＋ Training nachtragen</button>` + EAT.statsCard() + badgeGrid();
   const now = ST.weekStart(Date.now()), W = 7 * 864e5, wk = [...Array(8)].map((_, i) => now - (7 - i) * W);
   const F = { load: ['Belastung', ST.load], kcal: ['kcal', (s) => s.kcal], min: ['Minuten', (s) => Math.round(s.dur / 60)], vol: ['Gewicht (kg)', ST.volume] };
   const vals = wk.map((w) => S.log.filter((s) => s.date >= w - 36e5 && s.date < w + W - 36e5).reduce((a, s) => a + F[U.stat][1](s), 0));
   const tr = ST.trend(vals.slice(-5, -1)), ids = [...new Set(S.log.flatMap((s) => s.items.filter((i) => !i.warm).map((i) => i.ex)))];
   const rows = ids.map((id) => ({ id, se: ST.series(S.log, id, BY) })).filter((r) => r.se.length).sort((a, b) => b.se[b.se.length - 1].d - a.se[a.se.length - 1].d);
   const tot = (f) => S.log.reduce((a, s) => a + f(s), 0);
-  return head('Fortschritt') + `
+  return head('Fortschritt') + oldBar + `
     <section class="tiles"><div><b>${S.log.length}</b>Einheiten</div><div><b>${Math.round(tot((s) => s.dur) / 3600 * 10) / 10}</b>Stunden</div><div><b>${tot((s) => s.kcal).toLocaleString('de-DE')}</b>kcal</div><div><b>${Math.round(tot(ST.volume) / 100) / 10}</b>Tonnen</div></section>
     <section class="card"><div class="seg sm">${Object.entries(F).map(([k, f]) => `<button data-a="stat" data-k="${k}" class="${U.stat === k ? 'on' : ''}">${f[0]}</button>`).join('')}</div>
     ${bars(vals, wk.map((w) => new Date(w).getDate() + '.' + (new Date(w).getMonth() + 1) + '.'))}
@@ -413,6 +416,24 @@ PAGES.stats = () => {
     <div class="vhd"><h3>Verlauf</h3><button class="btn ghost" data-a="pastnew">＋ Nachtragen</button></div>
     ${[...S.log].reverse().map((s) => `<button class="opt" data-a="go" data-p="session" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${day(s.date)} · ${dur(s.dur)} · ${s.kcal} kcal · Anstrengung ${s.rpe}/10${s.past ? ' · nachgetragen' : ''}</small></span><i>›</i></button>`).join('')}`;
 };
+/** v2.21: Detail-Statistik eine Ebene unter der neuen Fortschrittsseite (Teile der bisherigen Seite). */
+function statDetail() {
+  if (!S.log.length) return `<p class="empty">Noch keine Einheit gespeichert.</p>` + EAT.statsCard() + ONB.levelHist(LVL);
+  const now = ST.weekStart(Date.now()), W = 7 * 864e5, wk = [...Array(8)].map((_, i) => now - (7 - i) * W);
+  const F = { load: ['Belastung', ST.load], kcal: ['kcal', (s) => s.kcal], min: ['Minuten', (s) => Math.round(s.dur / 60)], vol: ['Gewicht (kg)', ST.volume] };
+  const vals = wk.map((w) => S.log.filter((s) => s.date >= w - 36e5 && s.date < w + W - 36e5).reduce((a, s) => a + F[U.stat][1](s), 0));
+  const tr = ST.trend(vals.slice(-5, -1)), ids = [...new Set(S.log.flatMap((s) => s.items.filter((i) => !i.warm).map((i) => i.ex)))];
+  const rows = ids.map((id) => ({ id, se: ST.series(S.log, id, BY) })).filter((r) => r.se.length).sort((a, b) => b.se[b.se.length - 1].d - a.se[a.se.length - 1].d);
+  const tot = (f) => S.log.reduce((a, s) => a + f(s), 0);
+  return `<section class="tiles"><div><b>${S.log.length}</b>Einheiten</div><div><b>${Math.round(tot((s) => s.dur) / 3600 * 10) / 10}</b>Stunden</div><div><b>${tot((s) => s.kcal).toLocaleString('de-DE')}</b>kcal</div><div><b>${Math.round(tot(ST.volume) / 100) / 10}</b>Tonnen</div></section>
+    <section class="card"><div class="seg sm">${Object.entries(F).map(([k, f]) => `<button data-a="stat" data-k="${k}" class="${U.stat === k ? 'on' : ''}">${f[0]}</button>`).join('')}</div>
+    ${bars(vals, wk.map((w) => new Date(w).getDate() + '.' + (new Date(w).getMonth() + 1) + '.'))}
+    <p class="hint">Je Woche, letzte 8 Wochen · Tendenz <span class="${ARROW[tr][1]}">${ARROW[tr][0]} ${ARROW[tr][2]}</span></p></section>
+    <h3>Entwicklung je Übung</h3>
+    ${rows.map((r) => { const t = ST.trend(r.se.map((x) => x.v)), l = r.se[r.se.length - 1]; return `<button class="ex" data-a="ex" data-id="${r.id}">${media(X(r.id))}<span><b>${esc(X(r.id).n)}</b><small>${val(l)}${l.unit === 'kg' ? ' geschätzte Maximalkraft' : ''} · ${r.se.length}×</small></span><i class="${ARROW[t][1]}">${ARROW[t][0]}</i></button>`; }).join('')}
+    ${ONB.levelHist(LVL)}${EAT.statsCard()}`;
+}
+const badgeCount = () => { chCheck(); const b = ST.badges(S.log, S.chs).concat(EAT.badges()); return [b.filter((x) => x.got).length, b.length]; };
 PAGES.session = () => {
   const s = S.log.find((x) => x.id === U.arg.id); if (!s) return PAGES.stats();
   return head(s.name, 'stats') + `<p class="hint">${day(s.date)}${s.plan ? ' · ' + esc(s.plan) : ''}${s.past ? ' · nachgetragen' : ''}</p>
@@ -480,6 +501,7 @@ PAGES.profile = () => head('Profil') + ME.profileCard() + ONB.levelCard(LVL, day
   <label class="fld chk"><input type="checkbox" ${S.profile.en ? 'checked' : ''} data-c="pset" data-k="en"> Übungsnamen auf Englisch</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.help ? 'checked' : ''} data-c="pset" data-k="help"> Erklär-Hinweise zeigen („Was heißt …?“, geführte erste Woche)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.hold ? 'checked' : ''} data-c="pset" data-k="hold"> Bisherige Startseite statt Dashboard</label>
+  <label class="fld chk"><input type="checkbox" ${S.profile.sold ? 'checked' : ''} data-c="pset" data-k="sold"> Bisherige Fortschrittsseite (alles auf einer Seite)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.wold ? 'checked' : ''} data-c="pset" data-k="wold"> Bisheriger Trainingsablauf (direkt in die Übung, Übersicht nur auf Wunsch)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.lock === 0 ? '' : 'checked'} data-c="pset" data-k="lock"> In der Pause Übungen für dieselben Muskeln sperren (andere Körperregionen dürfen weiter)</label>
   <label class="fld chk"><input type="checkbox" ${S.profile.strict ? 'checked' : ''} data-c="pset" data-k="strict"> Strenge Pause – Pause lässt sich nicht überspringen</label>
@@ -1073,6 +1095,7 @@ CHECK.install({ A, X, esc, toast, openSheet, closeSheet, render, save, beep, cur
 ONB.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, media, X, fmt, beep, U: () => U, GOALS, LVL, main, sheet });
 ME.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, GOALS, LVL });
 EAT.install({ IC, boost: ME.boost, boostNote: ME.boostNote, GLOSS, glrow, easy, PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, bars, buzz, beep, slide, copy, U: () => U });
+PROG.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, media, X, BY: () => BY, val, day, dur, ymd, bars, chart, calendar, badgeGrid, partners, muscleMap, statsOld, statDetail, badgeCount, active, easy, chals, U: () => U });
 load(); reindex(); applyAccent();
 if (S.profile.easy == null) { S.profile.easy = S.log.length || S.plans.length ? 0 : 1; if (S.profile.easy) S.profile.guide = { t0: day0(), done: {} }; }
 if (!S.onb) { if (S.plans.length || S.log.length) S.onb = 1; else U.page = S.ob && S.ob.mode === 'check' ? 'check' : 'onb'; }
