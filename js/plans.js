@@ -46,7 +46,7 @@ export function overlap(a, b) {
   if (has(x.p, y.s) || has(y.p, x.s)) return 1;
   const ry = regionsOf(b); return regionsOf(a).some((r) => ry.includes(r)) ? 1 : 0;
 }
-export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren / Dip-Stangen', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Widerstandsbänder', thera: 'Theraband / Miniband', box: 'Plyo-Box', rolle: 'Faszienrolle', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
+export const EQ = { none: 'Ohne Gerät', bar: 'Klimmzugstange', dip: 'Barren / Dip-Stangen', ring: 'Ringe', kh: 'Kurzhanteln', kb: 'Kettlebell', lh: 'Langhantel', masch: 'Maschinen', kabel: 'Kabelzug', band: 'Widerstandsbänder', thera: 'Theraband / Miniband', box: 'Plyo-Box', rolle: 'Faszienrolle', ball: 'Gymnastikball', rad: 'Bauchroller', seil: 'Springseil', ausd: 'Cardiogerät' };
 export const CAT = { c: 'Calisthenics', k: 'Kraft', a: 'Ausdauer', m: 'Mobility', p: 'Physio' };
 // Ziel Mobility → Animal Walks & Sprünge: Fortbewegung auf allen vieren und Sprünge (leicht → schwer)
 export const ANIMAL = {
@@ -90,10 +90,10 @@ export const LVL = ['', 'Einsteiger', 'Fortgeschritten', 'Profi'];
 export const EQ_SETS = [
   { id: 'heim', n: 'Zuhause', d: 'Ohne Stangen – Geräte unten ergänzen', eq: [] },
   { id: 'park', n: 'Fitnesspark', d: 'Klimmzugstange und Dip-Stangen', eq: ['bar', 'dip'] },
-  { id: 'studio', n: 'Fitnessstudio', d: 'Alle gängigen Geräte', eq: ['bar', 'dip', 'kh', 'kb', 'lh', 'masch', 'kabel', 'band', 'thera', 'box', 'rolle', 'ausd', 'seil', 'rad'] },
+  { id: 'studio', n: 'Fitnessstudio', d: 'Alle gängigen Geräte', eq: ['bar', 'dip', 'kh', 'kb', 'lh', 'masch', 'kabel', 'band', 'thera', 'box', 'rolle', 'ball', 'ausd', 'seil', 'rad'] },
 ];
 /** Geräte, die man zusätzlich zum Ort auswählen kann (Reihenfolge der Auswahl-Chips). */
-export const EQ_EXTRA = ['band', 'thera', 'box', 'rolle', 'kh', 'kb', 'bar', 'dip', 'ring', 'seil', 'rad', 'ausd', 'lh'];
+export const EQ_EXTRA = ['band', 'thera', 'box', 'rolle', 'ball', 'kh', 'kb', 'bar', 'dip', 'ring', 'seil', 'rad', 'ausd', 'lh'];
 /** Ort (alte Ids: nix = ohne Geräte → Zuhause) */
 export const placeOf = (id) => EQ_SETS.find((x) => x.id === (id === 'nix' ? 'heim' : id)) || null;
 /** Alle verfügbaren Geräte: Grundausstattung des Ortes + Zusatzgeräte. */
@@ -106,7 +106,7 @@ export function eqLabel(set, extra) {
 // Bänder sind untereinander austauschbar: ein Theraband reicht für leichte Band-Übungen, ein Widerstandsband für Physio-Übungen mit Theraband.
 const SAME = { band: 'thera', thera: 'band' };
 // Kleingeräte, die im Plan-Vorschlag keinen Vorrang vor Körpergewichts-Übungen bekommen
-const LIGHT = ['none', 'box', 'rolle', 'thera'];
+const LIGHT = ['none', 'box', 'rolle', 'thera', 'ball'];
 /** Ist die Übung mit diesen Geräten machbar? eq = Set oder Liste der Geräte (ohne Gerät ist immer dabei). */
 export const canDo = (e, eq) => { const h = (k) => k === 'none' || (eq.has ? eq.has(k) : eq.includes(k)); return h(e.e) || (SAME[e.e] && h(SAME[e.e])); };
 
@@ -178,6 +178,8 @@ export const SKILLS = {
 // Eine Übung darf in mehreren Gruppen stehen; die Skill-Pfade zählen zusätzlich als Gruppe.
 export const VARIANTS = [
   ['zug_band_aussen', 'zug_band_innen'],
+  ['ball_wand_kreisen', 'ball_wand_hoch'],
+  ['rudern_band_brust', 'saege_rudern_band'],
   ['hip_thrust', 'hip_thrust_kg', 'hip_thrust_1', 'hip_thrust_kh', 'glute_bridge', 'einbein_bridge', 'glute_bridge_hoch', 'glute_bridge_kh'],
   ['liegestuetz', 'knie_liegestuetz', 'erhoehte_liegestuetz', 'weite_liegestuetz', 'enge_liegestuetz', 'decline_liegestuetz', 'archer_liegestuetz', 'explosiv_liegestuetz', 'ring_liegestuetz', 'einarm_liegestuetz', 'pseudo_planche_pu'],
   ['bankdruecken', 'kh_bankdruecken', 'kh_bodenpresse', 'schraegbank_lh', 'kh_schraegbank', 'enges_bankdruecken', 'brustpresse', 'liegestuetz'],
