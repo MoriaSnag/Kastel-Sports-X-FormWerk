@@ -273,6 +273,10 @@ innenrot_band|rotatoren|brust
 aussenrot_90|rotatoren|schulter_h
 zug_band_aussen|lat rotatoren|schulter_h ruecken_m trizeps
 zug_band_innen|lat rotatoren|brust trizeps serratus
+rudern_band_brust|ruecken_m schulter_h|lat bizeps rotatoren trapez
+ball_wand_kreisen|serratus rotatoren|schulter_v trapez ruecken_m
+ball_wand_hoch|serratus trapez|rotatoren schulter_v
+saege_rudern_band|lat ruecken_m|schulter_h bizeps rotatoren
 wandengel|ruecken_m trapez|rotatoren serratus
 y_heben|trapez schulter_h|ruecken_m
 pendel|rotatoren|

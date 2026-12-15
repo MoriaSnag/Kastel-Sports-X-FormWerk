@@ -255,6 +255,11 @@ Object.assign(MOVES, {
   // Band-Zug mit gestreckten Armen (Band vorn über Kopfhöhe), Arme drehen dabei nach außen (ar > 0) bzw. innen (ar < 0) – ar in Grad
   sapdER: { a: { ...STAND, s: [52, 30], ha: [72, 13.3, 0.22], ar: 0 }, k: [{ ha: [78, 30, 0.22] }, { ha: [70.4, 48.4, 0.22] }], b: { ha: [56, 55.7, 0.22], ar: 70 }, p: [FLOOR, ['bandv', 100, 8]], an: 'f', cam: 40, dur: 3.2 },
   sapdIR: { a: { ...STAND, s: [52, 30], ha: [72, 13.3, 0.22], ar: 0 }, k: [{ ha: [78, 30, 0.22] }, { ha: [70.4, 48.4, 0.22] }], b: { ha: [56, 55.7, 0.22], ar: -70 }, p: [FLOOR, ['bandv', 100, 8]], an: 'f', cam: 40, dur: 3.2 },
+  // Rudern mit Band vor der Brust (Band vorn auf Brusthöhe), Ball an der Wand, einarmiges Band-Rudern im Ausfallschritt (Band am Boden, Sägebewegung)
+  rowbandst: { a: { ...STAND, ha: [75.5, 36, 0.22] }, b: { ha: [56, 41, 0.22], e: [41, 41, 0.22] }, p: [FLOOR, ['bandv', 100, 36]], an: 'f', cam: 25, dur: 3 },
+  wallball: { a: { ...STAND, ha: [73, 27, 0.24], ha2: [53, 55] }, k: [{ ha: [73, 31, 0.32] }, { ha: [73, 35, 0.24] }, { ha: [73, 31, 0.16] }], b: { ha: [73, 27, 0.24] }, p: [FLOOR, ['wall', 83], ['ball', 0.12]], an: 'f', lin: 1, cam: 0, dur: 3.2 },
+  wallballup: { a: { ...STAND, ha: [72, 38, 0.24], ha2: [53, 55] }, k: [{ ha: [73, 25, 0.24] }], b: { ha: [69, 13, 0.24] }, p: [FLOOR, ['wall', 83], ['ball', 0.12]], an: 'f', cam: 0, dur: 3.4 },
+  sawrowband: { a: { h: [46, 63], s: [60, 39], ha: [74, 61, 0.2], ha2: [62, 71], f: [63, 90], f2: [27, 90] }, b: { ha: [52, 57, 0.22], e: [42, 50, 0.22] }, p: [FLOOR, ['bandx', 90, 89, 0.2, 'f']], an: 'f', c2: null, cam: 40, dur: 2.8 },
   physER90: { a: { ...STAND, ha: [68.4, 30, 0.46], ha2: [53, 55] }, b: { ha: [50, 11.6, 0.46] }, p: [FLOOR, ['bandx', 96, 30, 0.46]], cam: 50, an: 'f', dur: 3 },
   wallangel: { a: { ...STAND, ha: [48, 11.6, 0.46], ha2: [48, 11.6, 0.46] }, b: { ha: [48, 4, 0.3], ha2: [48, 4, 0.3] }, p: [FLOOR, ['wall', 51]], view: 'front', an: 'f', dur: 3.4 },
   yraise: { a: { h: [50, 86], s: [76, 85], ha: [100, 88, 0.45], f: [16, 88] }, b: { s: [76, 82], ha: [99, 75, 0.45] }, p: [FLOOR], cam: 45, dur: 3 },
@@ -279,7 +284,7 @@ Object.assign(MOVES, {
   calfecc: { a: { h: [50, 35], s: [50, 9], ha: [53, 34], f: [50, 69], f2: [42, 62] }, b: { h: [50, 41], s: [50, 15], ha: [53, 40], f: [50, 75] }, p: [FLOOR, ['box', 48, 72, 22]], an: 'f', c2: null, dur: 4 },
   kneewall: { a: { h: [44, 60], s: [50, 34], ha: [72, 40], ha2: [72, 40], f: [60, 90], f2: [34, 90] }, b: { h: [49, 62], s: [56, 36], ha: [76, 40], ha2: [76, 40] }, p: [FLOOR, ['wall', 84]], an: 'f', cam: -25, dur: 3 },
 });
-Object.assign(BY_ID, { zug_band_aussen: 'sapdER', zug_band_innen: 'sapdIR', aussenrot_band: 'physER', innenrot_band: 'physIR', aussenrot_90: 'physER90', wandengel: 'wallangel', y_heben: 'yraise', pendel: 'pendel', liegestuetz_plus: 'pushplus',
+Object.assign(BY_ID, { rudern_band_brust: 'rowbandst', ball_wand_kreisen: 'wallball', ball_wand_hoch: 'wallballup', saege_rudern_band: 'sawrowband', zug_band_aussen: 'sapdER', zug_band_innen: 'sapdIR', aussenrot_band: 'physER', innenrot_band: 'physIR', aussenrot_90: 'physER90', wandengel: 'wallangel', y_heben: 'yraise', pendel: 'pendel', liegestuetz_plus: 'pushplus',
   kinn_einziehen: 'chintuck', nacken_seit: 'necktilt', nacken_drehen: 'neckturn', bws_rotation: 'bwsrot', bird_dog: 'birddog', becken_kippen: 'pelvtilt', mckenzie: 'mckenzie', knie_brust: 'kneechest',
   monster_walk: 'monster', hueft_abd: 'hipabd', fire_hydrant: 'hydrant', bein_gestreckt: 'slr', fersengleiten: 'heelslide', knie_strecken: 'kneeext', step_down: 'stepdown', einbeinstand: 'balance', waden_exz: 'calfecc', knie_wand: 'kneewall' });
 BY_PAT.physio = 'stand';
@@ -427,6 +432,7 @@ const WORDS = {
 };
 // Physio-Bewegungen (Recovery)
 Object.assign(WORDS, {
+  rowbandst: 'Band-Rudern_stehend rudern band brust stehend ziehen', wallball: 'Ball_an_der_Wand ball gymnastikball wand kreisen schulterblatt', wallballup: 'Ball_hochrollen ball gymnastikball wand hochrollen schulterblatt', sawrowband: 'Säge-Rudern säge sägen rudern einarmig band boden ausfallschritt',
   sapdER: 'Band-Zug_außen bandzug gestreckt arme runter ziehen außen daumen', sapdIR: 'Band-Zug_innen bandzug gestreckt arme runter ziehen innen daumen',
   physER: 'Außenrotation außenrotation schulter rotation band ellbogen außen', physIR: 'Innenrotation innenrotation schulter rotation band innen', physER90: 'Außenrotation_90° außenrotation 90 schulterhöhe band', wallangel: 'Wand-Engel wandengel wallslide wand arme gleiten', yraise: 'Y-Heben bauchlage arme heben schulterblatt', pendel: 'Pendelübung pendel codman arm hängen kreisen', pushplus: 'Liegestütz-Plus serratus schulterblatt plus',
   chintuck: 'Kinn_einziehen kinn chintuck doppelkinn nacken', necktilt: 'Nackendehnung nacken seitlich neigen ohr', neckturn: 'Kopf_drehen kopf nacken drehen rotation', bwsrot: 'BWS-Rotation brustwirbelsäule rotation drehen sitzen oberkörper', birddog: 'Bird_Dog birddog vierfüßler arm bein strecken', pelvtilt: 'Beckenkippen becken kippen rückenlage', mckenzie: 'McKenzie bauchlage rücken strecken hochdrücken', kneechest: 'Knie_zur_Brust knie brust rückenlage ziehen',
