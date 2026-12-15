@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.20.0';
+const VERSION = '2.20.1';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -1069,7 +1069,7 @@ document.addEventListener('input', (ev) => { if (ev.target.id === 'nx_n' || ev.t
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (['workout', 'wover', 'finish'].includes(U.page)) wake(true); });
 window.addEventListener('pagehide', save);
 
-CHECK.install({ A, X, esc, toast, openSheet, closeSheet, render, save, beep, cur, logSet });
+CHECK.install({ A, X, esc, toast, openSheet, closeSheet, render, save, beep, cur, logSet, setInfo: (it) => { const k = setIdx(it); return k < 0 ? '' : `Satz ${(isU(it) ? Math.floor(k / 2) : k) + 1} von ${nSets(it)} · Ziel ${tgt(it)}`; } });
 ONB.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, media, X, fmt, beep, U: () => U, GOALS, LVL, main, sheet });
 ME.install({ PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, GOALS, LVL });
 EAT.install({ IC, boost: ME.boost, boostNote: ME.boostNote, GLOSS, glrow, easy, PAGES, A, C, esc, head, go, render, save, toast, openSheet, closeSheet, bars, buzz, beep, slide, copy, U: () => U });
