@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.17.0';
+const VERSION = '2.19.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -272,12 +272,9 @@ PAGES.plan = () => {
     <div class="daysel">${p.days.map((x, i) => `<button data-a="eday" data-i="${i}" class="${i === di ? 'on' : ''}">${esc(x.name)}</button>`).join('')}<button data-a="addday">＋ Tag</button></div>
     ${d ? `<div class="row"><input class="sub" value="${esc(d.name)}" data-c="dname" placeholder="Name des Tages"><button class="ic danger" data-a="delday" title="Tag löschen">🗑</button></div>
     ${glrow(easy() ? ['satz', 'wdh', 'pause', 'steigerung', 'ruhetag'] : ['satz', 'wdh', 'pause', 'tempo', 'supersatz', 'zirkel'])}
-    ${easy() && !d.circ ? '' : `<label class="fld chk"><input type="checkbox" ${d.circ ? 'checked' : ''} data-c="dcirc"> Zirkel: Übungen reihum, je ein Satz pro Runde</label>`}
-    ${d.items.map((it, i) => { const e = X(it.ex); return `<div class="item">
-      <div class="ih" >${media(e)}<b data-a="ex" data-id="${e.id}">${esc(e.n)}</b>${variantsOf(e.id).length ? `<button class="ic" data-a="vars" data-i="${i}" title="Variante wählen">⇄</button>` : ''}<button class="ic" data-a="mv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="mv" data-i="${i}" data-d="1" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button>${i < d.items.length - 1 && (!easy() || it.ss) ? `<button class="ic ${it.ss ? 'sson' : ''}" data-a="ss" data-i="${i}" title="Supersatz mit der nächsten Übung">⛓</button>` : ''}<button class="ic danger" data-a="rm" data-i="${i}">✕</button></div>${it.ss && i < d.items.length - 1 ? `<p class="ssl">⛓ Supersatz mit ${esc(X(d.items[i + 1].ex).n)} – ohne Pause im Wechsel</p>` : ''}
-      <div class="ir"><label>Sätze${num('sets', i, it.sets)}</label>
-      <label><button class="mode" data-a="mode" data-i="${i}">${it.t ? (isMin(it) ? 'Minuten' : 'Sekunden') : 'Wdh'} ⇄</button>${num('tgt', i, isMin(it) ? Math.round(it.tgt / 60) : it.tgt)}</label>
-      <label>kg${num('w', i, it.w, 0.5)}</label><label>Pause s${num('rest', i, it.rest, 5)}</label></div>${it.t || (easy() && !it.tempo) ? '' : `<label class="tpo">Tempo<select data-c="tempo" data-i="${i}">${Object.entries(TEMPI).map(([v, n]) => `<option value="${v}" ${(it.tempo || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}</div>`; }).join('')}
+    ${easy() && !d.circ ? '' : `<label class="fld chk"><input type="checkbox" ${d.circ ? 'checked' : ''} data-c="dcirc"> Ganzer Tag als Zirkel (bisherige Einstellung: alle Übungen reihum)</label>`}
+    ${!d.circ && (!easy() || d.items.some((x) => x.ss)) && d.items.length > 1 ? '<p class="hint l">Mit ⛓ zwischen zwei Übungen fasst du sie in eine Klammer: 2 Übungen = Supersatz, ab 3 = Zirkel. Die übrigen Übungen machst du wie gewohnt Satz für Satz.</p>' : ''}
+    ${planItems(d, num)}
     <button class="btn ghost" data-a="addex">＋ Übung hinzufügen</button>
     <button class="btn ghost" data-a="prest">⏱ Pausen nach Belastung neu setzen</button><p class="hint">Schwer 3:00 · normal 1:30 · leicht 0:45 – Grundlage sind Schwierigkeit der Übung, deine Stufe und das Ziel des Plans.</p>` : ''}
     <div class="sp"></div>
@@ -285,6 +282,28 @@ PAGES.plan = () => {
     <button class="btn ghost" data-a="pshare">Plan teilen (Code kopieren)</button>
     <button class="btn ghost danger" data-a="delplan">Plan löschen</button>`;
 };
+
+// Plan-Tag: Übungen, verbundene in einer Klammer (.grp); zwischen zwei Übungen der Knopf ⛓ zum Verbinden/Lösen
+function planItem(d, it, i, num) { const e = X(it.ex); return `<div class="item">
+      <div class="ih" >${media(e)}<b data-a="ex" data-id="${e.id}">${esc(e.n)}</b>${variantsOf(e.id).length ? `<button class="ic" data-a="vars" data-i="${i}" title="Variante wählen">⇄</button>` : ''}<button class="ic" data-a="mv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="mv" data-i="${i}" data-d="1" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button><button class="ic danger" data-a="rm" data-i="${i}">✕</button></div>
+      <div class="ir"><label>Sätze${num('sets', i, it.sets)}</label>
+      <label><button class="mode" data-a="mode" data-i="${i}">${it.t ? (isMin(it) ? 'Minuten' : 'Sekunden') : 'Wdh'} ⇄</button>${num('tgt', i, isMin(it) ? Math.round(it.tgt / 60) : it.tgt)}</label>
+      <label>kg${num('w', i, it.w, 0.5)}</label><label>Pause s${num('rest', i, it.rest, 5)}</label></div>${it.t || (easy() && !it.tempo) ? '' : `<label class="tpo">Tempo<select data-c="tempo" data-i="${i}">${Object.entries(TEMPI).map(([v, n]) => `<option value="${v}" ${(it.tempo || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}</div>`; }
+function planItems(d, num) {
+  const its = d.items, link = (i) => d.circ || i >= its.length - 1 || (easy() && !its[i].ss) ? '' : `<button class="glink ${its[i].ss ? 'on' : ''}" data-a="ss" data-i="${i}">${its[i].ss ? '⛓ verbunden – Klammer hier lösen' : '⛓ mit der nächsten Übung verbinden'}</button>`;
+  let h = '', L = 0;
+  for (let i = 0; i < its.length;) {
+    const [a, b] = d.circ ? [i, i] : grp(its, i), n = b - a + 1;
+    if (n > 1) {
+      const R = Math.max(...its.slice(a, b + 1).map((x) => x.sets)), r = its[b].rest || 0, ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[L++ % 26];
+      h += `<div class="grp"><p class="gh"><b>⛓ ${grpName(n)} ${ch}</b> · ${n} Übungen · ${R} ${R === 1 ? 'Runde' : 'Runden'}<small>${n === 2 ? 'Im Wechsel ohne Pause' : 'Reihum je ein Satz ohne Pause'}, danach ${r ? fmt(r) + ' Pause' : 'keine Pause'} (Pause der letzten Übung)</small></p>`;
+      for (let k = a; k <= b; k++) h += planItem(d, its[k], k, num) + (k < b ? link(k) : '');
+      h += '</div>' + link(b);
+    } else h += planItem(d, its[i], i, num) + link(i);
+    i = b + 1;
+  }
+  return h;
+}
 
 // ---------- Übungen ----------
 // Suche: englischer Name und deutscher Name (e.d), ohne Groß-/Kleinschreibung, Umlaute, Bindestriche und Leerzeichen
@@ -642,6 +661,14 @@ function startWorkout() {
 }
 const setIdx = (it) => it.skip ? -1 : it.sets.findIndex((x) => !x.done);
 function seek(i) { const c = cur(); c.i = i; c.hold = 0; c.pace = 0; const it = c.items[i], k = setIdx(it); c.in = k < 0 ? null : { v: it.sets[k].v, w: it.sets[k].w }; }
+// Klammer (v2.19): aufeinanderfolgende Übungen mit it.ss (= verbunden mit der nächsten) bilden eine Gruppe.
+// 2 Übungen = Supersatz, ab 3 = Zirkel. Reihum je ein Satz, Pause erst nach der Runde; die übrigen Übungen laufen weiter Satz für Satz.
+function grp(items, i) { let a = i, b = i; while (a > 0 && items[a - 1].ss) a--; while (b < items.length - 1 && items[b].ss) b++; return [a, b]; }
+const grpName = (n) => n === 2 ? 'Supersatz' : 'Zirkel';
+// Buchstaben je Gruppe (A, B, …) für Plan, Training und Übersicht: { i: ['A', 1, n] }
+function grpTags(items) { const t = {}; let L = 0; for (let i = 0; i < items.length;) { const [a, b] = grp(items, i); if (b > a) { for (let k = a; k <= b; k++) t[k] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ'[L % 26], k - a + 1, b - a + 1]; L++; } i = b + 1; } return t; }
+// Nächste Übung der Gruppe mit offenen Sätzen (reihum); wrap = eine neue Runde beginnt
+function grpNext(items, i) { const [a, b] = grp(items, i), n = b - a + 1; if (n < 2) return null; for (let k = 1; k <= n; k++) { const j = a + (i - a + k) % n; if (setIdx(items[j]) >= 0) return { j, wrap: j <= i }; } return null; }
 function nextOpen(from) { const c = cur(), n = c.items.length; for (let k = 1; k <= n; k++) { const j = (from + k) % n; if (setIdx(c.items[j]) >= 0) return j; } return -1; }
 function logSet(v) {
   const c = cur(), it = c.items[c.i], k = setIdx(it); if (k < 0) return;
@@ -651,10 +678,12 @@ function logSet(v) {
   // Einseitig: nach links direkt rechts weiter, ohne Pause und ohne Umweg über die Übersicht.
   const nk = setIdx(it);
   if (it.sets[k].sd === 'l' && nk >= 0 && it.sets[nk].sd === 'r') { c.rest = 0; seek(c.i); save(); render(); return toast('Jetzt die rechte Seite'); }
-  // Supersatz: A → sofort B, nach B Pause und zurück zu A
-  const nxt = c.items[c.i + 1], prv = c.items[c.i - 1];
-  if (it.ss && nxt && setIdx(nxt) >= 0) { c.rest = 0; seek(c.i + 1); save(); return render(); }
-  if (prv && prv.ss && setIdx(prv) >= 0) { c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.restEx = it.ex; c.beeped = 0; seek(c.i - 1); save(); return render(); }
+  // Klammer (Supersatz/Zirkel): reihum zur nächsten Übung der Gruppe, ohne Pause; nach der Runde Pause und wieder von vorn
+  const gn = c.circ ? null : grpNext(c.items, c.i);
+  if (gn) {
+    c.rest = gn.wrap && it.rest ? Date.now() + it.rest * 1000 : 0; if (c.rest) { c.restAll = it.rest; c.restEx = it.ex; c.beeped = 0; }
+    seek(gn.j); save(); return ovMode() === 'set' ? go('wover') : render();
+  }
   const more = nk >= 0 && !(c.circ && !it.warm), nx = more ? c.i : nextOpen(c.i);
   if (nx < 0) { c.rest = 0; save(); return go('finish'); }
   c.rest = it.rest ? Date.now() + it.rest * 1000 : 0; c.restAll = it.rest; c.restEx = it.ex; c.beeped = 0;
@@ -666,6 +695,7 @@ function logSet(v) {
 PAGES.workout = () => {
   const c = cur(); if (!c) return PAGES.home();
   const it = c.items[c.i], e = X(it.ex), k = setIdx(it), l = lastSets(it.ex), n = c.items.length, done = it.sets.filter((x) => x.done), sd = k >= 0 && it.sets[k].sd;
+  const gt = c.circ ? null : grpTags(c.items)[c.i], gq = gt && grpNext(c.items, c.i);
   // Solange die Pause läuft, lässt sich kein neuer Satz eintragen. Ist sie vorbei, baut tick() die Seite neu auf.
   const rs = blocked(it), lock = rs ? ' disabled' : '', wait = rs ? '<p class="wait">Erst die Pause ablaufen lassen – dann geht es weiter.</p>' : '';
   const stp = (key, v, step, unit) => `<div class="stp"><button data-a="stp" data-k="${key}" data-d="${-step}">−</button><label><input type="number" inputmode="decimal" value="${v}" data-c="win" data-k="${key}"><small>${unit}</small></label><button data-a="stp" data-k="${key}" data-d="${step}">＋</button></div>`;
@@ -687,9 +717,9 @@ PAGES.workout = () => {
     <div class="dots">${c.items.map((x, i) => `<button data-a="wjump" data-i="${i}" class="${i === c.i ? 'on' : ''} ${x.skip ? 'sk' : setIdx(x) < 0 ? 'dd' : ''}">${i + 1}</button>`).join('')}</div>
     <div id="rest" class="rest"${resting() ? '' : ' style="display:none"'}><div><small>Pause</small><b id="restt">0:00</b></div><div class="rbar"><i id="restbar"></i></div><button data-a="rsub">−15 s</button><button data-a="radd">+15 s</button>${S.profile.strict ? '' : '<button data-a="rskip">Weiter</button>'}</div>
     <section class="wcard">${media(e, 'anim')}
-      <small class="cnt">${it.warm ? 'Aufwärmen · ' : c.del ? 'Erholungswoche · ' : c.circ ? 'Zirkel · ' : ''}Übung ${c.i + 1} von ${n}${it.up ? ` <em class="upc">↑ Steigerung ${it.up}</em>` : ''}${it.ss && c.items[c.i + 1] ? ` <em class="upc ssc">⛓ Supersatz mit ${esc(X(c.items[c.i + 1].ex).n)}</em>` : c.i && c.items[c.i - 1].ss ? ` <em class="upc ssc">⛓ Supersatz</em>` : ''}</small><h2 data-a="ex" data-id="${e.id}">${esc(e.n)}</h2><p class="cue">${esc(e.h || '')}</p>
+      <small class="cnt">${it.warm ? 'Aufwärmen · ' : c.del ? 'Erholungswoche · ' : c.circ ? 'Zirkel · ' : ''}Übung ${c.i + 1} von ${n}${it.up ? ` <em class="upc">↑ Steigerung ${it.up}</em>` : ''}${gt ? ` <em class="upc ssc">⛓ ${grpName(gt[2])} ${gt[0]} · ${gt[1]}/${gt[2]}${gq && gq.j !== c.i ? ` · danach ${esc(X(c.items[gq.j].ex).n)}${gq.wrap ? ' (neue Runde)' : ''}` : ''}</em>` : ''}</small><h2 data-a="ex" data-id="${e.id}">${esc(e.n)}</h2><p class="cue">${esc(e.h || '')}</p>
       ${k >= 0 && !it.skip && !c.hold && !c.pace ? `<div class="ease"><button class="chip" data-a="wease" data-d="-1">Zu schwer</button><button class="chip" data-a="wease" data-d="1">Zu leicht</button><button class="chip" data-a="wtip">ⓘ Technik</button>${CHECK.supported(e) ? `<button class="chip chkc" data-a="chk" data-id="${e.id}">📹 Technik-Check</button>` : ''}</div>` : ''}
-      <div class="setline"><b>${k < 0 ? '' : sd ? `${c.circ && !it.warm ? 'Runde' : 'Satz'} ${Math.floor(k / 2) + 1} von ${nSets(it)} · <em class="side">${SIDE[sd]}</em>` : `${c.circ && !it.warm ? 'Runde' : 'Satz'} ${k + 1} von ${it.sets.length}`}</b><span>Ziel ${tgt(it)}${l ? ' · zuletzt ' + (it.t ? fmt(Math.max(...l.map((x) => x.v))) : l.map((x) => sdl(x) + x.v).join('/') + (l[0].w ? ' @ ' + kg(l[0].w) + ' kg' : '')) : ''}</span></div>
+      <div class="setline"><b>${k < 0 ? '' : sd ? `${(c.circ && !it.warm) || gt ? 'Runde' : 'Satz'} ${Math.floor(k / 2) + 1} von ${nSets(it)} · <em class="side">${SIDE[sd]}</em>` : `${(c.circ && !it.warm) || gt ? 'Runde' : 'Satz'} ${k + 1} von ${it.sets.length}`}</b><span>Ziel ${tgt(it)}${l ? ' · zuletzt ' + (it.t ? fmt(Math.max(...l.map((x) => x.v))) : l.map((x) => sdl(x) + x.v).join('/') + (l[0].w ? ' @ ' + kg(l[0].w) + ' kg' : '')) : ''}</span></div>
       ${row}${body}
       <div class="done">${k >= 0 ? `<button class="chip" data-a="addset">＋ Satz</button>` : ''}<button class="chip" data-a="wedit" data-i="${c.i}">✎ Anpassen</button><button class="chip" data-a="wend">Training beenden</button></div>
     </section>
@@ -710,6 +740,7 @@ PAGES.wover = () => {
   const pc = pctDone(c), pg = `<svg class="pgr" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48"/><circle cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pc}"${pc ? '' : ' opacity="0"'}/></svg>`;
   const mid = rs ? `<div class="rc rp">${pg}<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="restring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><span>Pause</span><b id="restc">${fmt((c.rest - Date.now()) / 1000)}</b><em class="pct">${pc} % erledigt</em><div><button data-a="rsub">−15</button><button data-a="radd">+15</button>${S.profile.strict ? '' : `<button class="rgo" data-a="wback" aria-label="Weiter mit Übung ${c.i + 1}">▶</button>`}</div></div>`
     : `<button class="rc pgc" data-a="wback">${pg}<b>${pc}<small>%</small></b><span>${dn} von ${n} Übungen</span><u>${fresh ? `Start mit ${c.i + 1} ▶` : setIdx(c.items[c.i]) >= 0 ? `Weiter mit ${c.i + 1} ▶` : 'Weiter ▶'}</u></button>`;
+  const gts = c.circ ? {} : grpTags(c.items);
   const ov = ovMode(), ovb = (k, t) => `<button class="${ov === k ? 'on' : ''}" data-a="wovm" data-k="${k}">${t}</button>`;
   return `<header class="hd w"><button class="ic" data-a="wback">‹</button><h1>${esc(c.name)}</h1><b id="wclock">${fmt((Date.now() - c.start) / 1000)}</b></header>${progBar(c)}
     <div class="ring" style="--sz:${sz}%">${c.items.map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<button class="rn ${itState(x, i, c)}" style="left:${50 + Math.cos(a) * R}%;top:${50 + Math.sin(a) * R}%" data-a="wo" data-i="${i}">${media(X(x.ex), '', 1)}<i>${i + 1}</i><em>${x.skip ? '–' : sets(x)}</em></button>`; }).join('')}
@@ -717,7 +748,7 @@ PAGES.wover = () => {
     <p class="hint">Tippe eine Übung an: Dort startest du sie, änderst Sätze, Wiederholungen, Gewicht und Pause, überspringst oder ziehst vor. Übungen für eine andere Körperregion passen gut in eine Pause – sie sind grün gestrichelt umrandet. Übungen für dieselben Muskeln oder dieselbe Region (z. B. Beine nach Pistol Squats) sind gesperrt, bis die Pause vorbei ist.</p>
     <p class="ovl">Zurück zur Übersicht nach …</p><div class="seg sm">${ovb('set', 'jedem Satz')}${ovb('ex', 'jeder Übung')}${ovb('no', 'nie')}</div>
     <p class="hint">${ov === 'set' ? 'Für Supersätze: nach jedem Satz hierher und die nächste Übung frei wählen, z. B. abwechselnd 1 und 2.' : ov === 'ex' ? 'Ist eine Übung fertig, wählst du hier, womit es weitergeht.' : 'Das Training läuft der Reihe nach durch.'}</p>
-    <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}</b><small>${x.skip ? 'übersprungen' : `${free(x) ? '<em class="frt">geht in der Pause</em> · ' : lockOn() && busy(x) ? '<em class="bkt">🔒 erst nach der Pause</em> · ' : ''}${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
+    <ol class="olist">${c.items.map((x, i) => `<li class="${itState(x, i, c)}${gts[i] ? ' ing' : ''}"><div data-a="wo" data-i="${i}"><b>${i + 1}. ${esc(X(x.ex).n)}${gts[i] ? ` <em class="gtag">⛓ ${gts[i][0]}${gts[i][1]}</em>` : ''}</b><small>${x.skip ? 'übersprungen' : `${free(x) ? '<em class="frt">geht in der Pause</em> · ' : lockOn() && busy(x) ? '<em class="bkt">🔒 erst nach der Pause</em> · ' : ''}${left(x)} · ${tgt(x)}${x.w0 ? ' · ' + kg(x.w0) + ' kg' : ''}`}</small></div><button class="ic" data-a="wedit" data-i="${i}" aria-label="Übung anpassen">✎</button><button class="ic" data-a="wmv" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-a="wmv" data-i="${i}" data-d="1" ${i < n - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>
     <footer class="wf"><button class="btn ghost" data-a="wend">Training beenden</button></footer>`;
 };
 function woSheet(i) {

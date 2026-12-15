@@ -35,7 +35,7 @@ const out = process.argv[2];
   await tap('[data-a=tab][data-p=plans]'); await p.fill('#pcode', code); await tap('[data-a=pload]'); ok(await p.evaluate(() => FW.S().plans.length === 2 && FW.S().plans[1].days[0].items.length === 7), 'Plan-Code nicht geladen');
   await p.evaluate(() => { FW.S().plans.pop(); });
   // Supersatz im Plan: Übung 1 + 2
-  await p.evaluate(() => { FW.S().profile.easy = 0; }); await tap('[data-a=tab][data-p=plans]'); await tap('.opt'); await tap('[data-a=ss][data-i="0"]'); ok(await p.evaluate(() => FW.S().plans[0].days[0].items[0].ss === 1), 'Supersatz nicht gesetzt'); await shot('07b-supersatz');
+  await p.evaluate(() => { FW.S().profile.easy = 0; }); await tap('[data-a=tab][data-p=plans]'); await tap('.opt'); await tap('[data-a=ss][data-i="0"]'); ok(await p.evaluate(() => FW.S().plans[0].days[0].items[0].ss === 1), 'Supersatz nicht gesetzt'); ok((await p.textContent('.grp .gh')).includes('Supersatz A'), 'Klammer fehlt'); await tap('[data-a=ss][data-i="1"]'); ok((await p.textContent('.grp .gh')).includes('Zirkel A · 3 Übungen'), 'Zirkel-Klammer fehlt'); await shot('07b-supersatz');
   await tap('[data-a=tab][data-p=home]'); await tap('[data-a=start]');
   // Übersicht im Kreis: Übung öffnen, Sätze ändern, überspringen, umsortieren
   // v2.12: Start führt wie in Kastel Sports direkt in die Übersicht – mit Fortschritt in Prozent

@@ -652,3 +652,12 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .item.past > .btn { margin: 4px 0 0; min-height: 40px; }
 .cal button.add { color: var(--mu); } .cal button.add:active { background: rgba(var(--acr), .25); }
 .cal i:not(.td):not(:empty) { opacity: .45; } .cal button.add { color: var(--tx); opacity: .8; }
+
+/* v2.19 – Klammer: Supersatz/Zirkel aus einzelnen Übungen */
+.grp { position: relative; margin: 10px 0; padding: 8px 8px 8px 14px; border-radius: var(--r); background: rgba(var(--acr), .07); }
+.grp::before { content: ''; position: absolute; left: 4px; top: 12px; bottom: 12px; width: 4px; border-radius: 3px; background: var(--ac); }
+.grp .item { margin: 6px 0; }
+.gh { margin: 2px 0 4px; font-size: 13px; color: var(--mu); } .gh b { color: var(--ac2); } .gh small { display: block; margin-top: 2px; font-size: 12px; }
+.glink { display: block; width: 100%; margin: -2px 0; padding: 6px 0; font-size: 12.5px; font-weight: 600; color: var(--mu); background: none; text-align: center; }
+.glink.on { color: var(--ac2); }
+.olist li.ing { box-shadow: inset 3px 0 0 var(--ac); } .gtag { font-style: normal; font-size: 11px; font-weight: 800; color: var(--ac2); margin-left: 4px; }
