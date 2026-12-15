@@ -686,3 +686,4 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .edmore { margin-top: 12px; }
 .edstage .hn.anc .dot { fill: var(--or1); stroke: #fff; stroke-width: 1; }
 .edstage .hn.anc.on .dot { fill: #fff; stroke: var(--or1); stroke-width: 1.6; }
+.edstage .lab.warn { fill: var(--bad); font-size: 5px; }

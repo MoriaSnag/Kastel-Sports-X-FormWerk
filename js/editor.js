@@ -12,6 +12,7 @@ const VB = [-15, -22, 130, 122];
 const GEAR = [['Untergrund und Halt', [['floor', 'Boden'], ['wall', 'Wand'], ['box', 'Bank'], ['bar', 'Stange'], ['bars', 'Barren'], ['ring', 'Ringe']]],
   ['Gewichte', [['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell']]],
   ['Bänder und Zug', [['bandx', 'Band, befestigt'], ['bandh', 'Band zwischen den Händen'], ['band', 'Band unter dem Fuß'], ['loop', 'Miniband um die Knöchel'], ['cable', 'Kabelzug']]]];
+const FLEX = 155; // wie ROM.flex in body.js
 const STEPS = ['Vorlage', 'Gerät', 'Haltung', 'Ablauf'];
 const QUICK = ['Kniebeuge', 'Liegestütz', 'Rudern', 'Brücke', 'Plank', 'Band', 'Dehn'];
 // Höhe der Befestigung über dem Boden in Metern
@@ -131,7 +132,7 @@ export function fromMove(m0) {
  *  preview = HTML der laufenden Figur; sie bleibt beim Scrollen oben stehen, damit man jede Einstellung sofort sieht. */
 export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   let m = fromMove(start), pose = 'a', sel = 'ha', drag = null, last = 0, timer = null, vw = m.view || 'side';
-  let step = opt.step ?? 2, more = 0, q = '', tplKey = '', latSnap = 0;
+  let stop = false, step = opt.step ?? 2, more = 0, q = '', tplKey = '', latSnap = 0;
   // Rückgängig / Wiederholen: Stand vor jeder Änderung merken
   const hist = [], redo = [];
   const snap = () => { hist.push(JSON.stringify(m)); if (hist.length > 40) hist.shift(); redo.length = 0; };
@@ -199,7 +200,8 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     const ah = ap ? `<g class="hn anc ${sel === 'anc' ? 'on' : ''}" data-k="anc" transform="translate(${aq[0].toFixed(1)} ${aq[1].toFixed(1)})"><circle class="hit" r="8"/><rect class="dot" x="-3" y="-3" width="6" height="6" transform="rotate(45)"/></g>` : '';
     const S = sel === 'anc' ? aq : keys().includes(sel) ? spot(sel, P, J) : null, lab = S ? `<text class="lab" x="${Math.min(100, Math.max(-8, S[0] + 6))}" y="${Math.max(-15, S[1] - 7)}">${NAME[sel]}</text>` : '';
     const tag = vw === 'side' ? '' : `<text class="lab dim" x="${VB[0] + 3}" y="${VB[1] + 7}">${vw === 'top' ? '↑ vorne' : vw === 'front' ? 'von vorne' : 'von hinten'}</text>`;
-    return tag + gear(P, J) + `<g class="ghost">${figure(O, JO)}</g><g class="bd">${figure(P, J)}</g>` + hd + ah + lab;
+    const warn = stop ? `<text class="lab warn" x="50" y="${VB[1] + 9}" text-anchor="middle">Gelenk-Anschlag – weiter geht es nicht</text>` : '';
+    return tag + warn + gear(P, J) + `<g class="ghost">${figure(O, JO)}</g><g class="bd">${figure(P, J)}</g>` + hd + ah + lab;
   };
   const seg = (id, opts, cur) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-ed="${id}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const speed = () => (m.dur ? (m.dur >= 4 ? 0 : m.dur <= 2 ? 2 : 1) : 1);
@@ -297,8 +299,15 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     if (!k) return;
     snap(); if (k !== 'anc') own(k); const c = k === 'anc' ? V(anc3(ap)) : spot(k, m[pose], joints3(m, m[pose])); ev.preventDefault(); sel = k; drag = { k, off: [c[0] - p[0], c[1] - p[1]] }; svg().setPointerCapture(ev.pointerId); draw();
   });
-  host.addEventListener('pointermove', (ev) => { if (!drag) return; const p = pt(ev); move(drag.k, [p[0] + drag.off[0], p[1] + drag.off[1]]); draw(); emit(); });
-  const end = () => { if (drag) { const a = drag.k === 'anc'; drag = null; emit(true); if (a) full(); else retool(); } };
+  // Gelenk-Anschlag: Ellbogen und Knie lassen sich nicht weiter als FLEX Grad beugen – der Schritt wird dann nicht übernommen
+  const bendMax = (P) => { const J = joints3(m, P); let b = 0; for (const j of ['e', 'e2', 'k', 'k2']) { const L = J[j], u = nrm(sub(L.j, L.root)), f = nrm(sub(L.e, L.j)); b = Math.max(b, Math.acos(Math.max(-1, Math.min(1, dot(u, f)))) * 180 / Math.PI); } return b; };
+  host.addEventListener('pointermove', (ev) => {
+    if (!drag) return; const p = pt(ev), old = drag.k === 'anc' ? null : JSON.stringify(m[pose]);
+    move(drag.k, [p[0] + drag.off[0], p[1] + drag.off[1]]);
+    if (old) { const o = JSON.parse(old); stop = bendMax(m[pose]) > Math.max(FLEX, bendMax(o) + 0.01); if (stop) m[pose] = o; }
+    draw(); emit();
+  });
+  const end = () => { if (stop) { stop = false; if (drag) draw(); } if (drag) { const a = drag.k === 'anc'; drag = null; emit(true); if (a) full(); else retool(); } };
   host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
   host.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-ed]'); if (!el) return;
