@@ -661,3 +661,53 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .glink { display: block; width: 100%; margin: -2px 0; padding: 6px 0; font-size: 12.5px; font-weight: 600; color: var(--mu); background: none; text-align: center; }
 .glink.on { color: var(--ac2); }
 .olist li.ing { box-shadow: inset 3px 0 0 var(--ac); } .gtag { font-style: normal; font-size: 11px; font-weight: 800; color: var(--ac2); margin-left: 4px; }
+
+/* v2.21 – Fortschritt neu: Satz oben + vier Fragen (prog.js). Klassen mit Präfix fx; lnk2 = schlichter Textlink. */
+.lnk2 { display: block; background: none; color: var(--ac2); font-weight: 700; font-size: 14px; padding: 10px 0 2px; text-align: left; }
+.fxsum { background: linear-gradient(135deg, rgba(var(--acr), .18), var(--c1) 70%); border: 1.5px solid rgba(var(--acr), .35); }
+.fxsum p { margin: 4px 0 0; font-size: 17px; font-weight: 700; line-height: 1.4; }
+.fxh { display: flex; align-items: center; gap: 12px; margin: 24px 2px 8px; }
+.fxh > i { font-style: normal; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; background: linear-gradient(135deg, var(--or1), var(--or2)); color: var(--on); }
+.fxh b { display: block; font-size: 19px; letter-spacing: -.01em; } .fxh small { color: var(--mu); font-size: 12.5px; }
+.fxc { margin-top: 0; }
+.fxk { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 2px 0 10px; }
+.fxk div { background: var(--c2); border-radius: 14px; padding: 10px 8px; text-align: center; }
+.fxk b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.fxk b small { font-size: 14px; font-weight: 600; color: var(--mu); } .fxk span { font-size: 11.5px; color: var(--mu); line-height: 1.25; display: block; margin-top: 2px; }
+.fxwk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 4px 0; }
+.fxwk > * { font-style: normal; text-align: center; padding: 6px 0 8px; border-radius: 12px; background: var(--c2); font-weight: 800; font-size: 16px; color: var(--mu); }
+.fxwk small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; margin-bottom: 2px; }
+.fxwk .on { background: linear-gradient(135deg, var(--or1), var(--or2)); color: var(--on); } .fxwk .on small { color: var(--on); opacity: .7; }
+.fxwk .td { box-shadow: inset 0 0 0 1.5px var(--tx); } .fxwk i { opacity: .45; }
+.fxl { margin-top: 6px; } .fxl .lnk2 { padding: 0; }
+.fxlift { margin: 6px 0; background: var(--c2); } .fxlift small { display: block; font-size: 12px; color: var(--mu); white-space: normal; }
+.fxsp { width: 62px; height: 26px; flex: none; } .fxsp polyline { fill: none; stroke: var(--ac); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .fxsp circle { fill: var(--ac2); }
+.fxp { font-style: normal; flex: none; min-width: 52px; text-align: center; font-size: 13px; font-weight: 800; padding: 4px 6px; border-radius: 20px; background: var(--c1); color: var(--mu); }
+.fxp.up { color: #5fd38d; background: rgba(95, 211, 141, .12); } .fxp.dn { color: #ff8a7a; background: rgba(255, 138, 122, .12); }
+.fxrec { list-style: none; margin: 4px 0 6px; padding: 0; } .fxrec li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--c2); font-size: 14px; } .fxrec li:last-child { border: 0; }
+.fxrec li > i { font-style: normal; font-size: 18px; } .fxrec small { display: block; color: var(--mu); font-size: 12px; }
+.fxsk { display: block; width: 100%; text-align: left; background: var(--c2); border-radius: 14px; padding: 10px 12px 2px; margin: 6px 0; color: var(--tx); }
+.fxsk b { display: block; } .fxsk small { display: block; color: var(--mu); font-size: 12px; }
+.fxms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; }
+.fxms div { background: var(--c2); border-radius: 12px; padding: 8px 10px; } .fxms span { display: block; font-size: 12px; color: var(--mu); } .fxms b { font-size: 18px; } .fxms small { display: block; font-size: 11.5px; color: var(--mu); }
+.fxph { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+.fxph button { background: var(--c2); border-radius: 10px; overflow: hidden; padding: 0; color: var(--mu); } .fxph img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--c2); }
+.fxph small { display: block; font-size: 10.5px; padding: 3px 0 4px; }
+.fxadd { display: flex; justify-content: center; align-items: center; cursor: pointer; }
+.fxbig img { display: block; width: 100%; border-radius: 14px; margin: 8px 0; }
+.fxlab { margin-top: 10px; background: var(--c2); }
+.fxin { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.fxg { display: grid; grid-template-columns: 1fr auto 44px; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; }
+.fxg b { text-align: right; font-size: 16px; } .fxg b small { font-size: 12px; color: var(--mu); font-weight: 600; }
+.fxd { display: flex; gap: 4px; } .fxd i { width: 14px; height: 14px; border-radius: 50%; background: var(--c2); border: 1.5px dashed rgba(255, 255, 255, .15); }
+.fxd i.on { background: var(--ac); border: 0; } .fxd i.no { background: transparent; border: 1.5px solid var(--mu); opacity: .6; }
+.fxb { display: grid; grid-template-columns: 62px 1fr 78px 58px; gap: 8px; align-items: center; font-size: 12.5px; padding: 5px 0; color: var(--mu); }
+.fxb b { text-align: right; color: var(--tx); font-variant-numeric: tabular-nums; } .fxb b.w { color: var(--ac2); }
+.fxbh b { color: var(--mu); font-weight: 600; font-size: 11px; }
+.fxbar { position: relative; height: 10px; background: var(--c2); border-radius: 5px; } .fxbar::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; background: var(--mu); opacity: .6; }
+.fxbar i { position: absolute; top: 0; bottom: 0; border-radius: 5px; } .fxbar i.neg { right: 50%; background: #5fb8d3; } .fxbar i.pos { left: 50%; background: var(--ac); }
+.fxmore { margin-top: 24px; }
+.fxnew { margin: 0 0 6px; }
+.fxsum .lbl { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 800; color: var(--ac2); }
+.fxk b small, .fxg b small { display: inline; } .fxk b, .fxg b { white-space: nowrap; }
+.fxlift b { white-space: normal; overflow: visible; line-height: 1.25; } .fxlift .fxsp { width: 52px; }
