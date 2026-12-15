@@ -4,13 +4,18 @@
 // rechnet mit denselben Maßen und derselben Gelenk-Lösung. So zeigen alle Ansichten und die Vorschau genau dasselbe.
 import { moveByKey, moveKeys, moveName, joints } from './anim.js';
 
-const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie' };
+const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie', anc: 'Befestigung' };
 // Gelenk → Endpunkt, Art
 const LIMB = { e: ['ha', 'arm'], e2: ['ha2', 'arm'], k: ['f', 'leg'], k2: ['f2', 'leg'] };
 const JOF = { ha: 'e', ha2: 'e2', f: 'k', f2: 'k2' };
 const VB = [-15, -22, 130, 122];
-const GEAR = [['floor', 'Boden'], ['bar', 'Stange'], ['bars', 'Barren'], ['ring', 'Ringe'], ['box', 'Bank'], ['wall', 'Wand'], ['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell'],
-  ['bandh', 'Band zwischen den Händen'], ['bandx', 'Band an Tür/Wand'], ['band', 'Band Hand–Fuß'], ['loop', 'Miniband an den Knöcheln'], ['cable', 'Kabelzug']];
+const GEAR = [['Untergrund und Halt', [['floor', 'Boden'], ['wall', 'Wand'], ['box', 'Bank'], ['bar', 'Stange'], ['bars', 'Barren'], ['ring', 'Ringe']]],
+  ['Gewichte', [['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell']]],
+  ['Bänder und Zug', [['bandx', 'Band, befestigt'], ['bandh', 'Band zwischen den Händen'], ['band', 'Band unter dem Fuß'], ['loop', 'Miniband um die Knöchel'], ['cable', 'Kabelzug']]]];
+const STEPS = ['Vorlage', 'Gerät', 'Haltung', 'Ablauf'];
+const QUICK = ['Kniebeuge', 'Liegestütz', 'Rudern', 'Brücke', 'Plank', 'Band', 'Dehn'];
+// Höhe der Befestigung über dem Boden in Metern
+const ANCH = [['Boden', 0.03], ['Knie', 0.5], ['Hüfte', 0.95], ['Brust', 1.35], ['Über Kopf', 2.05]];
 const SPEED = { 0: ['Langsam', 4, 5], 1: ['Normal', 0, 0], 2: ['Schnell', 1.4, 2] };
 const VIEWS = [['side', 'Seite'], ['front', 'Vorne'], ['back', 'Hinten'], ['top', 'Oben']];
 const HINT = { side: 'Zieh die goldenen Punkte. Hand und Fuß bewegen nur Unterarm bzw. Unterschenkel, Ellbogen und Knie nur Oberarm bzw. Oberschenkel.', front: 'Von vorne: Punkte nach außen, innen, oben oder unten ziehen.', back: 'Von hinten: Punkte nach außen, innen, oben oder unten ziehen.', top: 'Von oben: Punkte nach außen, innen, vorne oder hinten ziehen.' };
@@ -124,8 +129,17 @@ export function fromMove(m0) {
 
 /** Baut den Baukasten in host. onChange(anim) wird beim Ziehen und bei jeder Einstellung aufgerufen.
  *  preview = HTML der laufenden Figur; sie bleibt beim Scrollen oben stehen, damit man jede Einstellung sofort sieht. */
-export function mountEditor(host, start, onChange, preview = '') {
+export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   let m = fromMove(start), pose = 'a', sel = 'ha', drag = null, last = 0, timer = null, vw = m.view || 'side';
+  let step = opt.step ?? 2, more = 0, q = '', tplKey = '', latSnap = 0;
+  // Rückgängig / Wiederholen: Stand vor jeder Änderung merken
+  const hist = [], redo = [];
+  const snap = () => { hist.push(JSON.stringify(m)); if (hist.length > 40) hist.shift(); redo.length = 0; };
+  // Befestigungspunkt von Band oder Kabelzug
+  const anc = () => m.p.find((x) => x[0] === 'bandx' || x[0] === 'cable');
+  const anc3 = (p) => [p[1], p[2], p[0] === 'bandx' ? (p[3] || 0) / D().U : 0];
+  const ancSet = (p, x, y) => { p[1] = r1(Math.max(VB[0] + 3, Math.min(VB[0] + VB[2] - 3, x))); p[2] = r1(Math.max(VB[1] + 3, Math.min(89, y))); if (p[0] === 'bandx') { if (p[2] >= 87) p[4] = 'f'; else p.length = 4; } };
+  const ancH = (p) => { const hm = (90 - p[2]) * D().U; let b = 0; ANCH.forEach((a, i) => { if (Math.abs(a[1] - hm) < Math.abs(ANCH[b][1] - hm)) b = i; }); return b; };
   const emit = (now) => {
     clearTimeout(timer);
     const go = () => { last = Date.now(); sync(m); onChange(clean(m)); };
@@ -181,35 +195,61 @@ export function mountEditor(host, start, onChange, preview = '') {
   const stage = () => {
     const P = m[pose], O = m[pose === 'a' ? 'b' : 'a'], J = joints3(m, P), JO = joints3(m, O);
     const hd = keys().map((k) => { const q = spot(k, P, J); return `<g class="hn k-${k} ${k === sel ? 'on' : ''} ${LIMB[k] ? 'jt' : ''} ${k.endsWith('2') && !P[k] ? 'mir' : ''}" data-k="${k}" transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})"><circle class="hit" r="${LIMB[k] ? 6 : 8}"/><circle class="dot" r="${k === 'h' || k === 's' ? 3.4 : LIMB[k] ? 2.8 : 3}"/></g>`; }).join('');
-    const S = keys().includes(sel) ? spot(sel, P, J) : null, lab = S ? `<text class="lab" x="${Math.min(100, Math.max(-8, S[0] + 6))}" y="${Math.max(-15, S[1] - 7)}">${NAME[sel]}</text>` : '';
+    const ap = anc(), aq = ap && V(anc3(ap));
+    const ah = ap ? `<g class="hn anc ${sel === 'anc' ? 'on' : ''}" data-k="anc" transform="translate(${aq[0].toFixed(1)} ${aq[1].toFixed(1)})"><circle class="hit" r="8"/><rect class="dot" x="-3" y="-3" width="6" height="6" transform="rotate(45)"/></g>` : '';
+    const S = sel === 'anc' ? aq : keys().includes(sel) ? spot(sel, P, J) : null, lab = S ? `<text class="lab" x="${Math.min(100, Math.max(-8, S[0] + 6))}" y="${Math.max(-15, S[1] - 7)}">${NAME[sel]}</text>` : '';
     const tag = vw === 'side' ? '' : `<text class="lab dim" x="${VB[0] + 3}" y="${VB[1] + 7}">${vw === 'top' ? '↑ vorne' : vw === 'front' ? 'von vorne' : 'von hinten'}</text>`;
-    return tag + gear(P, J) + `<g class="ghost">${figure(O, JO)}</g><g class="bd">${figure(P, J)}</g>` + hd + lab;
+    return tag + gear(P, J) + `<g class="ghost">${figure(O, JO)}</g><g class="bd">${figure(P, J)}</g>` + hd + ah + lab;
   };
   const seg = (id, opts, cur) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-ed="${id}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const speed = () => (m.dur ? (m.dur >= 4 ? 0 : m.dur <= 2 ? 2 : 1) : 1);
   const latVal = (P, k, d) => (LIMB[k] ? SIDE(k) * joints3(m, P, d)[k].j[2] * d.U : latOf(P, k, d));
   const lat = () => {
-    if (!NAME[sel] || sel === 'h' || sel === 's') return '';
+    if (!NAME[sel] || sel === 'h' || sel === 's' || sel === 'anc') return '';
     const d = D(), cm = Math.round(latVal(m[pose], sel, d) * 100);
     return `<label class="fld">Abstand zur Körpermitte (${NAME[sel]}): <b id="ed_latv">${cm} cm</b><input type="range" min="-30" max="90" step="1" value="${cm}" data-ed-r="lat"></label>`;
   };
-  const panel = () => `
-    ${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
-    ${seg('v2', VIEWS, vw)}
-    <div class="edwrap"><svg class="figure edstage" viewBox="${VB.join(' ')}">${stage()}</svg></div>
-    <p class="hint">${HINT[vw]} Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}. Die Blickrichtung gilt auch für die Vorschau oben.</p>
-    <div class="row"><button class="btn ghost" data-ed="copy">${pose === 'a' ? 'Ende = Start' : 'Start = Ende'}</button><button class="btn ghost" data-ed="swap">Start ↔ Ende</button></div>
-    <div id="ed_lat">${lat()}</div>
-    <h3>Körper</h3><div class="chips">
-      <button class="chip ${m.a.ha2 ? 'on' : ''}" data-ed="two" data-v="ha2">Arme getrennt</button>
-      <button class="chip ${m.a.f2 ? 'on' : ''}" data-ed="two" data-v="f2">Beine getrennt</button>
-      <button class="chip" data-ed="flip" data-v="k">Knie andersrum</button>
-      <button class="chip" data-ed="flip" data-v="e">Ellbogen andersrum</button></div>
-    <h3>Geräte</h3><div class="chips">${GEAR.map(([g, t]) => `<button class="chip ${m.p.some((x) => x[0] === g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${t}</button>`).join('')}</div>
-    <h3>Ablauf</h3>${seg('hold', [[0, 'Hin und zurück'], [1, 'Halten']], m.hold ? 1 : 0)}${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}
-    <label class="fld">Andere Bewegung als Vorlage nehmen<select data-ed-s="tpl"><option value="">Vorlage wählen …</option>${tplList().map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>`;
+  const tplRes = () => {
+    const w = q.trim().toLowerCase(); if (!w) return '<p class="hint">Tippe einen Begriff ein oder wähle oben ein Stichwort.</p>';
+    const L = tplList().filter(([, n]) => n.toLowerCase().includes(w));
+    return L.length ? L.slice(0, 12).map(([k, n]) => `<button class="${k === tplKey ? 'on' : ''}" data-ed="tpl" data-v="${k}">${n}${k === tplKey ? ' ✓' : ''}</button>`).join('') + (L.length > 12 ? `<p class="hint">… und ${L.length - 12} weitere – tippe genauer.</p>` : '') : '<p class="hint">Nichts gefunden. Versuch ein anderes Wort – oder geh einfach weiter und stell die Figur selbst ein.</p>';
+  };
+  const nav = () => `<div class="edsteps">${STEPS.map((t, i) => `<button data-ed="step" data-v="${i}" class="${i === step ? 'on' : ''}"><i>${i + 1}</i>${t}</button>`).join('')}</div>`;
+  const next = () => (step < 3 ? `<button class="btn ednext" data-ed="step" data-v="${step + 1}">Weiter: ${STEPS[step + 1]} ›</button>` : '<p class="hint edfin">Fertig? Dann unten speichern. Du kannst jederzeit zu einem Schritt zurück.</p>');
+  const tools = () => `<button class="chip" data-ed="undo" ${hist.length ? '' : 'disabled'}>↶ Rückgängig</button><button class="chip" data-ed="redo" ${redo.length ? '' : 'disabled'}>↷ Wiederholen</button>`;
+  const stageBox = () => `<div class="edtools">${tools()}</div><div class="edwrap"><svg class="figure edstage" viewBox="${VB.join(' ')}">${stage()}</svg></div>`;
+  const ancBox = () => {
+    const p = anc(); if (!p) return '';
+    return `<div class="edanc"><h3>${p[0] === 'cable' ? 'Höhe der Rolle' : 'Wo ist das Band befestigt?'}</h3>
+      ${seg('anch', ANCH.map((a, i) => [i, a[0]]), ancH(p))}
+      ${seg('ancs', [['f', 'Vor dir'], ['b', 'Hinter dir']], p[1] >= m.a.h[0] ? 'f' : 'b')}
+      <p class="hint">Oder zieh die Raute im Bild genau dorthin, wo es bei dir hängt.</p></div>`;
+  };
+  const content = () => {
+    if (step === 0) return `<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
+      <input class="edq" type="search" placeholder="z. B. Kniebeuge, Rudern, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
+      <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
+      <div id="ed_tpl" class="edtpl">${tplRes()}</div>`;
+    if (step === 1) return `<p class="hint">Was brauchst du für die Übung? Tippe an, was dazugehört.</p>${stageBox()}${ancBox()}
+      ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${m.p.some((x) => x[0] === g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`;
+    if (step === 2) return `${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
+      ${stageBox()}
+      <p class="hint">Zieh die Punkte dorthin, wo ${pose === 'a' ? 'die Bewegung beginnt' : 'sie endet'}. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}.</p>
+      <p class="edl">Blick</p>${seg('v2', VIEWS, vw)}
+      <div class="row"><button class="btn ghost" data-ed="copy">${pose === 'a' ? 'Ende = Start' : 'Start = Ende'}</button><button class="btn ghost" data-ed="swap">Start ↔ Ende</button></div>
+      <div id="ed_lat">${lat()}</div>
+      <button class="chip edmore" data-ed="more">${more ? '▾ Weniger' : '▸ Mehr Einstellungen'}</button>
+      ${more ? `<p class="hint">${HINT[vw]}</p><div class="chips">
+        <button class="chip ${m.a.ha2 ? 'on' : ''}" data-ed="two" data-v="ha2">Arme getrennt</button>
+        <button class="chip ${m.a.f2 ? 'on' : ''}" data-ed="two" data-v="f2">Beine getrennt</button>
+        <button class="chip" data-ed="flip" data-v="k">Knie andersrum</button>
+        <button class="chip" data-ed="flip" data-v="e">Ellbogen andersrum</button></div>` : ''}`;
+    return `<p class="edl">Art der Übung</p>${seg('hold', [[0, 'Hin und zurück'], [1, 'Halten']], m.hold ? 1 : 0)}<p class="edl">Tempo</p>${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}`;
+  };
+  const panel = () => `${nav()}${content()}${next()}`;
   const svg = () => host.querySelector('.edstage');
-  const draw = () => { svg().innerHTML = stage(); host.querySelector('#ed_lat').innerHTML = lat(); };
+  const draw = () => { svg().innerHTML = stage(); const l = host.querySelector('#ed_lat'); if (l) l.innerHTML = lat(); };
+  const retool = () => { const t = host.querySelector('.edtools'); if (t) t.innerHTML = tools(); };
   host.innerHTML = `${preview ? `<div class="edprev">${preview}</div>` : ''}<div class="edbody"></div>`;
   const body = host.querySelector('.edbody'), full = () => { body.innerHTML = panel(); };
   const pt = (ev) => { const r = svg().getBoundingClientRect(); return [VB[0] + (ev.clientX - r.left) / r.width * VB[2], VB[1] + (ev.clientY - r.top) / r.height * VB[3]]; };
@@ -217,6 +257,7 @@ export function mountEditor(host, start, onChange, preview = '') {
   const own = (k) => { if (!k.endsWith('2') || m[pose][k]) return; const [e, j] = ARM(k) ? ['ha2', 'e2'] : ['f2', 'k2'], d = D(); for (const P of [m.a, m.b]) { P[e] = store(pt3(P, e, d), e, d); P[j] = store(hint3(P, j, d), j, d); } };
   const move = (k, q) => {
     const P = m[pose], d = D();
+    if (k === 'anc') { const p = anc(), n = unV(q, anc3(p)); ancSet(p, n[0], n[1]); if (p[0] === 'bandx') p[3] = r2(n[2] * d.U); return; }
     if (k === 'h') {
       const top = vw === 'top', dx = vw === 'side' ? q[0] - P.h[0] : top ? (100 - q[1]) - P.h[0] : 0, dy = top ? 0 : q[1] - P.h[1];
       P.h = [P.h[0] + dx, P.h[1] + dy]; P.s = [P.s[0] + dx, P.s[1] + dy];
@@ -252,16 +293,25 @@ export function mountEditor(host, start, onChange, preview = '') {
     const p = pt(ev), P = m[pose], J = joints3(m, P);
     // immer den nächstgelegenen Punkt nehmen (bei Gleichstand Hand/Fuß vor Rumpf, vordere Seite vor der hinteren)
     let k = null, best = 15; for (const q of keys()) { const c = spot(q, P, J), dd = Math.hypot(c[0] - p[0], c[1] - p[1]) - (LIMB[q] || q === 'h' || q === 's' ? 0 : 0.6) - (q.endsWith('2') ? 0 : 0.2); if (dd <= best) { best = dd; k = q; } }
+    const ap = anc(); if (ap) { const c = V(anc3(ap)); if (Math.hypot(c[0] - p[0], c[1] - p[1]) - 0.5 <= best) k = 'anc'; }
     if (!k) return;
-    own(k); const c = spot(k, m[pose], joints3(m, m[pose])); ev.preventDefault(); sel = k; drag = { k, off: [c[0] - p[0], c[1] - p[1]] }; svg().setPointerCapture(ev.pointerId); draw();
+    snap(); if (k !== 'anc') own(k); const c = k === 'anc' ? V(anc3(ap)) : spot(k, m[pose], joints3(m, m[pose])); ev.preventDefault(); sel = k; drag = { k, off: [c[0] - p[0], c[1] - p[1]] }; svg().setPointerCapture(ev.pointerId); draw();
   });
   host.addEventListener('pointermove', (ev) => { if (!drag) return; const p = pt(ev); move(drag.k, [p[0] + drag.off[0], p[1] + drag.off[1]]); draw(); emit(); });
-  const end = () => { if (drag) { drag = null; emit(true); } };
+  const end = () => { if (drag) { const a = drag.k === 'anc'; drag = null; emit(true); if (a) full(); else retool(); } };
   host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
   host.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-ed]'); if (!el) return;
-    const v = el.dataset.v, o = pose === 'a' ? 'b' : 'a', d = D();
-    switch (el.dataset.ed) {
+    const v = el.dataset.v, o = pose === 'a' ? 'b' : 'a', d = D(), act = el.dataset.ed;
+    if (['copy', 'swap', 'two', 'flip', 'gear', 'hold', 'speed', 'anch', 'ancs'].includes(act)) snap();
+    switch (act) {
+      case 'step': step = +v; if (step !== 2 && step !== 1 && sel === 'anc') sel = 'ha'; ev.preventDefault(); full(); host.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
+      case 'more': more = !more; ev.preventDefault(); full(); return;
+      case 'qw': q = v; ev.preventDefault(); full(); return;
+      case 'tpl': ev.preventDefault(); snap(); load(moveByKey(v), v); return;
+      case 'undo': case 'redo': { const from = act === 'undo' ? hist : redo, to = act === 'undo' ? redo : hist; if (!from.length) return; to.push(JSON.stringify(m)); m = JSON.parse(from.pop()); if (!anc() && sel === 'anc') sel = 'ha'; if (!m[pose][sel] && sel !== 'anc' && !LIMB[sel]) sel = 'ha'; break; }
+      case 'anch': { const p = anc(); if (p) { ancSet(p, p[1], 90 - ANCH[+v][1] / d.U); sel = 'anc'; } break; }
+      case 'ancs': { const p = anc(); if (p) { ancSet(p, m.a.h[0] + (v === 'f' ? 40 : -40), p[2]); sel = 'anc'; } break; }
       case 'pose': pose = v; break;
       case 'copy': m[o] = JSON.parse(JSON.stringify(m[pose])); break;
       case 'swap': [m.a, m.b] = [m.b, m.a]; break;
@@ -282,8 +332,9 @@ export function mountEditor(host, start, onChange, preview = '') {
           const fx = add(a3, mul(dir, 30)), cx = add(a3, mul(dir, 40));
           const addp = { floor: ['floor'], bar: ['bar', A.ha[0], A.ha[1]], bars: ['bars', A.ha[0], A.ha[1]], box: ['box', r1(A.h[0] - 14), r1(A.h[1] + 4), 28], wall: ['wall', r1(Math.min(A.h[0], A.s[0]) - 6)],
             ring: ['ring'], db: ['db'], bb: ['bb'], kb: ['kb'], band: ['band'], bandh: ['bandh'], loop: ['loop'], bandx: ['bandx', r1(fx[0]), r1(Math.min(88, fx[1])), r2(fx[2] * d.U)], cable: ['cable', r1(cx[0]), r1(cx[1])] }[v];
-          m.p.push(addp);
+          m.p.push(addp); if (v === 'bandx' || v === 'cable') sel = 'anc';
         }
+        if (!anc() && sel === 'anc') sel = 'ha';
         fix(m, m.a, d); fix(m, m.b, d); break;
       }
       case 'hold': if (+v) { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } if (m.dur) { const t = SPEED[speed()][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; } break;
@@ -295,16 +346,17 @@ export function mountEditor(host, start, onChange, preview = '') {
     ev.preventDefault(); full(); emit(true);
   });
   host.addEventListener('input', (ev) => {
+    if (ev.target.dataset.edQ != null) { q = ev.target.value; host.querySelector('#ed_tpl').innerHTML = tplRes(); return; }
     if (ev.target.dataset.edR !== 'lat') return;
+    if (!latSnap) { snap(); latSnap = 1; retool(); }
     const cm = +ev.target.value, P = m[pose], d = D(); own(sel);
     if (LIMB[sel]) { const L = joints3(m, P, d)[sel]; P[sel] = [r1(L.j[0]), r1(L.j[1]), cm / 100]; } else { const q = P[sel]; P[sel] = [q[0], q[1], cm / 100]; }
     fix(m, P, d); svg().innerHTML = stage(); host.querySelector('#ed_latv').textContent = cm + ' cm'; emit();
   });
   host.addEventListener('change', (ev) => {
-    if (ev.target.dataset.edS !== 'tpl' || !ev.target.value) return;
-    load(moveByKey(ev.target.value));
+    if (ev.target.dataset.edR === 'lat') latSnap = 0;
   });
-  function load(mv) { m = fromMove(mv); pose = 'a'; sel = 'ha'; vw = m.view || 'side'; full(); emit(true); }
+  function load(mv, key = '') { m = fromMove(mv); pose = 'a'; sel = 'ha'; vw = m.view || 'side'; tplKey = key; full(); emit(true); }
   full(); emit(true);
   return { load, get: () => clean(m) };
 }

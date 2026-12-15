@@ -661,3 +661,24 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .glink { display: block; width: 100%; margin: -2px 0; padding: 6px 0; font-size: 12.5px; font-weight: 600; color: var(--mu); background: none; text-align: center; }
 .glink.on { color: var(--ac2); }
 .olist li.ing { box-shadow: inset 3px 0 0 var(--ac); } .gtag { font-style: normal; font-size: 11px; font-weight: 800; color: var(--ac2); margin-left: 4px; }
+
+/* Baukasten in vier Schritten (v2.22) */
+.edsteps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 12px; }
+.edsteps button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; min-height: 52px; border-radius: 14px; background: var(--c1); border: 1.5px solid var(--ln); color: var(--mu); font-size: 12px; font-weight: 600; }
+.edsteps button i { font-style: normal; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: var(--ln); color: var(--tx); font-size: 12px; font-weight: 800; }
+.edsteps button.on { color: var(--tx); border-color: var(--ac); background: rgba(var(--acr), .12); }
+.edsteps button.on i { background: var(--ac); color: var(--on); }
+.edtools { display: flex; gap: 8px; justify-content: flex-end; margin: 6px 0; }
+.edtools .chip:disabled { opacity: .35; }
+.ednext { width: 100%; margin: 16px 0 4px; min-height: 50px; }
+.edfin { text-align: center; margin-top: 14px; }
+.edl { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--mu); }
+.edq { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--ln); background: var(--c1); color: var(--tx); font-size: 16px; margin: 4px 0 10px; }
+.edtpl { display: grid; gap: 6px; margin-top: 10px; }
+.edtpl button { text-align: left; min-height: 46px; padding: 0 14px; border-radius: 12px; background: var(--c1); border: 1.5px solid var(--ln); color: var(--tx); font-size: 15px; }
+.edtpl button.on { border-color: var(--ac); background: rgba(var(--acr), .14); font-weight: 700; }
+.edanc { margin: 12px 0 4px; padding: 4px 12px 10px; border-radius: 16px; border: 1.5px solid rgba(var(--acr), .5); background: rgba(var(--acr), .07); }
+.edanc .seg { margin-bottom: 8px; }
+.edmore { margin-top: 12px; }
+.edstage .hn.anc .dot { fill: var(--or1); stroke: #fff; stroke-width: 1; }
+.edstage .hn.anc.on .dot { fill: #fff; stroke: var(--or1); stroke-width: 1.6; }
