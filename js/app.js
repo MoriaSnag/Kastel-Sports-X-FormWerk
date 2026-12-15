@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.20.1';
+const VERSION = '2.22.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -968,13 +968,13 @@ const A = {
     const n = U.neu; n.m = nxGroup();
     if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = n.edit ? media(n, 'anim') : ''; return nxUpdate(true); }
     const k = n.made || n.edit ? n.mv : nxMove(); n.anim = n.anim || fromMove(moveByKey(k || 'stand'));
-    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'));
+    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'), { step: 0, capture: CHECK.capture });
     $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; if (n.made) nxUpdate(true); else { $('#nx_prev').innerHTML = ''; nxUpdate(); } $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   edanim: (d) => {
     const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
     openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Kastel Sports ${VERSION}</p>`);
-    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'));
+    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'), { capture: CHECK.capture });
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; if (e.own) { e.anim = U.ed.anim; delete e.mv; } else { const m = S.mods[e.id] = { ...(S.mods[e.id] || {}), anim: U.ed.anim }; delete m.mv; } U.ed = null; reindex(); save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },

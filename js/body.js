@@ -117,6 +117,8 @@ async function load(look) { if (look && look.hot) COL.hot = look.hot;
     g.setAttribute('fat', new THREE.BufferAttribute(fat, 2));
     m.userData.v = { dom, front, dist };
   });
+  // Weichere Gelenke: Knochen-Gewichte über die Nachbarn im Netz verteilen (erst hier, damit die Muskel-Markierung oben unverändert bleibt)
+  meshes.filter((m) => m.userData.body).forEach((m) => smoothSkin(m, SKIN_IT));
   const props = new THREE.Group(); scene.add(props);
   B = { renderer, scene, cam, sun, rim, floor, disc, model, bones, rest, meshes, near, far, fz, len, U, base, hipC, shC, props, cur: null, hot: null, grip: -1, sex, key: JSON.stringify(look) };
   curl(0.45);
@@ -184,12 +186,46 @@ function rebuild(m, t) {
 }
 const to3 = (p, x = 0) => new V3(x, (90 - p[1]) * B.U, (p[0] - 50) * B.U * B.fz);
 
-function limb(side, upper, lower, end, root, target, pole, l1, l2, defPole, rot) {
-  const b = B.bones, to = target.clone().sub(root), d = Math.max(0.02, Math.min(to.length(), l1 + l2 - 0.002)); to.normalize();
+const DEG = Math.PI / 180;
+/** Gelenkgrenzen (Neutral-Null-Methode, großzügig für Sportler): so weit darf die Beugerichtung von Ellbogen bzw. Knie
+ *  von der natürlichen abweichen. Entspricht der Drehung im Schulter- bzw. Hüftgelenk. Das Prüfwerkzeug tools/gelenke.html
+ *  meldet ab 110° (Arm) und 75° (Knie); der Löser bleibt mit etwas Abstand darunter. */
+export const ROM = { armRot: 106, kneeRot: 72, overhead: 110, flex: 155 };
+const neutralDir = (down, dir, n0) => n0.clone().applyQuaternion(new Qn().setFromUnitVectors(down, dir));
+/** Rahmen des Rumpfs und des Beckens aus der aktuellen Haltung – daraus ergibt sich die natürliche Beugerichtung. */
+function romFrames() {
+  const b = B.bones, wp = (n) => b[n].getWorldPosition(new V3());
+  const up = wp('spine_03').sub(wp('pelvis')).normalize(), lat = wp('upperarm_l').sub(wp('upperarm_r')).normalize(), fwd = new V3().crossVectors(lat, up).normalize();
+  const hl = wp('thigh_l').sub(wp('thigh_r')).normalize(), pu = up.clone().addScaledVector(hl, -up.dot(hl)).normalize(), pf = new V3().crossVectors(hl, pu).normalize(), dn = up.clone().negate();
+  return {
+    // über Kopf (ab 110°) führt auch der Weg über die Seite dorthin – dann zählt die günstigere Richtung; ab 120° ist alles frei
+    arm: (sd) => ({ max: ROM.armRot * DEG, nat: (u) => { const el = dn.angleTo(u); if (el > (ROM.overhead + 10) * DEG) return null; const c = [neutralDir(dn, u, fwd)];
+      if (el > ROM.overhead * DEG) { const side = dn.clone().applyAxisAngle(fwd, (sd === 'l' ? 1 : -1) * Math.PI / 2); c.push(neutralDir(side, u, neutralDir(dn, side, fwd))); } return c; } }),
+    leg: { max: ROM.kneeRot * DEG, nat: (u) => { const th = Math.atan2(-u.dot(pf), -u.dot(pu)); const c = [th, -th].map((a) => { const r = new Qn().setFromAxisAngle(hl, a); return neutralDir(pu.clone().negate().applyQuaternion(r), u, pf.clone().negate().applyQuaternion(r)); });
+      // tiefe seitliche Hocke (Kosaken-Kniebeuge, Sumo): Hüfte erst 90° beugen, dann nach außen führen – das Knie zeigt zur Seite, der Unterschenkel nach unten
+      c.push(neutralDir(pf, u, pu.clone().negate())); return c; } },
+  };
+}
+function limb(side, upper, lower, end, root, target, pole, l1, l2, defPole, rot, lim) {
+  // weiter als ROM.flex lassen sich Ellbogen und Knie nicht beugen: Hand/Fuß bleibt dann etwas weiter weg
+  const b = B.bones, to = target.clone().sub(root), dmin = lim ? Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(ROM.flex * DEG)) : 0.02, d = Math.max(0.02, dmin, Math.min(to.length(), l1 + l2 - 0.002)); to.normalize();
   const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
   const pp = pole.clone().sub(root); pp.addScaledVector(to, -pp.dot(to));
   if (pp.lengthSq() < 1e-5) { pp.copy(defPole).addScaledVector(to, -defPole.dot(to)); if (pp.lengthSq() < 1e-5) pp.copy(Y).addScaledVector(to, -to.y); }
   pp.normalize(); if (rot) pp.applyAxisAngle(to, rot); // Arm um die eigene Achse drehen (Physio: Außen-/Innenrotation)
+  if (lim && h > 1e-4) {
+    // Anatomie: liegt das Gelenk außerhalb dessen, was Schulter bzw. Hüfte drehen können, schwenkt es um die Achse Schulter–Hand
+    // (Hüfte–Fuß) bis an die Grenze zurück. Hand und Fuß bleiben dabei, wo sie sind. Fast gestreckt gilt die Grenze nicht.
+    const over = (pv) => {
+      const jj = to.clone().multiplyScalar(a).addScaledVector(pv, h), u = jj.clone().normalize(), f = to.clone().multiplyScalar(d).sub(jj).normalize(), bend = u.angleTo(f);
+      if (bend < 28 * DEG) return 0;
+      const c = lim.nat(u); if (!c) return 0;
+      const fd = f.addScaledVector(u, -f.dot(u)).normalize(); let best = Math.PI;
+      for (const n of c) { n.addScaledVector(u, -n.dot(u)); if (n.lengthSq() > 1e-8) best = Math.min(best, fd.angleTo(n.normalize())); }
+      return best - lim.max;
+    };
+    if (over(pp) > 0) for (let k = 1; k <= 36; k++) { const p1 = pp.clone().applyAxisAngle(to, k * 5 * DEG), p2 = pp.clone().applyAxisAngle(to, -k * 5 * DEG), v1 = over(p1), v2 = over(p2); if (v1 <= 0 || v2 <= 0) { pp.copy(v1 <= v2 ? p1 : p2); break; } }
+  }
   const j = root.clone().addScaledVector(to, a).addScaledVector(pp, h), e = root.clone().addScaledVector(to, d);
   const d1 = j.clone().sub(root).normalize(), d2 = e.clone().sub(j).normalize(), n = new V3().crossVectors(pp, d1);
   setWorldQuat(b[upper + side], basis(d1, n, new Qn()).multiply(B.base[upper + side])); b[upper + side].updateMatrixWorld(true);
@@ -234,6 +270,7 @@ function pose(m, t) {
   if (rtA) for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Y, rtA / 3)).multiply(r[n].q); b[n].quaternion.multiply(loc); }
   pel.updateMatrixWorld(true);
   const out = {};
+  const RF = NOROM ? {} : romFrames();
   for (const [side, key, raw] of [[B.near, '', 'ha'], [B.far, '2', 'ha2']]) {
     const root = b['upperarm_' + side].getWorldPosition(new V3()), sg = Math.sign(r['upperarm_' + side].p.x), lat = J.lat[raw];
     const x = lat == null ? root.x : sg * lat, tg = to3(P['arm' + key], x), sh = to3(P.s, root.x);
@@ -242,7 +279,7 @@ function pose(m, t) {
     if (!ed) tg.add(root.clone().sub(sh).setX(0));
     if (M.floor && J.raw[raw][1] >= 88 && tg.y < 0.035) tg.y = 0.035; // Hand nicht im Boden
     const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['arm' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * (m.el || 0)).add(root.clone().sub(sh).setX(0));
-    const o = limb(side, 'upperarm_', 'lowerarm_', 'hand_', root, tg, pole, B.len.a1, B.len.a2, new V3(sg * 0.3, -0.2, -fz), -arA * sg);
+    const o = limb(side, 'upperarm_', 'lowerarm_', 'hand_', root, tg, pole, B.len.a1, B.len.a2, new V3(sg * 0.3, -0.2, -fz), -arA * sg, RF.arm && RF.arm(side));
     const flat = M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.35;
     if (flat) { setWorldQuat(b['hand_' + side], basis(new V3(0, 0, fz), new V3(0, -1, 0), new Qn()).multiply(B.base['hand_' + side])); }
     out['hand' + key] = o.e; out['fore' + key] = o.d2;
@@ -255,7 +292,7 @@ function pose(m, t) {
     // Fuß soll auf dem Boden stehen: liegt das Ziel darunter (Körper hängt an Hüfte oder Händen), auf Knöchelhöhe anheben
     if (M.floor && J.raw[raw][1] >= 88 && tg.y < (stand ? r['foot_' + side].p.y * 0.9 : 0.06)) tg.y = stand ? r['foot_' + side].p.y * 0.9 : 0.06;
     const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
-    const o = limb(side, 'thigh_', 'calf_', 'foot_', root, tg, pole, B.len.l1, B.len.l2, new V3(0, 0.2, fz));
+    const o = limb(side, 'thigh_', 'calf_', 'foot_', root, tg, pole, B.len.l1, B.len.l2, new V3(0, 0.2, fz), 0, RF.leg);
     if (M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.62) setWorldQuat(b['foot_' + side], r['foot_' + side].q);
     if (M.floor) toesUp(side);
     out['foot' + key] = o.e;
@@ -265,6 +302,33 @@ function pose(m, t) {
 }
 
 // ---------- Geräte ----------
+const NOROM = typeof location !== 'undefined' && /[?&]rom=0/.test(location.search);
+const SKIN_IT = +(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('skin') ?? 4);
+/** Verteilt die Knochen-Gewichte über benachbarte Punkte. Dadurch knicken Schulter, Ellbogen, Hüfte und Knie rund statt kantig.
+ *  Hände, Füße und Kopf bleiben unberührt. Punkte an Textur-Nähten (gleiche Lage) zählen als ein Punkt. */
+function smoothSkin(m, it) {
+  const g = m.geometry, ps = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index && g.index.array, n = ps.count;
+  if (!ix || it <= 0) return;
+  const ids = new Map(), wd = new Int32Array(n); let nw = 0;
+  for (let i = 0; i < n; i++) { const k = ps.getX(i).toFixed(4) + ',' + ps.getY(i).toFixed(4) + ',' + ps.getZ(i).toFixed(4); let v = ids.get(k); if (v == null) ids.set(k, v = nw++); wd[i] = v; }
+  const nb = Array.from({ length: nw }, () => new Set()), W = new Array(nw), keep = new Uint8Array(nw);
+  for (let i = 0; i < ix.length; i += 3) for (let a = 0; a < 3; a++) { const p = wd[ix[i + a]], q = wd[ix[i + (a + 1) % 3]]; if (p !== q) { nb[p].add(q); nb[q].add(p); } }
+  for (let i = 0; i < n; i++) { if (W[wd[i]]) continue; const o = {}; let top = 0, tb = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > 0) { const b = si.getComponent(i, k); o[b] = (o[b] || 0) + w; if (w > top) { top = w; tb = b; } } } W[wd[i]] = o; keep[wd[i]] = /hand|index|middle|ring|pinky|thumb|head|neck|ball|toe|foot|eye|jaw/i.test(m.skeleton.bones[tb].name) ? 1 : 0; }
+  let cur = W;
+  for (let r = 0; r < it; r++) {
+    cur = cur.map((o, v) => {
+      if (keep[v] || !nb[v].size) return o;
+      const out = {}, c = 0.5 / nb[v].size; for (const b in o) out[b] = o[b] * 0.5;
+      for (const q of nb[v]) { const p = cur[q]; for (const b in p) out[b] = (out[b] || 0) + p[b] * c; }
+      return out;
+    });
+  }
+  for (let i = 0; i < n; i++) {
+    const e = Object.entries(cur[wd[i]]).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = e.reduce((x, y) => x + y[1], 0) || 1;
+    for (let k = 0; k < 4; k++) { si.setComponent(i, k, e[k] ? +e[k][0] : 0); sw.setComponent(i, k, e[k] ? e[k][1] / sum : 0); }
+  }
+  si.needsUpdate = true; sw.needsUpdate = true;
+}
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.35, ...o });
 function cyl(r, l, c, axis = 'x') { const g = new THREE.CylinderGeometry(r, r, l, 16); if (axis === 'x') g.rotateZ(Math.PI / 2); if (axis === 'z') g.rotateX(Math.PI / 2); const o = new THREE.Mesh(g, mat(c)); o.castShadow = true; return o; }
 function box(w, h, d, c) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, { metalness: 0.05, roughness: 0.8 })); o.castShadow = true; o.receiveShadow = true; return o; }

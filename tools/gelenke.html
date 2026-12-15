@@ -57,6 +57,7 @@ for (const k of keys) {
           // Hüfte: erst Beugen/Strecken (um die Querachse), dann seitlich – so bleibt die Kniescheibe auch bei angezogenen Knien vorn
           const th = Math.atan2(-u.dot(pf), -u.dot(pu)), sag = pu.clone().negate().applyAxisAngle(hl, 0), qq = new THREE.Quaternion().setFromAxisAngle(hl, 0);
           const dn = pu.clone().negate(), cand = [th, -th].map((a) => { const r = new THREE.Quaternion().setFromAxisAngle(hl, a), d1 = dn.clone().applyQuaternion(r), n = pf.clone().negate().applyQuaternion(r); return neutral(d1, u, n); });
+          cand.push(neutral(pf, u, pu.clone().negate())); // tiefe seitliche Hocke: erst 90° beugen, dann nach außen (wie ROM in body.js)
           dev = Math.min(...cand.map((n) => { n.addScaledVector(u, -n.dot(u)).normalize(); return ang(fd, n); }));
           if (dev > 75) add('knie' + s, t, `Knie verdreht (${dev.toFixed(0)}°)`);
           const ext = ang(pu.clone().negate(), u), back = u.dot(pf) < 0; if (back && ext > 45 && u.dot(pu) < 0.5) add('huefte' + s, t, `Bein ${ext.toFixed(0)}° hinter dem Rumpf`);
