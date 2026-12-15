@@ -499,7 +499,7 @@ function ik(a, b, len, dir) {
 const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 export function joints(m, t) {
   let a = m.a, b = { ...a, ...m.b };
-  if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = Math.min(0.9999, Math.max(0, t)) * (seq.length - 1), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; t = t * t * (3 - 2 * t); }
+  if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = Math.min(0.9999, Math.max(0, t)) * (seq.length - 1), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; t += (t * t * (3 - 2 * t) - t) * 0.4; }
   const g = (k, k0) => mix(a[k] || a[k0], b[k] || b[k0] || a[k] || a[k0], t);
   const h = g('h'), s0 = g('s'), d = Math.hypot(s0[0] - h[0], s0[1] - h[1]) || 1, u = [(s0[0] - h[0]) / d, (s0[1] - h[1]) / d];
   const s = [h[0] + u[0] * L.torso, h[1] + u[1] * L.torso], head = [s[0] + u[0] * 9.5, s[1] + u[1] * 9.5];
@@ -542,7 +542,8 @@ function box(m) {
   const w = Math.max(x1 - x0, y1 - y0, 70) + 6, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return m.vb = [Math.round(cx - w / 2), Math.round(m.p.some((p) => p[0] === 'floor') ? 98 - w : cy - w / 2), Math.round(w), Math.round(w)];
 }
-const ease = (x) => x * x * (3 - 2 * x);
+// weiches Anfahren und Abbremsen (Beschleunigung beginnt und endet bei null – kein Ruck an den Umkehrpunkten)
+const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 /** true, wenn die Bewegung von Haltung a nach b ein Ablassen ist (größeres y = tiefer). */
 export const lowers = (m) => { const b = { ...m.a, ...m.b }; let d = b.s[1] - m.a.s[1]; if (Math.abs(d) < 2 && b.ha && m.a.ha) d = b.ha[1] - m.a.ha[1]; return d >= 0; };
 export function phase(m, time) {

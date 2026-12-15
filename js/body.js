@@ -117,6 +117,8 @@ async function load(look) { if (look && look.hot) COL.hot = look.hot;
     g.setAttribute('fat', new THREE.BufferAttribute(fat, 2));
     m.userData.v = { dom, front, dist };
   });
+  // Weichere Gelenke: Knochen-Gewichte über die Nachbarn im Netz verteilen (erst hier, damit die Muskel-Markierung oben unverändert bleibt)
+  meshes.filter((m) => m.userData.body).forEach((m) => smoothSkin(m, SKIN_IT));
   const props = new THREE.Group(); scene.add(props);
   B = { renderer, scene, cam, sun, rim, floor, disc, model, bones, rest, meshes, near, far, fz, len, U, base, hipC, shC, props, cur: null, hot: null, grip: -1, sex, key: JSON.stringify(look) };
   curl(0.45);
@@ -265,6 +267,32 @@ function pose(m, t) {
 }
 
 // ---------- Geräte ----------
+const SKIN_IT = +(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('skin') ?? 4);
+/** Verteilt die Knochen-Gewichte über benachbarte Punkte. Dadurch knicken Schulter, Ellbogen, Hüfte und Knie rund statt kantig.
+ *  Hände, Füße und Kopf bleiben unberührt. Punkte an Textur-Nähten (gleiche Lage) zählen als ein Punkt. */
+function smoothSkin(m, it) {
+  const g = m.geometry, ps = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index && g.index.array, n = ps.count;
+  if (!ix || it <= 0) return;
+  const ids = new Map(), wd = new Int32Array(n); let nw = 0;
+  for (let i = 0; i < n; i++) { const k = ps.getX(i).toFixed(4) + ',' + ps.getY(i).toFixed(4) + ',' + ps.getZ(i).toFixed(4); let v = ids.get(k); if (v == null) ids.set(k, v = nw++); wd[i] = v; }
+  const nb = Array.from({ length: nw }, () => new Set()), W = new Array(nw), keep = new Uint8Array(nw);
+  for (let i = 0; i < ix.length; i += 3) for (let a = 0; a < 3; a++) { const p = wd[ix[i + a]], q = wd[ix[i + (a + 1) % 3]]; if (p !== q) { nb[p].add(q); nb[q].add(p); } }
+  for (let i = 0; i < n; i++) { if (W[wd[i]]) continue; const o = {}; let top = 0, tb = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > 0) { const b = si.getComponent(i, k); o[b] = (o[b] || 0) + w; if (w > top) { top = w; tb = b; } } } W[wd[i]] = o; keep[wd[i]] = /hand|index|middle|ring|pinky|thumb|head|neck|ball|toe|foot|eye|jaw/i.test(m.skeleton.bones[tb].name) ? 1 : 0; }
+  let cur = W;
+  for (let r = 0; r < it; r++) {
+    cur = cur.map((o, v) => {
+      if (keep[v] || !nb[v].size) return o;
+      const out = {}, c = 0.5 / nb[v].size; for (const b in o) out[b] = o[b] * 0.5;
+      for (const q of nb[v]) { const p = cur[q]; for (const b in p) out[b] = (out[b] || 0) + p[b] * c; }
+      return out;
+    });
+  }
+  for (let i = 0; i < n; i++) {
+    const e = Object.entries(cur[wd[i]]).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = e.reduce((x, y) => x + y[1], 0) || 1;
+    for (let k = 0; k < 4; k++) { si.setComponent(i, k, e[k] ? +e[k][0] : 0); sw.setComponent(i, k, e[k] ? e[k][1] / sum : 0); }
+  }
+  si.needsUpdate = true; sw.needsUpdate = true;
+}
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.35, ...o });
 function cyl(r, l, c, axis = 'x') { const g = new THREE.CylinderGeometry(r, r, l, 16); if (axis === 'x') g.rotateZ(Math.PI / 2); if (axis === 'z') g.rotateX(Math.PI / 2); const o = new THREE.Mesh(g, mat(c)); o.castShadow = true; return o; }
 function box(w, h, d, c) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, { metalness: 0.05, roughness: 0.8 })); o.castShadow = true; o.receiveShadow = true; return o; }
