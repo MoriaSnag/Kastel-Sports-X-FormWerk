@@ -128,11 +128,28 @@ export function fromMove(m0) {
   return m;
 }
 
+/** Aufnahme (capture.js derive: Punkte in Rumpflängen, [vorwärts, Höhe, links]) → bearbeitbare Animation mit den Maßen der Figur. */
+export function fromPoints(A, B, o = {}) {
+  const d = D(), T = d.torso, m = { ed: 1, p: [['floor']], a: {}, b: {} };
+  const xs = [...Object.values(A), ...Object.values(B)].map((p) => p[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const c = (p) => [50 + (p[0] - cx) * T, 90 - p[1] * T, p[2] * T];
+  for (const [key, S] of [['a', A], ['b', B]]) {
+    const P = { h: c(S.h).slice(0, 2), s: c(S.s).slice(0, 2) };
+    // Hand oder Fuß knapp über dem Boden gilt als aufgesetzt
+    for (const k of ['ha', 'ha2', 'f', 'f2']) { const p = c(S[k]); if (p[1] > 90 - (ARM(k) ? 0.045 / d.U : d.foot) - 3) p[1] = 90; P[k] = store(p, k, d); }
+    for (const j of ['e', 'e2', 'k', 'k2']) P[j] = store(c(S[j]), j, d);
+    m[key] = P; fix(m, P, d);
+  }
+  if (o.hold) { m.hold = 1; m.stay = 1; m.th = 1; }
+  if (o.dur) m.dur = o.dur;
+  return m;
+}
+
 /** Baut den Baukasten in host. onChange(anim) wird beim Ziehen und bei jeder Einstellung aufgerufen.
  *  preview = HTML der laufenden Figur; sie bleibt beim Scrollen oben stehen, damit man jede Einstellung sofort sieht. */
 export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   let m = fromMove(start), pose = 'a', sel = 'ha', drag = null, last = 0, timer = null, vw = m.view || 'side';
-  let stop = false, step = opt.step ?? 2, more = 0, q = '', tplKey = '', latSnap = 0;
+  let note = '', stop = false, step = opt.step ?? 2, more = 0, q = '', tplKey = '', latSnap = 0;
   // Rückgängig / Wiederholen: Stand vor jeder Änderung merken
   const hist = [], redo = [];
   const snap = () => { hist.push(JSON.stringify(m)); if (hist.length > 40) hist.shift(); redo.length = 0; };
@@ -228,13 +245,13 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
       <p class="hint">Oder zieh die Raute im Bild genau dorthin, wo es bei dir hängt.</p></div>`;
   };
   const content = () => {
-    if (step === 0) return `<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
+    if (step === 0) return `${opt.capture ? `<button class="btn edcam" data-ed="cam">📹 Mich aufnehmen<small>Mach die Übung vor der Kamera – daraus entsteht die Figur</small></button><p class="edor">oder</p>` : ''}<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
       <input class="edq" type="search" placeholder="z. B. Kniebeuge, Rudern, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
       <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
       <div id="ed_tpl" class="edtpl">${tplRes()}</div>`;
     if (step === 1) return `<p class="hint">Was brauchst du für die Übung? Tippe an, was dazugehört.</p>${stageBox()}${ancBox()}
       ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${m.p.some((x) => x[0] === g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`;
-    if (step === 2) return `${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
+    if (step === 2) return `${note ? `<p class="ednote">${note}</p>` : ''}${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
       ${stageBox()}
       <p class="hint">Zieh die Punkte dorthin, wo ${pose === 'a' ? 'die Bewegung beginnt' : 'sie endet'}. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}.</p>
       <p class="edl">Blick</p>${seg('v2', VIEWS, vw)}
@@ -315,6 +332,11 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     if (['copy', 'swap', 'two', 'flip', 'gear', 'hold', 'speed', 'anch', 'ancs'].includes(act)) snap();
     switch (act) {
       case 'step': step = +v; if (step !== 2 && step !== 1 && sel === 'anc') sel = 'ha'; ev.preventDefault(); full(); host.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
+      case 'cam': ev.preventDefault(); opt.capture((r) => {
+        snap(); load(fromPoints(r.A, r.B, r)); step = 2;
+        note = r.hold ? 'Aus deiner Aufnahme: eine Halteübung. Prüfe die Haltung und zieh nach, was nicht passt.' : `Aus deiner Aufnahme${r.reps ? ` (${r.reps} Wiederholung${r.reps > 1 ? 'en' : ''} erkannt)` : ''}: Prüfe Start und Ende und zieh nach, was nicht passt. Das Gerät wählst du unter „Gerät“.`;
+        full(); host.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }); return;
       case 'more': more = !more; ev.preventDefault(); full(); return;
       case 'qw': q = v; ev.preventDefault(); full(); return;
       case 'tpl': ev.preventDefault(); snap(); load(moveByKey(v), v); return;

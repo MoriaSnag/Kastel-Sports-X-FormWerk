@@ -517,3 +517,17 @@ test('Übernahme: Kastel-Stand wird dazugemischt, nichts geht verloren, doppelt 
   const other = { ...ks, plans: [{ id: 'p1', name: 'Alt', next: 0, days: [{ name: 'Y', items: [{ ex: 'dips', sets: 3, tgt: 8 }] }] }], log: [], checks: [], skills: {}, custom: [] };
   mergeInto(me, other); assert.ok(me.plans.some((p) => p.id === 'p1k' && p.name === 'Alt (Kastel)'));
 });
+
+test('Aufnahme → Übung: aus einer vorgemachten Kniebeuge entstehen Start (stehend) und Ende (tief)', async () => {
+  const { poseOf, derive } = await import('../js/capture.js'), { fake } = await import('../js/pose.js');
+  const frames = [];
+  for (let i = 0; i < 150; i++) { const t = i / 30, d = t < 0.7 ? 0 : (1 - Math.cos((t - 0.7) * 2 * Math.PI / 2.2)) / 2; frames.push({ t, J: poseOf(fake('squat', d), null, 0.75) }); }
+  const r = derive(frames);
+  assert.ok(r.ok && !r.hold, 'Bewegung erkannt');
+  assert.ok(r.A.h[1] - r.B.h[1] > 0.4, 'Hüfte geht im Ende deutlich tiefer');
+  assert.ok(Math.abs(r.A.f[0] - r.B.f[0]) < 0.05 && r.B.f[1] < 0.25, 'Füße bleiben am Boden stehen');
+  assert.ok(r.reps >= 2 && Math.abs(r.dur - 2.2) < 0.4, 'Wiederholungen und Tempo');
+  const still = derive(frames.slice(0, 20).map((f, i) => ({ t: i / 30, J: frames[0].J })));
+  assert.ok(still.ok && still.hold, 'ohne Bewegung = Halteübung');
+  assert.equal(derive([]).ok, false);
+});

@@ -1,6 +1,7 @@
 // Technik-Check: Kamera + Körperpunkt-Erkennung (MediaPipe Pose, läuft nur auf dem Gerät) + Auswertung aus pose.js.
 // Es wird kein Video gespeichert oder gesendet; nur ein Standbild der auffälligsten Wiederholung bleibt bis zum Schließen im Speicher.
 import { Tracker, kindOf, kindInfo, TEXT } from './pose.js';
+import { poseOf, derive } from './capture.js';
 
 let X = null, R = null; // Kontext aus app.js, laufender Check
 let PL = null;
@@ -100,14 +101,65 @@ function done() {
 }
 let last = null;
 
+// ---------- Aufnahme für den Baukasten: Bewegung vormachen, daraus entstehen Start- und Endhaltung ----------
+let C = null;
+function capClose() { if (!C) return; cancelAnimationFrame(C.raf); clearTimeout(C.tm); if (C.stream) C.stream.getTracks().forEach((t) => t.stop()); C.el.remove(); C = null; }
+/** Öffnet die Kamera; cb bekommt { A, B, hold, dur, reps } (siehe capture.js derive). Es wird kein Video gespeichert. */
+export async function capture(cb) {
+  close(); capClose();
+  const el = document.createElement('div'); el.id = 'chk'; el.className = 'cap';
+  el.innerHTML = `<canvas id="chkc"></canvas><video id="chkv" playsinline muted></video>
+    <div class="chkt"><button class="ic" data-a="capx" aria-label="Abbrechen">✕</button><b>Übung aufnehmen</b><button class="ic" data-a="capflip" aria-label="Kamera wechseln">⟲</button></div>
+    <div class="chkn" hidden><b id="chkn">3</b><small id="capu">gleich</small></div><p id="chkh" class="chkh">Lade Erkennung …</p>
+    <div class="chkb"><p class="chks" id="caps">Stell das Handy so auf, dass dein ganzer Körper im Bild ist – am besten von der Seite. Geh in die Starthaltung.</p><button class="btn big" data-a="capgo" id="capb" disabled>Aufnahme starten</button></div>`;
+  document.body.appendChild(el);
+  C = { el, cb, face: 'user', t0: performance.now(), frames: [], rec: 0, last: -1 };
+  const feed = window.__poseFeed;
+  try { if (!feed) { C.stream = await camera(C.face); const v = $('#chkv'); v.srcObject = C.stream; try { await v.play(); } catch (err) { /* startet beim Tippen */ } } } catch (err) { capClose(); return X.toast('Kamera nicht verfügbar – bitte den Zugriff erlauben'); }
+  try { if (!feed) await model(); } catch (err) { capClose(); return X.toast('Erkennung konnte nicht geladen werden'); }
+  if (!C) return;
+  capLoop();
+}
+function capLoop() {
+  if (!C) return; C.raf = requestAnimationFrame(capLoop);
+  const v = $('#chkv'), cv = $('#chkc'), feed = window.__poseFeed, now = performance.now();
+  const vw = feed ? 720 : v.videoWidth, vh = feed ? 960 : v.videoHeight; if (!vw) return;
+  if (cv.width !== vw) { cv.width = vw; cv.height = vh; }
+  const g = cv.getContext('2d'), mir = C.face === 'user' && !feed;
+  g.save(); if (mir) { g.translate(vw, 0); g.scale(-1, 1); }
+  if (feed) { g.fillStyle = '#1a1d26'; g.fillRect(0, 0, vw, vh); } else g.drawImage(v, 0, 0, vw, vh);
+  let lm = null, fresh = !!feed;
+  if (feed) lm = feed((now - C.t0) / 1000);
+  else if (PL && v.currentTime !== C.last) { C.last = v.currentTime; fresh = true; try { const r = PL.detectForVideo(v, now); lm = r.landmarks && r.landmarks[0]; C.lm = lm; C.wl = (r.worldLandmarks && r.worldLandmarks[0]) || null; } catch (err) { /* Bild auslassen */ } } else lm = C.lm;
+  const J = lm ? poseOf(lm, feed ? null : C.wl, vw / vh) : null;
+  if (lm) {
+    const ok = (i) => (lm[i].visibility == null ? 1 : lm[i].visibility) > 0.45;
+    g.lineWidth = Math.max(4, vw / 110); g.lineCap = 'round'; g.strokeStyle = J ? (C.rec === 2 ? '#ffb347' : '#3ddc97') : 'rgba(255,255,255,.55)';
+    for (const [a, b] of BONES) if (ok(a) && ok(b)) { g.beginPath(); g.moveTo(lm[a].x * vw, lm[a].y * vh); g.lineTo(lm[b].x * vw, lm[b].y * vh); g.stroke(); }
+  }
+  g.restore();
+  const h = $('#chkh'), btn = $('#capb');
+  if (C.rec === 0) { h.textContent = J ? 'Erkannt – geh in die Starthaltung und tippe auf Start' : 'Ich sehe dich noch nicht ganz – Schultern, Hüfte, Arme und Beine müssen im Bild sein'; h.className = 'chkh' + (J ? ' ok' : ''); btn.disabled = !J; }
+  else if (C.rec === 1) { const left = 3 - (now - C.tr) / 1000; $('#chkn').textContent = Math.max(1, Math.ceil(left)); if (left <= 0) { C.rec = 2; C.tr = now; X.beep([784]); speak('Los'); $('#capu').textContent = 'Sek'; h.textContent = 'Aufnahme läuft – mach 2 bis 3 saubere Wiederholungen'; h.className = 'chkh ok'; btn.textContent = 'Fertig'; btn.disabled = false; $('#caps').textContent = 'Bei einer Halteübung: Haltung einnehmen und kurz halten.'; } }
+  else if (C.rec === 2) { const t = (now - C.tr) / 1000; $('#chkn').textContent = Math.floor(t); if (fresh && J) C.frames.push({ t, J }); if (t >= 15) capDone(); }
+}
+function capDone() {
+  if (!C || C.rec !== 2) return; const r = derive(C.frames), cb = C.cb; capClose();
+  if (!r.ok) return X.toast(r.why);
+  X.beep([784, 988]); cb(r);
+}
+
 export const supported = (e) => !!kindOf(e);
 export function install(ctx) {
   X = ctx;
   Object.assign(ctx.A, {
+    capx: () => capClose(), capdone: () => capDone(),
+    capgo: () => { if (!C) return; if (C.rec === 2) return capDone(); if (C.rec) return; C.rec = 1; C.tr = performance.now(); $('.cap .chkn').hidden = false; $('#capb').disabled = true; $('#chkh').textContent = 'Gleich geht es los – bleib in der Starthaltung'; X.beep([520]); },
+    capflip: async () => { if (!C || window.__poseFeed) return; if (C.stream) C.stream.getTracks().forEach((t) => t.stop()); C.face = C.face === 'user' ? 'environment' : 'user'; try { C.stream = await camera(C.face); const v = $('#chkv'); v.srcObject = C.stream; await v.play(); } catch (e) { capClose(); ctx.toast('Kamera nicht verfügbar'); } },
     chk: (d) => open(ctx.X(d.id)), chkx: () => close(), chkdone: () => done(),
     chkflip: async () => { if (!R || window.__poseFeed) return; stopCam(); R.face = R.face === 'user' ? 'environment' : 'user'; try { R.stream = await camera(R.face); const v = $('#chkv'); v.srcObject = R.stream; await v.play(); } catch (e) { close(); ctx.toast('Kamera nicht verfügbar'); } },
     chktake: (d) => { const c = ctx.cur(); ctx.closeSheet(); if (!c) return; if (!d.s) c.in.v = +d.n; ctx.logSet(+d.n); ctx.toast((d.s ? d.n + ' Sek' : d.n + ' Wdh') + ' eingetragen'); },
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { close(); capClose(); } });
 }
 export const _test = { last: () => last, running: () => !!R };

@@ -687,3 +687,8 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .edstage .hn.anc .dot { fill: var(--or1); stroke: #fff; stroke-width: 1; }
 .edstage .hn.anc.on .dot { fill: #fff; stroke: var(--or1); stroke-width: 1.6; }
 .edstage .lab.warn { fill: var(--bad); font-size: 5px; }
+/* Aufnahme → Übung */
+.btn.edcam { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: 62px; margin: 2px 0 0; background: rgba(var(--acr), .14); box-shadow: inset 0 0 0 1.5px var(--ac); color: var(--tx); }
+.btn.edcam small { font-size: 12px; font-weight: 500; color: var(--mu); }
+.edor { text-align: center; color: var(--mu); font-size: 13px; margin: 10px 0 2px; }
+.ednote { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: rgba(61, 220, 151, .12); border: 1.5px solid rgba(61, 220, 151, .45); font-size: 14px; line-height: 1.4; }
