@@ -24,6 +24,7 @@ function spark(se) {
 }
 // Die vier Bereiche sind eigene Seiten hinter dem Dashboard; area() liefert dort nur die Unterzeile.
 const area = (n, q, sub) => `<p class="hint l fxsub">${sub}</p>`;
+const TABS2 = [['tr', 'Training'], ['kr', 'Kraft'], ['kp', 'Körper'], ['nu', 'Ernährung']];
 const AREAS = [['sdran', 'Bleibe ich dran?'], ['skraft', 'Werde ich stärker?'], ['skoerper', 'Wie verändert sich mein Körper?'], ['snut', 'Ernähre ich mich wie geplant?']];
 const pctTag = (p) => p === null ? '<em class="fxp">neu</em>' : `<em class="fxp ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}">${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)} %</em>`;
 
@@ -90,7 +91,7 @@ function dash(wd, sum, h, ls, w) {
   const pc = (x) => Math.round(x * 100) + '<small>%</small>', l = ls.filter((x) => x.se.length > 1 && x.pct !== null), avg = l.length ? Math.round(l.reduce((a, x) => a + x.pct, 0) / l.length) : null;
   const chips = [[`${h.streak}`, h.streak === 1 ? 'Woche in Folge' : 'Wochen in Folge'], ...(avg !== null ? [[(avg > 0 ? '+' : avg < 0 ? '−' : '±') + Math.abs(avg) + ' %', 'Kraft seit 4 Wo.']] : []), ...(w && w.delta !== null ? [[sg(w.delta) + ' kg', w.four ? 'Gewicht 4 Wo.' : 'Gewicht']] : [])];
   return `<section class="card fxdash"><div class="fxtop">${ring(wd.total, pc(wd.total), '', 'xl', 'all')}<div><small class="lbl">Diese Woche · ${WD[0]}–${WD[wd.days - 1]}</small><b>Wochenziele zu ${Math.round(wd.total * 100)} % erreicht</b><p>${sum.map((s) => X.esc(s)).join('. ')}.</p></div></div>
-    <div class="rgs fxr" style="grid-template-columns:repeat(${wd.rings.length},1fr)">${wd.rings.map((r) => `<button class="fxrb" data-a="go" data-p="${r.k === 'tr' ? 'sdran' : 'snut'}">${ring(r.pc, pc(r.pc), `${r.n}<br>${r.txt}${r.k === 'tr' ? '' : ' Tage'}`, RC[r.k], r.k)}</button>`).join('')}</div>
+    <div class="rgs fxr" style="grid-template-columns:repeat(${wd.rings.length},1fr)">${wd.rings.map((r) => `<button class="fxrb" data-a="ftab" data-ring="1" data-v="${r.k === 'tr' ? 'tr' : 'nu'}">${ring(r.pc, pc(r.pc), `${r.n}<br>${r.txt}${r.k === 'tr' ? '' : ' Tage'}`, RC[r.k], r.k)}</button>`).join('')}</div>
     <div class="fxch">${chips.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
     <p class="hint">Training: Einheiten gegen dein Wochenziel. Ernährung: an wie vielen Tagen seit Montag du das Ziel getroffen hast. Ring antippen für Details.</p></section>`;
 }
@@ -133,14 +134,16 @@ export function install(ctx) {
     const wd = T.weekDash({ log: S.log, goal, food: S.food, health: S.health, need, wgoal: EAT.waterGoal(), sex }, now);
     const lv = ls.filter((x) => x.se.length > 1 && x.pct !== null), avg = lv.length ? Math.round(lv.reduce((q, x) => q + x.pct, 0) / lv.length) : null, rec = T.records(S.log, ctx.BY(), 4);
     const pg = nw.goals.find((g) => g.key === 'p'), info = [
-      h.goal ? `${h.done} von ${h.goal} Trainings · ${h.streak} ${h.streak === 1 ? 'Woche' : 'Wochen'} Serie` : `${h.done} ${h.done === 1 ? 'Training' : 'Trainings'} diese Woche`,
-      avg !== null ? `Ø ${avg > 0 ? '+' : avg < 0 ? '−' : '±'}${Math.abs(avg)} % ${lv.some((x) => x.four) ? 'seit 4 Wochen' : 'seit Beginn'}${rec.length ? ' · ' + rec.length + ' neue Bestwerte' : ''}` : ls.length ? 'Ab dem zweiten Training siehst du deine Kurven' : 'Noch keine Übung im Verlauf',
-      `${n1(w ? w.kg : S.profile.kg)} kg${w && w.delta !== null ? ' · ' + sg(w.delta) + ' kg' + (w.four ? ' in 4 Wo.' : '') : ''}${(S.body || []).length ? ' · Maße' : ''}`,
-      pg && pg.n ? `Eiweiß an ${pg.hit} von ${pg.n} Tagen` : nw.logged ? `${nw.logged} von 7 Tagen eingetragen` : 'Noch nichts eingetragen'];
+      h.goal ? `${h.done}/${h.goal}` : String(h.done),
+      avg !== null ? `${avg > 0 ? '+' : avg < 0 ? '−' : '±'}${Math.abs(avg)} %` : '–',
+      `${n1(w ? w.kg : S.profile.kg)} kg`,
+      pg && pg.n ? `${pg.hit}/${pg.n} Eiweiß` : nw.logged ? `${nw.logged}/7 Tage` : '–'];
+    // Umschalter unter dem Dashboard (Nutzer-Wunsch statt Frage-Kacheln): Inhalt erscheint direkt darunter
+    const tab = TABS2.some((t) => t[0] === X.U().ftab) ? X.U().ftab : 'tr', mm = () => X.muscleMap(now - (X.U().mapR || 7) * DAY, 'Welche Muskeln hast du belastet?', `<div class="seg sm">${[[7, 'Diese Woche'], [28, '4 Wochen'], [90, '3 Monate']].map(([d, n]) => `<button data-a="mapr" data-v="${d}" class="${(X.U().mapR || 7) === d ? 'on' : ''}">${n}</button>`).join('')}</div>`);
+    const body = tab === 'tr' ? habitArea(h) + mm() : tab === 'kr' ? strengthArea(ls, rec, T.skillPaths(S.skills || {}, SKILLS)) : tab === 'kp' ? bodyArea(w, T.measureTrend(S.body)) : nutArea(nw, T.lowMicros(S.food, sex, now), T.balance({ food: S.food, weights: S.weights, need }, now));
     return head('Fortschritt') + dash(wd, sum, h, ls, w)
-      + `<div class="fxnav">${AREAS.map(([id, q], i) => `<button data-a="go" data-p="${id}"><i>${i + 1}</i><b>${q}</b><small>${X.esc(info[i])}</small></button>`).join('')}</div>`
-      + X.muscleMap(now - (X.U().mapR || 7) * DAY, 'Welche Muskeln hast du belastet?', `<div class="seg sm">${[[7, 'Diese Woche'], [28, '4 Wochen'], [90, '3 Monate']].map(([d, n]) => `<button data-a="mapr" data-v="${d}" class="${(X.U().mapR || 7) === d ? 'on' : ''}">${n}</button>`).join('')}</div>`)
-      + morePart();
+      + `<div class="seg fxtabs" id="fxtabs">${TABS2.map(([k, n], i) => `<button data-a="ftab" data-v="${k}" class="${tab === k ? 'on' : ''}"><b>${n}</b><small>${X.esc(info[i])}</small></button>`).join('')}</div>`
+      + body + morePart();
   };
   // Die vier Bereiche eine Ebene tiefer
   const base = () => { const now = Date.now(), p = ctx.active(), goal = p ? Math.min(7, p.days.length) : 0, need = EAT.nutSet() ? EAT.target() : null, sex = (S.nut && S.nut.sex) || 'm'; return { now, goal, need, sex }; };
@@ -169,5 +172,6 @@ export function install(ctx) {
   A.phdel = (d) => { const L = S.photos || [], i = L.findIndex((x) => x.id === d.id); if (i < 0) return; const [p] = L.splice(i, 1); save(); closeSheet(); render();
     let back = false; toast('Foto gelöscht · rückgängig', () => { back = true; L.splice(i, 0, p); save(); render(); });
     setTimeout(() => { if (!back) { delDoc('ph' + p.id).catch(() => {}); URLS.delete(p.id); } }, 5000); };
+  A.ftab = (d) => { X.U().ftab = d.v; const m = document.querySelector('#main'), y = m.scrollTop; render(); m.scrollTop = y; const t = document.getElementById('fxtabs'); if (d.ring && t) m.scrollTop += t.getBoundingClientRect().top - m.getBoundingClientRect().top - 8; };
   A.sold = (d) => { S.profile.sold = +d.v; save(); render(); };
 }

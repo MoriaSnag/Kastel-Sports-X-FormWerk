@@ -727,3 +727,8 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .fxsub { margin: -4px 2px 10px; }
 .fxdash .rg b { display: flex; align-items: center; justify-content: center; } .fxdash .rg b small { margin-left: 1px; }
 .fxdash .rg[data-pc="0"] circle.p { stroke-opacity: 0; }
+/* Umschalter statt Frage-Kacheln */
+.fxtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 14px 0 12px; position: sticky; top: 0; z-index: 5; }
+.fxtabs button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px; }
+.fxtabs b { font-size: 13px; } .fxtabs small { font-size: 11px; color: var(--mu); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fxtabs .on small { color: inherit; opacity: .8; }
