@@ -65,7 +65,8 @@ const out = process.argv[2];
   ok(await p.evaluate(() => FW.S().plans[0].next === 1 && !FW.S().cur), 'nächster Tag nicht gesetzt');
   // zweite Einheit (älter) für die Kurven, dann Auswertung
   await p.evaluate(() => { const S = FW.S(), a = JSON.parse(JSON.stringify(S.log[0])); for (let k = 1; k <= 5; k++) { const c = JSON.parse(JSON.stringify(a)); c.id = 'o' + k; c.date -= k * 4 * 864e5; c.kcal -= k * 12; c.dur -= k * 120; c.items.forEach((it) => it.sets.forEach((x) => x.v = Math.max(1, x.v - k))); S.log.unshift(c); } FW.go('stats'); });
-  await shot('15-fortschritt'); await tap('.ex'); await shot('16-kurve'); await tap('[data-a=close]');
+  await shot('15-fortschritt'); await tap('.fxnav [data-p=skraft]'); await tap('.ex'); await shot('16-kurve'); await tap('[data-a=close]');
+  await p.evaluate(() => FW.go('stats')); await tap('.fxrb [data-p=sdran]');
   // Training nachtragen (gestern, Vorlage = nächster Plan-Tag), Plan zählt nicht weiter
   await tap('.vhd [data-a=pastnew]'); ok(await p.evaluate(() => document.querySelectorAll('.item.past').length > 0), 'Nachtragen ohne Vorlage');
   await p.evaluate(() => { const e = document.querySelector('[data-c=pav][data-f=v]'); e.value = '9'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await shot('16b-nachtragen');

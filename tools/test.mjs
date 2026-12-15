@@ -542,3 +542,13 @@ test('Fortschritt: Dranbleiben, Kraft, Körper, Ernährung', async () => {
   const b = TR.balance({ food, weights: [{ d: now - 10 * D, kg: 80 }, { d: now - 1 * D, kg: 79.5 }], need }, now); assert.equal(b.length, 4); assert.ok(b[3].bal !== null); assert.equal(b[3].dkg, -0.5);
   const s = TR.summary({ habit: h, lifts: l, nut: nw, weight: w, name: (id) => by[id].n }); assert.match(s[0], /2 von 3/); assert.match(s.join(' '), /\+17 %/); assert.match(s.join(' '), /Eiweißziel an 5 von 5/);
 });
+test('Fortschritt: Wochen-Dashboard in Prozent', async () => {
+  const { dayKey } = await import('../js/food.js');
+  const now = new Date(2026, 11, 17, 12).getTime(), D = 864e5; // Donnerstag → 4 Tage
+  const log = [{ id: 'a', date: now - 2 * D, items: [] }, { id: 'b', date: now - 9 * D, items: [] }];
+  const food = { [dayKey(now)]: [{ id: 'magerquark', k: 67, p: 12, c: 4, f: 0.2, g: 1500 }], [dayKey(now - 8 * D)]: [{ id: 'magerquark', k: 67, p: 12, c: 4, f: 0.2, g: 1500 }] };
+  const r = TR.weekDash({ log, goal: 2, food, health: {}, need: { kcal: 1000, p: 170 }, wgoal: 2500, sex: 'm' }, now);
+  assert.equal(r.days, 4); const g = Object.fromEntries(r.rings.map((x) => [x.k, x]));
+  assert.equal(g.tr.pc, 0.5); assert.equal(g.tr.txt, '1/2'); assert.equal(g.k.pc, 0.25); assert.equal(g.p.pc, 0.25); assert.equal(g.w.pc, 0);
+  assert.ok(Math.abs(r.total - (0.5 + 0.25 + 0.25 + 0 + 0) / 5) < 1e-9);
+});

@@ -65,8 +65,8 @@ export function measureTrend(list) {
  *  d = { food, health, need ({ kcal, p } oder null), wgoal (ml), sex }.
  *  Treffer: kcal ±10 % vom Ziel, Eiweiß ab 90 %, Ballaststoffe ab 90 % von 30 g, Wasser ab dem Tagesziel.
  *  Tage ohne Essens-Eintrag zählen bei Essen nicht (null), beim Wasser nur Tage mit Eintrag. */
-export function nutWeek(d, now) {
-  const keys = [...Array(7)].map((_, i) => dayKey(now - (6 - i) * DAY)), need = d.need;
+export function nutWeek(d, now, keys) {
+  keys = keys || [...Array(7)].map((_, i) => dayKey(now - (6 - i) * DAY)); const need = d.need;
   const days = keys.map((k) => { const e = (d.food || {})[k] || [], s = sum(e), h = (d.health || {})[k] || {}; return { k, n: e.length, s, mi: e.length ? dayMicro(e, d.sex) : null, w: h.w || 0 }; });
   const ate = days.filter((x) => x.n), avg = (f) => ate.length ? Math.round(ate.reduce((a, x) => a + f(x), 0) / ate.length) : 0;
   const goal = (key, name, test, unit) => { const dots = days.map((x) => key === 'w' ? (x.w ? test(x) : null) : x.n ? test(x) : null); return { key, name, unit, dots, hit: dots.filter((x) => x === true).length, n: dots.filter((x) => x !== null).length }; };
@@ -110,4 +110,16 @@ export function summary(o) {
   else if (o.nut && o.nut.logged) out.push(`Essen an ${o.nut.logged} von 7 Tagen eingetragen`);
   const w = o.weight; if (w && w.delta !== null && w.delta !== 0) out.push(`Gewicht ${w.delta > 0 ? '+' : '−'}${String(Math.abs(w.delta)).replace('.', ',')} kg ${w.four ? 'in 4 Wochen' : 'seit Beginn'}`);
   return out;
+}
+
+/** Wochen-Dashboard: diese Woche (Montag bis heute) in Prozent je Ziel.
+ *  Training = Einheiten / Wochenziel; Ernährung = Tage im Ziel / vergangene Tage dieser Woche (heute zählt mit).
+ *  → { days, rings: [{ k, n, pc, txt }], total (Schnitt aller Ringe) } */
+export function weekDash(d, now) {
+  const w0 = weekStart(now), days = (new Date(now).getDay() + 6) % 7 + 1, keys = [...Array(days)].map((_, i) => { const a = new Date(w0); a.setDate(a.getDate() + i); return dayKey(a.getTime() + 12 * 36e5); });
+  const done = (d.log || []).filter((s) => s.date >= w0 - 36e5 && s.date <= now).length, rings = [];
+  rings.push({ k: 'tr', n: 'Training', pc: d.goal ? Math.min(1, done / d.goal) : done ? 1 : 0, txt: d.goal ? `${done}/${d.goal}` : String(done) });
+  const nw = nutWeek(d, now, keys), N = { k: 'Kalorien', p: 'Eiweiß', fb: 'Ballaststoffe', w: 'Wasser' };
+  for (const g of nw.goals) rings.push({ k: g.key, n: N[g.key], pc: g.hit / days, txt: `${g.hit}/${days}` });
+  return { days, rings, total: rings.reduce((a, r) => a + r.pc, 0) / rings.length, logged: nw.logged };
 }

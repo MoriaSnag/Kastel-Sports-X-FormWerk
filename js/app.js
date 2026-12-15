@@ -111,7 +111,7 @@ function guideCard() {
     ${now.map(row).join('')}${old.length ? `<small class="vt">Noch offen</small>${old.slice(0, over ? 16 : 3).map(row).join('')}` : ''}
     ${over ? `<button class="btn" data-a="gend">Erste Woche abschließen</button>` : ''}</section>`;
 }
-const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', past: 'stats', hist: 'stats', stbadge: 'stats', stdetail: 'stats', stvs: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
+const ROOT = { setup: 'profile', check: 'profile', gloss: 'profile', me: 'profile', blood: 'profile',  home: 'home', plans: 'plans', plan: 'plans', wizard: 'plans', lib: 'plans', skills: 'plans', stats: 'stats', session: 'stats', past: 'stats', hist: 'stats', sdran: 'stats', skraft: 'stats', skoerper: 'stats', snut: 'stats', stbadge: 'stats', stdetail: 'stats', stvs: 'stats', profile: 'profile', food: 'food', nutset: 'food', mealplan: 'food', shop: 'food', week: 'stats' };
 // Seitenwechsel: zwischen Reitern gleitet die Seite in Richtung des Reiters, sonst blendet sie ein
 function slide(c) { main.classList.remove('sw', 'sl', 'sr'); void main.offsetWidth; main.classList.add(c); }
 function go(page, arg = {}) { if (page === 'week') gmark('week'); const ix = (p) => TABS.findIndex((t) => t[0] === ROOT[p]), a = ix(U.page), b = ix(page); U.page = page; U.arg = arg; closeSheet(); render(); main.scrollTop = 0; slide(a < 0 || b < 0 || a === b ? 'sw' : b > a ? 'sl' : 'sr'); }

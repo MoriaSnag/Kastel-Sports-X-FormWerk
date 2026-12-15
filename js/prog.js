@@ -22,7 +22,9 @@ function spark(se) {
   const p = v.map((y, i) => [3 + i * 64 / (v.length - 1), 23 - (y - lo) / sp * 20]);
   return `<svg class="fxsp" viewBox="0 0 70 26"><polyline points="${p.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' ')}"/><circle cx="${p[p.length - 1][0].toFixed(1)}" cy="${p[p.length - 1][1].toFixed(1)}" r="2.6"/></svg>`;
 }
-const area = (n, q, sub) => `<div class="fxh"><i>${n}</i><span><b>${q}</b><small>${sub}</small></span></div>`;
+// Die vier Bereiche sind eigene Seiten hinter dem Dashboard; area() liefert dort nur die Unterzeile.
+const area = (n, q, sub) => `<p class="hint l fxsub">${sub}</p>`;
+const AREAS = [['sdran', 'Bleibe ich dran?'], ['skraft', 'Werde ich stärker?'], ['skoerper', 'Wie verändert sich mein Körper?'], ['snut', 'Ernähre ich mich wie geplant?']];
 const pctTag = (p) => p === null ? '<em class="fxp">neu</em>' : `<em class="fxp ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}">${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)} %</em>`;
 
 function habitArea(h) {
@@ -61,8 +63,7 @@ function bodyArea(w, ms) {
     <small class="vt">Fotos</small>${show.length ? `<div class="fxph">${show.map((p, i) => `<button data-a="phview" data-id="${p.id}"><img data-ph="${p.id}" alt=""><small>${ph.length > 1 && i === 0 ? 'Start · ' : ''}${short(p.d)}</small></button>`).join('')}</div>` : ''}
     <label class="btn ghost fxadd">＋ Foto hinzufügen<input type="file" accept="image/*" data-c="photo" hidden></label>
     <p class="hint">Fotos bleiben nur auf diesem Gerät und sind nicht im Sicherungs-Code.</p>
-    <button class="opt sm fxlab" data-a="go" data-p="blood"><span><b>🩸 Blutwerte</b><small>${lab ? `${lab} Werte vom ${short(S.lab.d || Date.now())}` : 'Noch keine eingetragen – Befund als Foto/PDF oder von Hand'}</small></span><i>›</i></button></section>
-    ${X.muscleMap(Date.now() - (X.U().mapR || 7) * DAY, 'Welche Muskeln hast du belastet?', `<div class="seg sm">${[[7, 'Diese Woche'], [28, '4 Wochen'], [90, '3 Monate']].map(([d, n]) => `<button data-a="mapr" data-v="${d}" class="${(X.U().mapR || 7) === d ? 'on' : ''}">${n}</button>`).join('')}</div>`)}`;
+    <button class="opt sm fxlab" data-a="go" data-p="blood"><span><b>🩸 Blutwerte</b><small>${lab ? `${lab} Werte vom ${short(S.lab.d || Date.now())}` : 'Noch keine eingetragen – Befund als Foto/PDF oder von Hand'}</small></span><i>›</i></button></section>`;
 }
 
 function nutArea(nw, lm, bal) {
@@ -80,6 +81,18 @@ function nutArea(nw, lm, bal) {
     <section class="card fxc"><h3>Gewicht und Kalorienbilanz</h3><p class="hint l">Je Woche: Ø gegessen minus dein Ziel, daneben wie sich dein Gewicht verändert hat.</p>
     <div class="fxb fxbh"><span></span><div></div><b>Bilanz</b><b>Gewicht</b></div>${bal.map(brow).join('')}
     <p class="hint l">${hint}</p><button class="lnk2" data-a="wkgo" data-o="0">Wochenrückblick ›</button></section>`;
+}
+
+/** Dashboard ganz oben: Gesamt-Ring + je Ziel ein Ring in Prozent (diese Woche), darunter der Satz in Klartext. */
+const RC = { tr: 'tr', k: '', p: 'pr', fb: 'fb', w: 'wa' };
+const ring = (pc, mid, sub, cls, k) => `<div class="rg ${cls}" data-k="fx${k}" data-pc="${Math.max(0, Math.min(1, pc)) || 0}"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="p" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - Math.max(0, Math.min(1, pc)) * 100}"/></svg><b>${mid}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+function dash(wd, sum, h, ls, w) {
+  const pc = (x) => Math.round(x * 100) + '<small>%</small>', l = ls.filter((x) => x.se.length > 1 && x.pct !== null), avg = l.length ? Math.round(l.reduce((a, x) => a + x.pct, 0) / l.length) : null;
+  const chips = [[`${h.streak}`, h.streak === 1 ? 'Woche in Folge' : 'Wochen in Folge'], ...(avg !== null ? [[(avg > 0 ? '+' : avg < 0 ? '−' : '±') + Math.abs(avg) + ' %', 'Kraft seit 4 Wo.']] : []), ...(w && w.delta !== null ? [[sg(w.delta) + ' kg', w.four ? 'Gewicht 4 Wo.' : 'Gewicht']] : [])];
+  return `<section class="card fxdash"><div class="fxtop">${ring(wd.total, pc(wd.total), '', 'xl', 'all')}<div><small class="lbl">Diese Woche · ${WD[0]}–${WD[wd.days - 1]}</small><b>Wochenziele zu ${Math.round(wd.total * 100)} % erreicht</b><p>${sum.map((s) => X.esc(s)).join('. ')}.</p></div></div>
+    <div class="rgs fxr" style="grid-template-columns:repeat(${wd.rings.length},1fr)">${wd.rings.map((r) => `<button class="fxrb" data-a="go" data-p="${r.k === 'tr' ? 'sdran' : 'snut'}">${ring(r.pc, pc(r.pc), `${r.n}<br>${r.txt}${r.k === 'tr' ? '' : ' Tage'}`, RC[r.k], r.k)}</button>`).join('')}</div>
+    <div class="fxch">${chips.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    <p class="hint">Training: Einheiten gegen dein Wochenziel. Ernährung: an wie vielen Tagen seit Montag du das Ziel getroffen hast. Ring antippen für Details.</p></section>`;
 }
 
 function morePart() {
@@ -117,10 +130,24 @@ export function install(ctx) {
     const h = T.habit(S.log, now, goal), ls = T.lifts(S.log, ctx.BY(), now), w = T.weightTrend(S.weights, now);
     const nw = T.nutWeek({ food: S.food, health: S.health, need, wgoal: EAT.waterGoal(), sex }, now);
     const sum = T.summary({ habit: h, lifts: ls, nut: nw, weight: w, name: (id) => ctx.X(id).n });
-    return head('Fortschritt') + `<section class="card fxsum"><small class="lbl">Kurz gesagt</small><p>${sum.map((s) => esc(s)).join('. ')}.</p></section>`
-      + habitArea(h) + strengthArea(ls, T.records(S.log, ctx.BY(), 4), T.skillPaths(S.skills || {}, SKILLS))
-      + bodyArea(w, T.measureTrend(S.body)) + nutArea(nw, T.lowMicros(S.food, sex, now), T.balance({ food: S.food, weights: S.weights, need }, now)) + morePart();
+    const wd = T.weekDash({ log: S.log, goal, food: S.food, health: S.health, need, wgoal: EAT.waterGoal(), sex }, now);
+    const lv = ls.filter((x) => x.se.length > 1 && x.pct !== null), avg = lv.length ? Math.round(lv.reduce((q, x) => q + x.pct, 0) / lv.length) : null, rec = T.records(S.log, ctx.BY(), 4);
+    const pg = nw.goals.find((g) => g.key === 'p'), info = [
+      h.goal ? `${h.done} von ${h.goal} Trainings · ${h.streak} ${h.streak === 1 ? 'Woche' : 'Wochen'} Serie` : `${h.done} ${h.done === 1 ? 'Training' : 'Trainings'} diese Woche`,
+      avg !== null ? `Ø ${avg > 0 ? '+' : avg < 0 ? '−' : '±'}${Math.abs(avg)} % ${lv.some((x) => x.four) ? 'seit 4 Wochen' : 'seit Beginn'}${rec.length ? ' · ' + rec.length + ' neue Bestwerte' : ''}` : ls.length ? 'Ab dem zweiten Training siehst du deine Kurven' : 'Noch keine Übung im Verlauf',
+      `${n1(w ? w.kg : S.profile.kg)} kg${w && w.delta !== null ? ' · ' + sg(w.delta) + ' kg' + (w.four ? ' in 4 Wo.' : '') : ''}${(S.body || []).length ? ' · Maße' : ''}`,
+      pg && pg.n ? `Eiweiß an ${pg.hit} von ${pg.n} Tagen` : nw.logged ? `${nw.logged} von 7 Tagen eingetragen` : 'Noch nichts eingetragen'];
+    return head('Fortschritt') + dash(wd, sum, h, ls, w)
+      + `<div class="fxnav">${AREAS.map(([id, q], i) => `<button data-a="go" data-p="${id}"><i>${i + 1}</i><b>${q}</b><small>${X.esc(info[i])}</small></button>`).join('')}</div>`
+      + X.muscleMap(now - (X.U().mapR || 7) * DAY, 'Welche Muskeln hast du belastet?', `<div class="seg sm">${[[7, 'Diese Woche'], [28, '4 Wochen'], [90, '3 Monate']].map(([d, n]) => `<button data-a="mapr" data-v="${d}" class="${(X.U().mapR || 7) === d ? 'on' : ''}">${n}</button>`).join('')}</div>`)
+      + morePart();
   };
+  // Die vier Bereiche eine Ebene tiefer
+  const base = () => { const now = Date.now(), p = ctx.active(), goal = p ? Math.min(7, p.days.length) : 0, need = EAT.nutSet() ? EAT.target() : null, sex = (S.nut && S.nut.sex) || 'm'; return { now, goal, need, sex }; };
+  PAGES.sdran = () => { const b = base(); return head(AREAS[0][1], 'stats') + habitArea(T.habit(S.log, b.now, b.goal)); };
+  PAGES.skraft = () => { const b = base(); return head(AREAS[1][1], 'stats') + strengthArea(T.lifts(S.log, ctx.BY(), b.now), T.records(S.log, ctx.BY(), 4), T.skillPaths(S.skills || {}, SKILLS)); };
+  PAGES.skoerper = () => { const b = base(); return head(AREAS[2][1], 'stats') + bodyArea(T.weightTrend(S.weights, b.now), T.measureTrend(S.body)); };
+  PAGES.snut = () => { const b = base(); return head(AREAS[3][1], 'stats') + nutArea(T.nutWeek({ food: S.food, health: S.health, need: b.need, wgoal: EAT.waterGoal(), sex: b.sex }, b.now), T.lowMicros(S.food, b.sex, b.now), T.balance({ food: S.food, weights: S.weights, need: b.need }, b.now)); };
   PAGES.hist = () => head('Kalender & Trainings', 'stats') + ctx.calendar() + `<div class="vhd"><h3>Verlauf</h3><button class="btn ghost" data-a="pastnew">＋ Nachtragen</button></div>`
     + (S.log.length ? [...S.log].reverse().map((s) => `<button class="opt" data-a="go" data-p="session" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${ctx.day(s.date)} · ${ctx.dur(s.dur)} · ${s.kcal} kcal · Anstrengung ${s.rpe}/10${s.past ? ' · nachgetragen' : ''}</small></span><i>›</i></button>`).join('') : '<p class="empty">Noch keine Einheit gespeichert.</p>');
   PAGES.stbadge = () => head('Abzeichen', 'stats') + ctx.badgeGrid();
