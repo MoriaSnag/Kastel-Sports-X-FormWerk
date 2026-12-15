@@ -177,6 +177,7 @@ export const SKILLS = {
 // Varianten: Übungen derselben Bewegung (leichter/schwerer, einbeinig/einarmig, ohne Gewicht, mit Band/Hantel).
 // Eine Übung darf in mehreren Gruppen stehen; die Skill-Pfade zählen zusätzlich als Gruppe.
 export const VARIANTS = [
+  ['zug_band_aussen', 'zug_band_innen'],
   ['hip_thrust', 'hip_thrust_kg', 'hip_thrust_1', 'hip_thrust_kh', 'glute_bridge', 'einbein_bridge', 'glute_bridge_hoch', 'glute_bridge_kh'],
   ['liegestuetz', 'knie_liegestuetz', 'erhoehte_liegestuetz', 'weite_liegestuetz', 'enge_liegestuetz', 'decline_liegestuetz', 'archer_liegestuetz', 'explosiv_liegestuetz', 'ring_liegestuetz', 'einarm_liegestuetz', 'pseudo_planche_pu'],
   ['bankdruecken', 'kh_bankdruecken', 'kh_bodenpresse', 'schraegbank_lh', 'kh_schraegbank', 'enges_bankdruecken', 'brustpresse', 'liegestuetz'],

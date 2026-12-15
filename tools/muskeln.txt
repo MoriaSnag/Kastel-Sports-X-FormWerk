@@ -271,6 +271,8 @@ einbeinsprung|waden|quad po
 aussenrot_band|rotatoren|schulter_h
 innenrot_band|rotatoren|brust
 aussenrot_90|rotatoren|schulter_h
+zug_band_aussen|lat rotatoren|schulter_h ruecken_m trizeps
+zug_band_innen|lat rotatoren|brust trizeps serratus
 wandengel|ruecken_m trapez|rotatoren serratus
 y_heben|trapez schulter_h|ruecken_m
 pendel|rotatoren|
