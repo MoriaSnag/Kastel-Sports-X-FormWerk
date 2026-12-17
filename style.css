@@ -695,3 +695,11 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 
 /* v2.25: Aufnahme – Auswahl, wie viele Wiederholungen bzw. wie lange gehalten wird */
 .capm { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 0 0 10px; } .capm[hidden] { display: none; } .capm .chip { min-height: 34px; }
+
+/* v2.27: Ablauf im Baukasten – Haltungen als Kacheln, Vorlagen-Auswahl */
+.edtl { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin: 6px 0; scroll-snap-type: x proximity; }
+.edtile { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 14px; background: var(--c1); border: 1.5px solid var(--ln); color: var(--mu); scroll-snap-align: center; }
+.edtile svg { width: 58px; height: 58px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; } .edtile svg circle { fill: currentColor; stroke: none; }
+.edtile b { font-size: 11px; font-weight: 700; } .edtile.on { color: var(--tx); border-color: var(--ac); background: rgba(var(--acr), .14); } .edtile.on svg { color: var(--ac2); } .edtile.lock { opacity: .55; }
+.edpk { display: flex; align-items: center; gap: 6px; } .edpk span { flex: 1; font-size: 15px; } .edtpl .edpk button { flex: none; min-width: 64px; padding: 0 10px; text-align: center; font-weight: 700; color: var(--ac2); }
+.edpick .chip { margin-top: 8px; }

@@ -599,3 +599,17 @@ test('Geräte-Verzeichnis: eine Quelle für Baukasten, 3D-Formen und Ausstattung
   assert.deepEqual(gearsOf({ gr: ['mat', 'plyo'], p: [['floor'], ['box', 40, 66, 22]] }), ['mat', 'plyo']);
   assert.deepEqual(eqOf({ gr: ['mat', 'ball'], p: [['floor'], ['ball', 0.3]] }), ['ball']);
 });
+
+test('Ablauf: Zwischenhaltungen mit eigener Dauer (kd) und Kreis (loop)', async () => {
+  const { joints, keyTimes, phase, validAnim } = await import('../js/anim.js');
+  const P = (x) => ({ h: [50, 56], s: [50, 30], ha: [x, 40], f: [50, 90] });
+  const m = { ed: 1, a: P(50), k: [P(60), P(70)], b: P(80), p: [['floor']] };
+  assert.ok(validAnim(m)); assert.deepEqual(keyTimes(m), [0, 1 / 3, 2 / 3, 1]);
+  assert.ok(Math.abs(joints(m, 1 / 3).raw.ha[0] - 60) < 0.01 && Math.abs(joints(m, 2 / 3).raw.ha[0] - 70) < 0.01, 'gleich lange Abschnitte');
+  const d = { ...m, kd: [1, 2, 1] }; assert.deepEqual(keyTimes(d), [0, 0.25, 0.75, 1]);
+  assert.ok(Math.abs(joints(d, 0.25).raw.ha[0] - 60) < 0.01 && Math.abs(joints(d, 0.75).raw.ha[0] - 70) < 0.01, 'Abschnitt 2 dauert doppelt so lang');
+  assert.ok(joints(d, 0.5).raw.ha[0] > 62 && joints(d, 0.5).raw.ha[0] < 68, 'in der Mitte zwischen Schritt 1 und 2');
+  assert.ok(Math.abs(joints({ ...m, kd: [1, 2] }, 1 / 3).raw.ha[0] - 60) < 0.01, 'unpassende kd wird ignoriert');
+  const l = { ...m, b: P(50), loop: 1, dur: 3 }; assert.ok(phase(l, 0.75) < phase(l, 1.5) && phase(l, 1.5) < phase(l, 2.9), 'Kreis läuft ohne Umkehr'); assert.equal(joints(l, 0).raw.ha[0], 50);
+  assert.deepEqual(keyTimes({ a: P(50), b: P(60) }), [0, 0.5, 1]);
+});
