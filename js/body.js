@@ -3,7 +3,7 @@
 // Winkel gelesen, mit den echten Körpermaßen neu aufgebaut, am Kontaktpunkt verankert und per IK auf das Skelett gelegt.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { moveOf, joints, phase, L, _test, ownReset } from './anim.js';
+import { moveOf, joints, phase, keyTimes, L, _test, ownReset } from './anim.js';
 import { musclesOf, MUSF } from './plans.js';
 import { ROM, GIRDLE, clampRom, reachOver } from './rom.js';
 
@@ -389,7 +389,7 @@ function setMove(m) {
   const M = meta(m); B.floor.visible = B.disc.visible = M.floor; curl(M.grip ? 0.95 : 0.42);
   if (!m._fit) {
     const bb = new THREE.Box3(), v = new V3();
-    for (const t of [0, 0.5, 1]) { const h = pose(m, t); m._p.dyn.forEach((f) => f(h, t)); for (const n of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'pelvis', 'lowerarm_l', 'calf_l', 'calf_r']) bb.expandByPoint(B.bones[n].getWorldPosition(v)); const hd = B.bones.Head.getWorldPosition(v).clone(), up = new V3(0, 0.2, 0).applyQuaternion(B.bones.Head.getWorldQuaternion(new Qn())); bb.expandByPoint(hd.add(up)); }
+    for (const t of keyTimes(m)) { const h = pose(m, t); m._p.dyn.forEach((f) => f(h, t)); for (const n of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'pelvis', 'lowerarm_l', 'calf_l', 'calf_r']) bb.expandByPoint(B.bones[n].getWorldPosition(v)); const hd = B.bones.Head.getWorldPosition(v).clone(), up = new V3(0, 0.2, 0).applyQuaternion(B.bones.Head.getWorldQuaternion(new Qn())); bb.expandByPoint(hd.add(up)); }
     m._p.g.children.forEach((o) => { if (!o.geometry || (o.geometry.type !== 'PlaneGeometry' && !(o.geometry.parameters && o.geometry.parameters.height > 2))) bb.expandByPoint(o.position); });
     if (M.floor) bb.min.y = Math.min(bb.min.y, 0);
     bb.min.x = Math.min(bb.min.x, -0.35); bb.max.x = Math.max(bb.max.x, 0.35);

@@ -503,9 +503,20 @@ function ik(a, b, len, dir) {
   return [j, [a[0] + d * Math.cos(a0), a[1] + d * Math.sin(a0)]];
 }
 const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+/** Stelle im Ablauf a → k… → b zur Phase t (0…1): ganze Zahl = Haltung, Nachkomma = Weg zur nächsten.
+ *  kd (optional) = Dauer je Abschnitt im Verhältnis zueinander, sonst sind alle Abschnitte gleich lang. */
+function keyPos(m, t) {
+  const n = m.k.length + 1, c = Math.min(0.9999, Math.max(0, t)); if (!m.kd || m.kd.length !== n) return c * n;
+  let u = c * m.kd.reduce((x, y) => x + y, 0), i = 0; while (i < n - 1 && u >= m.kd[i]) { u -= m.kd[i]; i++; } return i + Math.min(0.9999, u / (m.kd[i] || 1));
+}
+/** Phasen, an denen genau eine Haltung des Ablaufs erreicht ist (für Bildausschnitt und Prüfungen). */
+export function keyTimes(m) {
+  if (!m.k || !m.k.length) return [0, 0.5, 1]; const n = m.k.length + 1, kd = m.kd && m.kd.length === n ? m.kd : Array(n).fill(1), tot = kd.reduce((x, y) => x + y, 0);
+  let c = 0; return [0, ...kd.slice(0, -1).map((d) => (c += d) / tot), 1];
+}
 export function joints(m, t) {
   let a = m.a, b = { ...a, ...m.b };
-  if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = Math.min(0.9999, Math.max(0, t)) * (seq.length - 1), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; if (!m.loop) t += (t * t * (3 - 2 * t) - t) * 0.4; }
+  if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = keyPos(m, t), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; if (!m.loop) t += (t * t * (3 - 2 * t) - t) * 0.4; }
   const g = (k, k0) => mix(a[k] || a[k0], b[k] || b[k0] || a[k] || a[k0], t);
   const h = g('h'), s0 = g('s'), d = Math.hypot(s0[0] - h[0], s0[1] - h[1]) || 1, u = [(s0[0] - h[0]) / d, (s0[1] - h[1]) / d];
   const s = [h[0] + u[0] * L.torso, h[1] + u[1] * L.torso], head = [s[0] + u[0] * 9.5, s[1] + u[1] * 9.5];
@@ -543,7 +554,7 @@ function box(m) {
   if (m.vb) return m.vb;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   const add = (p, r = 5) => { x0 = Math.min(x0, p[0] - r); y0 = Math.min(y0, p[1] - r); x1 = Math.max(x1, p[0] + r); y1 = Math.max(y1, p[1] + r); };
-  for (const t of [0, 0.5, 1]) { const J = joints(m, t); add(J.h); add(J.s); add(J.head, 8); [J.arm, J.arm2, J.leg, J.leg2].forEach((l) => { add(l[0]); add(l[1]); }); }
+  for (const t of keyTimes(m)) { const J = joints(m, t); add(J.h); add(J.s); add(J.head, 8); [J.arm, J.arm2, J.leg, J.leg2].forEach((l) => { add(l[0]); add(l[1]); }); }
   m.p.forEach((p) => { if (p[0] === 'floor') add([50, 94], 0); if (p[0] === 'bar' || p[0] === 'bars') add([p[1], p[2]], 6); if (p[0] === 'box') { add([p[1], p[2]], 2); add([p[1] + p[3], 92], 2); } if (p[0] === 'wall') add([p[1] - 4, 60], 2); });
   const w = Math.max(x1 - x0, y1 - y0, 70) + 6, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return m.vb = [Math.round(cx - w / 2), Math.round(m.p.some((p) => p[0] === 'floor') ? 98 - w : cy - w / 2), Math.round(w), Math.round(w)];
