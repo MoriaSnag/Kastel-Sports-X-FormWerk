@@ -581,3 +581,21 @@ test('Aufnahme: stehende Armübung bleibt stehend, Start und Ende von selbst, Hi
   const rc = derive(c.R.frames); assert.ok(rc.ok && rc.reps === 2, 'nur die zwei Wiederholungen');
   const last = c.R.frames[c.R.frames.length - 1].J; assert.ok(Math.abs(last.h[1] - rc.A.h[1]) < 0.15, 'Ausschnitt endet in der Starthaltung');
 });
+
+test('Geräte-Verzeichnis: eine Quelle für Baukasten, 3D-Formen und Ausstattung', async () => {
+  const { GEARS, GROUPS, RES, gearGroups, gearOf, gearOfProp, gearsOf, eqOf } = await import('../js/gear.js'), { EQ } = await import('../js/plans.js'), fs = await import('node:fs');
+  const body = fs.readFileSync(new URL('../js/body.js', import.meta.url), 'utf8'), props = new Set([...body.matchAll(/p\[0\] === '([a-z0-9]+)'/g)].map((x) => x[1])); props.add('floor');
+  assert.ok(props.size >= 20, '3D-Formen gefunden');
+  for (const pr of props) assert.ok(gearOfProp(pr), `3D-Form ${pr} hat ein Gerät im Verzeichnis`);
+  for (const e of Object.keys(EQ)) assert.ok(GEARS.some((g) => g.eq === e), `Ausstattung ${e} hat ein Gerät im Verzeichnis`);
+  const ids = new Set();
+  for (const g of GEARS) { assert.ok(!ids.has(g.id), g.id + ' doppelt'); ids.add(g.id); assert.ok(g.n && GROUPS[g.g] && EQ[g.eq] && props.has(g.prop) && RES[g.res] && g.con.length, g.id + ' vollständig'); for (const f of g.forms || []) assert.ok(props.has(f), g.id + ': Form ' + f); }
+  // bisherige Geräte-Kennungen des Baukastens bleiben gültig und sind die erste Wahl für ihre 3D-Form
+  for (const id of ['floor', 'wall', 'box', 'bar', 'bars', 'ring', 'db', 'bb', 'kb', 'bandx', 'bandh', 'band', 'loop', 'cable']) assert.equal(gearOfProp(id).id, id);
+  const balls = gearGroups().find((x) => x[0] === 'Bälle & Rollen')[1]; assert.ok(balls.some((x) => x[0] === 'ball' && x[1] === 'Gymnastikball'));
+  assert.ok(gearOf('ball').pos.length >= 3 && gearOf('bandx').pos.length === 5, 'Positionen');
+  // ältere Übungen ohne m.gr: Geräte werden aus den 3D-Formen abgeleitet
+  assert.deepEqual(gearsOf({ p: [['floor'], ['bandv', 100, 8], ['db']] }), ['floor', 'bandx', 'db']);
+  assert.deepEqual(gearsOf({ gr: ['mat', 'plyo'], p: [['floor'], ['box', 40, 66, 22]] }), ['mat', 'plyo']);
+  assert.deepEqual(eqOf({ gr: ['mat', 'ball'], p: [['floor'], ['ball', 0.3]] }), ['ball']);
+});

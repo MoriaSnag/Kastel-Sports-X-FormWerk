@@ -4,15 +4,14 @@
 // rechnet mit denselben Maßen und derselben Gelenk-Lösung. So zeigen alle Ansichten und die Vorschau genau dasselbe.
 import { moveByKey, moveKeys, moveName, joints } from './anim.js';
 import { ROM, GIRDLE, reachOver } from './rom.js';
+import { gearGroups, gearOf, gearsOf, RES } from './gear.js';
 
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie', anc: 'Befestigung' };
 // Gelenk → Endpunkt, Art
 const LIMB = { e: ['ha', 'arm'], e2: ['ha2', 'arm'], k: ['f', 'leg'], k2: ['f2', 'leg'] };
 const JOF = { ha: 'e', ha2: 'e2', f: 'k', f2: 'k2' };
 const VB = [-15, -22, 130, 122];
-const GEAR = [['Untergrund und Halt', [['floor', 'Boden'], ['wall', 'Wand'], ['box', 'Bank'], ['bar', 'Stange'], ['bars', 'Barren'], ['ring', 'Ringe']]],
-  ['Gewichte', [['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell']]],
-  ['Bänder und Zug', [['bandx', 'Band, befestigt'], ['bandh', 'Band zwischen den Händen'], ['band', 'Band unter dem Fuß'], ['loop', 'Miniband um die Knöchel'], ['cable', 'Kabelzug']]]];
+const GEAR = gearGroups(); // aus dem Geräte-Verzeichnis js/gear.js
 const FLEX = ROM.flex;
 const STEPS = ['Vorlage', 'Gerät', 'Haltung', 'Ablauf'];
 const QUICK = ['Kniebeuge', 'Liegestütz', 'Rudern', 'Brücke', 'Plank', 'Band', 'Dehn'];
@@ -245,13 +244,18 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
       ${seg('ancs', [['f', 'Vor dir'], ['b', 'Hinter dir']], p[1] >= m.a.h[0] ? 'f' : 'b')}
       <p class="hint">Oder zieh die Raute im Bild genau dorthin, wo es bei dir hängt.</p></div>`;
   };
+  // Position eines Geräts (Ball: Hände/Wand/unter dem Po/unter den Füßen, Rolle: Körperstelle) und was es ist (Widerstand, Kontakt)
+  const posBox = () => gearsOf(m).map((id) => { const g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p || g.prop === 'floor') return '';
+    const pk = g.prop === 'ball' ? p[2] || 'hand' : g.prop === 'roll' ? p[2] || 'thigh' : null, pos = pk && g.pos ? `<h3>${g.n}: Wo?</h3>${seg('gpos', g.pos.map(([k, t]) => [id + ':' + k, t]), id + ':' + (g.prop === 'ball' && pk === 'hand' && m.p.some((x) => x[0] === 'wall') ? 'wall' : pk))}` : '';
+    return `<div class="edgear">${pos}<p class="hint"><b>${g.n}</b> · Widerstand: ${RES[g.res]} · Kontakt: ${g.con.join(', ')}${g.prop !== g.id && !['mat'].includes(g.id) ? ' · wird als ähnliche Form gezeigt' : ''}</p></div>`; }).join('');
   const content = () => {
     if (step === 0) return `${opt.capture ? `<button class="btn edcam" data-ed="cam">📹 Mich aufnehmen<small>Mach die Übung vor der Kamera – daraus entsteht die Figur</small></button><p class="edor">oder</p>` : ''}<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
       <input class="edq" type="search" placeholder="z. B. Kniebeuge, Rudern, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
       <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
       <div id="ed_tpl" class="edtpl">${tplRes()}</div>`;
-    if (step === 1) return `<p class="hint">Was brauchst du für die Übung? Tippe an, was dazugehört.</p>${stageBox()}${ancBox()}
-      ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${m.p.some((x) => x[0] === g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`;
+    if (step === 1) { const has = gearsOf(m); return `<p class="hint">Was brauchst du für die Übung? Tippe an, was dazugehört.</p>${stageBox()}${ancBox()}
+${posBox()}
+      ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${has.includes(g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`; }
     if (step === 2) return `${note ? `<p class="ednote">${note}</p>` : ''}${seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
       ${stageBox()}
       <p class="hint">Zieh die Punkte dorthin, wo ${pose === 'a' ? 'die Bewegung beginnt' : 'sie endet'}. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : 'Starthaltung'}.</p>
@@ -332,7 +336,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   host.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-ed]'); if (!el) return;
     const v = el.dataset.v, o = pose === 'a' ? 'b' : 'a', d = D(), act = el.dataset.ed;
-    if (['copy', 'swap', 'two', 'flip', 'gear', 'hold', 'speed', 'anch', 'ancs'].includes(act)) snap();
+    if (['copy', 'swap', 'two', 'flip', 'gear', 'hold', 'speed', 'anch', 'ancs', 'gpos'].includes(act)) snap();
     switch (act) {
       case 'step': step = +v; if (step !== 2 && step !== 1 && sel === 'anc') sel = 'ha'; ev.preventDefault(); full(); host.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
       case 'cam': ev.preventDefault(); opt.capture((r) => {
@@ -359,18 +363,26 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
         for (const P of [m.a, m.b]) { const J = joints3(m, P, d); for (const j of [v, v + '2']) if (P[j]) { const L = J[j], ax = nrm(sub(L.e, L.root)), f = add(L.root, mul(ax, dot(sub(L.j, L.root), ax))); P[j] = store(sub(mul(f, 2), L.j), j, d); } fix(m, P, d); }
         break;
       case 'gear': {
-        const i = m.p.findIndex((x) => x[0] === v);
-        if (i >= 0) m.p.splice(i, 1);
+        // v = Geräte-id aus js/gear.js; gespeichert wird die 3D-Form in m.p (wie bisher) und die Auswahl in m.gr (neu, optional)
+        const g = gearOf(v), has = gearsOf(m), drop = (id) => { const q = gearOf(id), k = m.p.findIndex((x) => x[0] === q.prop || (q.forms || []).includes(x[0])); if (k >= 0) m.p.splice(k, 1); };
+        if (has.includes(v)) { drop(v); m.gr = has.filter((x) => x !== v); }
         else {
           const A = m.a, a3 = pt3(A, 'ha', d), b3 = pt3(m.b, 'ha', d), dir = len(sub(a3, b3)) > 2 ? nrm(sub(a3, b3)) : [1, 0, 0];
-          const fx = add(a3, mul(dir, 30)), cx = add(a3, mul(dir, 40));
-          const addp = { floor: ['floor'], bar: ['bar', A.ha[0], A.ha[1]], bars: ['bars', A.ha[0], A.ha[1]], box: ['box', r1(A.h[0] - 14), r1(A.h[1] + 4), 28], wall: ['wall', r1(Math.min(A.h[0], A.s[0]) - 6)],
-            ring: ['ring'], db: ['db'], bb: ['bb'], kb: ['kb'], band: ['band'], bandh: ['bandh'], loop: ['loop'], bandx: ['bandx', r1(fx[0]), r1(Math.min(88, fx[1])), r2(fx[2] * d.U)], cable: ['cable', r1(cx[0]), r1(cx[1])] }[v];
-          m.p.push(addp); if (v === 'bandx' || v === 'cable') sel = 'anc';
+          const fx = add(a3, mul(dir, 30)), cx = add(a3, mul(dir, 40)), same = has.filter((x) => gearOf(x).prop === g.prop); same.forEach(drop);
+          const bx = (dy, w) => ['box', r1(A.h[0] - w / 2), r1(Math.min(86, A.h[1] + dy)), w];
+          const addp = { floor: ['floor'], water: ['water', r1(A.s[1])], bar: ['bar', A.ha[0], A.ha[1]], bars: ['bars', A.ha[0], A.ha[1]], grip: ['grip', A.ha[0], A.ha[1]], wall: ['wall', r1(Math.min(A.h[0], A.s[0]) - 6)],
+            box: v === 'plyo' ? ['box', r1(A.f[0] + 6), 66, 22] : v === 'step' ? ['box', r1(A.f[0] + 6), 82, 18] : v === 'stool' ? bx(4, 16) : bx(4, 28),
+            ring: ['ring'], db: ['db'], bb: ['bb'], kb: ['kb'], band: ['band'], bandh: ['bandh'], loop: ['loop'], rope: ['rope'], wheel: ['wheel'], roll: ['roll', r1(A.h[0] + 8), 'thigh'], ball: ['ball', ...(g.arg || [0.12])],
+            bandx: ['bandx', r1(fx[0]), r1(Math.min(88, fx[1])), r2(fx[2] * d.U)], cable: ['cable', r1(cx[0]), r1(cx[1])] }[g.prop];
+          m.p.push(addp); m.gr = [...has.filter((x) => !same.includes(x)), v]; if (g.prop === 'bandx' || g.prop === 'cable') sel = 'anc';
         }
+        if (!m.gr.length) delete m.gr;
         if (!anc() && sel === 'anc') sel = 'ha';
         fix(m, m.a, d); fix(m, m.b, d); break;
       }
+      case 'gpos': { const [id, k] = v.split(':'), g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p) return;
+        if (g.prop === 'ball') { const wi = m.p.findIndex((x) => x[0] === 'wall'); if (k === 'wall') { delete p[2]; p.length = 2; if (wi < 0) m.p.push(['wall', r1(Math.max(m.a.ha[0], m.b.ha ? m.b.ha[0] : 0) + 10)]); } else { if (k === 'hand') p.length = 2; else p[2] = k; } } else p[2] = k;
+        break; }
       case 'hold': if (+v) { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } if (m.dur) { const t = SPEED[speed()][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; } break;
       case 'speed': { const t = SPEED[v][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; break; }
       // eine Blickrichtung für beides: Bearbeitungsfigur und laufende Vorschau (Oben gibt es nur zum Bearbeiten)
