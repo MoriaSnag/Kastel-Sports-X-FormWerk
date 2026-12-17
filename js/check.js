@@ -1,7 +1,7 @@
 // Technik-Check: Kamera + Körperpunkt-Erkennung (MediaPipe Pose, läuft nur auf dem Gerät) + Auswertung aus pose.js.
 // Es wird kein Video gespeichert oder gesendet; nur ein Standbild der auffälligsten Wiederholung bleibt bis zum Schließen im Speicher.
 import { Tracker, kindOf, kindInfo, TEXT } from './pose.js';
-import { poseOf, derive } from './capture.js';
+import { poseOf, derive, recorder } from './capture.js';
 
 let X = null, R = null; // Kontext aus app.js, laufender Check
 let PL = null;
@@ -111,9 +111,9 @@ export async function capture(cb) {
   el.innerHTML = `<canvas id="chkc"></canvas><video id="chkv" playsinline muted></video>
     <div class="chkt"><button class="ic" data-a="capx" aria-label="Abbrechen">✕</button><b>Übung aufnehmen</b><button class="ic" data-a="capflip" aria-label="Kamera wechseln">⟲</button></div>
     <div class="chkn" hidden><b id="chkn">3</b><small id="capu">gleich</small></div><p id="chkh" class="chkh">Lade Erkennung …</p>
-    <div class="chkb"><p class="chks" id="caps">Stell das Handy so auf, dass dein ganzer Körper im Bild ist – am besten von der Seite. Geh in die Starthaltung.</p><button class="btn big" data-a="capgo" id="capb" disabled>Aufnahme starten</button></div>`;
+    <div class="chkb"><p class="chks" id="caps">Stell das Handy auf und geh so weit zurück, dass dein ganzer Körper im Bild ist. Die Aufnahme startet und endet von selbst.</p><div class="capm" id="capm">${capModes()}</div><button class="btn big" data-a="capgo" id="capb" disabled>Jetzt starten</button></div>`;
   document.body.appendChild(el);
-  C = { el, cb, face: 'user', t0: performance.now(), frames: [], rec: 0, last: -1 };
+  C = { el, cb, face: 'user', t0: performance.now(), rec: 0, last: -1, R: recorder(capOpt()) };
   const feed = window.__poseFeed;
   try { if (!feed) { C.stream = await camera(C.face); const v = $('#chkv'); v.srcObject = C.stream; try { await v.play(); } catch (err) { /* startet beim Tippen */ } } } catch (err) { capClose(); return X.toast('Kamera nicht verfügbar – bitte den Zugriff erlauben'); }
   try { if (!feed) await model(); } catch (err) { capClose(); return X.toast('Erkennung konnte nicht geladen werden'); }
@@ -138,23 +138,35 @@ function capLoop() {
     for (const [a, b] of BONES) if (ok(a) && ok(b)) { g.beginPath(); g.moveTo(lm[a].x * vw, lm[a].y * vh); g.lineTo(lm[b].x * vw, lm[b].y * vh); g.stroke(); }
   }
   g.restore();
-  const h = $('#chkh'), btn = $('#capb');
-  if (C.rec === 0) { h.textContent = J ? 'Erkannt – geh in die Starthaltung und tippe auf Start' : 'Ich sehe dich noch nicht ganz – Schultern, Hüfte, Arme und Beine müssen im Bild sein'; h.className = 'chkh' + (J ? ' ok' : ''); btn.disabled = !J; }
-  else if (C.rec === 1) { const left = 3 - (now - C.tr) / 1000; $('#chkn').textContent = Math.max(1, Math.ceil(left)); if (left <= 0) { C.rec = 2; C.tr = now; X.beep([784]); speak('Los'); $('#capu').textContent = 'Sek'; h.textContent = 'Aufnahme läuft – mach 2 bis 3 saubere Wiederholungen'; h.className = 'chkh ok'; btn.textContent = 'Fertig'; btn.disabled = false; $('#caps').textContent = 'Bei einer Halteübung: Haltung einnehmen und kurz halten.'; } }
-  else if (C.rec === 2) { const t = (now - C.tr) / 1000; $('#chkn').textContent = Math.floor(t); if (fresh && J) C.frames.push({ t, J }); if (t >= 15) capDone(); }
+  // Ablauf (capture.js recorder): Körper sicher im Bild → Ansage + Countdown → Aufnahme → endet von selbst
+  const h = $('#chkh'), btn = $('#capb'), R = C.R, ev = fresh ? R.push((now - C.t0) / 1000, lm, J) : '', auto = !R.manual;
+  if (ev === 'seen') { $('.cap .chkn').hidden = false; $('#capm').hidden = true; btn.disabled = true; X.beep([520]); if (auto) speak('Ich sehe dich. Geh in die Starthaltung. Aufnahme startet in 3, 2, 1'); }
+  if (ev === 'lost') { $('.cap .chkn').hidden = true; $('#capm').hidden = false; speak('Ich sehe dich nicht mehr ganz'); }
+  if (ev === 'go') { X.beep([784]); if (!auto) speak('Los'); $('#capu').textContent = R_HOLD() ? 'Sek' : 'Wdh'; btn.textContent = 'Fertig'; btn.disabled = false; $('#caps').textContent = R_HOLD() ? 'Haltung einnehmen und halten – die Aufnahme endet von selbst.' : `Mach ${capOpt().reps} saubere Wiederholungen – danach endet die Aufnahme von selbst.`; }
+  if (ev === 'done') return capDone();
+  if (R.st === 'wait') { h.textContent = J ? 'Fast – geh noch etwas zurück, bis auch Hände und Füße im Bild sind' : 'Ich sehe dich noch nicht ganz – der ganze Körper muss im Bild sein'; h.className = 'chkh'; btn.disabled = !J; }
+  else if (R.st === 'count') { $('#chkn').textContent = R.lead ? '👀' : Math.max(1, Math.ceil(R.left)); h.textContent = 'Ich sehe dich – geh in die Starthaltung'; h.className = 'chkh ok'; }
+  else if (R.st === 'rec') { $('#chkn').textContent = R_HOLD() ? Math.floor(R.t) : R.reps; h.textContent = 'Aufnahme läuft'; h.className = 'chkh ok'; }
+  C.rec = R.st === 'rec' ? 2 : R.st === 'count' ? 1 : 0;
 }
+const MODES = [['1', '1 ×'], ['3', '3 ×'], ['5', '5 ×'], ['h5', 'Halten 5 s'], ['h10', 'Halten 10 s']];
+let capMode = '3';
+const capOpt = () => (capMode[0] === 'h' ? { hold: +capMode.slice(1), lead: 3.2 } : { reps: +capMode, lead: 3.2 }), R_HOLD = () => capMode[0] === 'h';
+const capModes = () => MODES.map(([v, t]) => `<button class="chip${v === capMode ? ' on' : ''}" data-a="capn" data-v="${v}">${t}</button>`).join('');
 function capDone() {
-  if (!C || C.rec !== 2) return; const r = derive(C.frames), cb = C.cb; capClose();
+  if (!C || C.R.st !== 'done') return; const R = C.R, r = R.frames.length ? derive(R.frames) : { ok: false, why: 'Du warst zu kurz im Bild. Bleib bis zum Ende der Bewegung ganz im Bild.' }, cb = C.cb; capClose();
   if (!r.ok) return X.toast(r.why);
-  X.beep([784, 988]); cb(r);
+  if (R_HOLD()) { r.hold = true; r.B = r.A; r.reps = 0; r.dur = 0; }
+  X.beep([784, 988]); speak('Fertig, danke'); cb(r);
 }
 
 export const supported = (e) => !!kindOf(e);
 export function install(ctx) {
   X = ctx;
   Object.assign(ctx.A, {
-    capx: () => capClose(), capdone: () => capDone(),
-    capgo: () => { if (!C) return; if (C.rec === 2) return capDone(); if (C.rec) return; C.rec = 1; C.tr = performance.now(); $('.cap .chkn').hidden = false; $('#capb').disabled = true; $('#chkh').textContent = 'Gleich geht es los – bleib in der Starthaltung'; X.beep([520]); },
+    capx: () => capClose(),
+    capgo: () => { if (!C) return; const R = C.R; if (R.st === 'rec') { R.stop(); return capDone(); } if (R.st !== 'wait') return; R.start((performance.now() - C.t0) / 1000); $('.cap .chkn').hidden = false; $('#capm').hidden = true; $('#capb').disabled = true; X.beep([520]); },
+    capn: (d) => { if (!C || C.R.st !== 'wait') return; capMode = d.v; C.R = recorder(capOpt()); $('#capm').innerHTML = capModes(); },
     capflip: async () => { if (!C || window.__poseFeed) return; if (C.stream) C.stream.getTracks().forEach((t) => t.stop()); C.face = C.face === 'user' ? 'environment' : 'user'; try { C.stream = await camera(C.face); const v = $('#chkv'); v.srcObject = C.stream; await v.play(); } catch (e) { capClose(); ctx.toast('Kamera nicht verfügbar'); } },
     chk: (d) => open(ctx.X(d.id)), chkx: () => close(), chkdone: () => done(),
     chkflip: async () => { if (!R || window.__poseFeed) return; stopCam(); R.face = R.face === 'user' ? 'environment' : 'user'; try { R.stream = await camera(R.face); const v = $('#chkv'); v.srcObject = R.stream; await v.play(); } catch (e) { close(); ctx.toast('Kamera nicht verfügbar'); } },

@@ -545,3 +545,39 @@ test('Gelenk-Tabelle: Schulter-Reichweite, Armkreis und Kreis-Bewegungen (loop)'
   for (const k of ['armcirc', 'wrist', 'wallball']) { const m = moveByKey(k); assert.ok(m.loop && m.k.length >= 7, k + ': Kreis mit mindestens 8 Haltungen'); assert.deepEqual(joints(m, 0).raw.ha, joints(m, 0.99999).raw.ha.map((x, i) => +x.toFixed(1) === +joints(m, 0).raw.ha[i].toFixed(1) ? joints(m, 0).raw.ha[i] : x), k + ': endet am Anfang');
     const d = m.dur; assert.ok(phase(m, d * 0.25) < phase(m, d * 0.5) && phase(m, d * 0.5) < phase(m, d * 0.75), k + ': läuft ohne Umkehr'); }
 });
+
+test('Aufnahme: stehende Armübung bleibt stehend, Start und Ende von selbst, Hinein- und Hinausgehen zählt nicht', async () => {
+  const { poseOf, derive, recorder, fullBody } = await import('../js/capture.js'), { fake } = await import('../js/pose.js');
+  // (a) von vorn gefilmt, Arme seitlich heben; die geschätzte Tiefe rauscht stark (Schultern scheinbar weit vor der Hüfte)
+  const front = (up, noise = -0.9) => { const lm = [...Array(33)].map(() => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.1 })), set = (i, x, y, z = 0) => { lm[i] = { x, y, z, visibility: 0.95 }; };
+    const a = up * Math.PI / 2; for (const [sg, o] of [[-1, 0], [1, 1]]) { const sx = 0.5 + sg * 0.1; set(11 + o, sx, 0.3, noise); set(23 + o, 0.5 + sg * 0.06, 0.55); set(25 + o, 0.5 + sg * 0.06, 0.72); set(27 + o, 0.5 + sg * 0.06, 0.9); set(29 + o, 0.5 + sg * 0.06, 0.92); set(31 + o, 0.5 + sg * 0.07, 0.93, -0.1);
+      set(13 + o, sx + sg * 0.11 * Math.sin(a), 0.3 + 0.11 * Math.cos(a), noise); set(15 + o, sx + sg * 0.22 * Math.sin(a), 0.3 + 0.22 * Math.cos(a), noise); } set(0, 0.5, 0.2, noise); return lm; };
+  const J0 = poseOf(front(0)); assert.ok(J0 && J0.stand, 'als stehend erkannt');
+  assert.ok(J0.s[1] - J0.h[1] > 0.9 && Math.abs(J0.s[0] - J0.h[0]) < 0.2, 'Rumpf steht senkrecht, nicht nach vorn gekippt');
+  const fr = []; for (let i = 0; i < 150; i++) { const t = i / 30; fr.push({ t, J: poseOf(front(t < 0.6 ? 0 : (1 - Math.cos((t - 0.6) * 2 * Math.PI / 2)) / 2)) }); }
+  const r = derive(fr); assert.ok(r.ok && !r.hold, 'Bewegung erkannt');
+  for (const P of [r.A, r.B]) { assert.ok(P.s[1] - P.h[1] > 0.9 && Math.abs(P.s[0] - P.h[0]) < 0.2, 'Start und Ende stehen'); assert.ok(P.f[1] < 0.3 && P.h[1] > 1.2, 'Füße am Boden, Hüfte oben'); }
+  assert.ok(r.B.ha[1] - r.A.ha[1] > 0.5, 'Hände gehen nach oben');
+  // fehlende Füße: stehend annehmen
+  const cut = front(0); for (const i of [27, 28, 29, 30, 31, 32]) cut[i].visibility = 0.1; const Jc = poseOf(cut); assert.ok(Jc && Jc.stand && Jc.h[1] > 1.2, 'ohne Füße: steht');
+  // (b) Start von selbst, Ende nach 3 Wiederholungen
+  const run = (o, feed, T = 30) => { const R = recorder(o), ev = []; for (let i = 0; i < T * 30 && R.st !== 'done'; i++) { const t = i / 30, lm = feed(t, R), e = R.push(t, lm, lm ? poseOf(lm) : null); if (e) ev.push([e, +t.toFixed(2)]); } return { R, ev }; };
+  let t0 = null; const squat = (t, R) => { if (R.st !== 'rec') { t0 = null; return fake('squat', 0); } if (t0 == null) t0 = t; const s = t - t0 - 0.7; return fake('squat', s < 0 ? 0 : (1 - Math.cos(s * 2 * Math.PI / 2.4)) / 2); };
+  assert.ok(fullBody(fake('squat', 0)));
+  const b = run({ reps: 3, lead: 1 }, squat);
+  assert.deepEqual(b.ev.map((e) => e[0]), ['seen', 'go', 'done']); assert.equal(b.R.why, 'reps'); assert.equal(b.R.reps, 3);
+  assert.ok(b.ev[0][1] >= 0.8 && b.ev[1][1] - b.ev[0][1] >= 3.9, 'erst sicher erkannt, dann Ansage und Countdown');
+  const rb = derive(b.R.frames); assert.ok(rb.ok && rb.reps === 3 && rb.B.h[1] < rb.A.h[1] - 0.4, 'drei Wiederholungen, Hüfte geht tiefer');
+  // Halten: endet nach der eingestellten Zeit; Stillstand nach einer Wiederholung beendet auch
+  const h = run({ hold: 5, lead: 0 }, () => fake('squat', 0)); assert.equal(h.R.why, 'hold'); assert.ok(derive(h.R.frames).hold);
+  t0 = null; const one = run({ reps: 3, lead: 0 }, (t, R) => { if (R.st !== 'rec') { t0 = null; return fake('squat', 0); } if (t0 == null) t0 = t; const s = t - t0 - 0.7; return fake('squat', s < 0 || s > 2.4 ? 0 : (1 - Math.cos(s * 2 * Math.PI / 2.4)) / 2); });
+  assert.equal(one.R.why, 'still'); assert.equal(one.R.reps, 1);
+  // (c) Hineingehen (Füße noch nicht im Bild) startet nichts; Hinausgehen nach zwei Wiederholungen beendet und zählt nicht mit
+  t0 = null; const walk = (t, R) => { if (t < 2) { const lm = fake('squat', 0); for (const p of lm) if (p.visibility > 0.5) p.x += 0.6 - t * 0.3; return lm; }
+    if (R.st !== 'rec') { t0 = null; return fake('squat', 0); } if (t0 == null) t0 = t; const s = t - t0 - 0.7; if (s < 4.8) return fake('squat', s < 0 ? 0 : (1 - Math.cos(s * 2 * Math.PI / 2.4)) / 2);
+    const lm = fake('squat', 0); for (const p of lm) if (p.visibility > 0.5) p.x += (s - 4.8) * 0.5; return lm; };
+  const c = run({ reps: 5, lead: 0 }, walk);
+  assert.ok(c.ev[0][0] === 'seen' && c.ev[0][1] >= 1.5, 'startet erst, wenn der ganze Körper eine Weile im Bild ist'); assert.equal(c.R.why, 'weg'); assert.equal(c.R.reps, 2);
+  const rc = derive(c.R.frames); assert.ok(rc.ok && rc.reps === 2, 'nur die zwei Wiederholungen');
+  const last = c.R.frames[c.R.frames.length - 1].J; assert.ok(Math.abs(last.h[1] - rc.A.h[1]) < 0.15, 'Ausschnitt endet in der Starthaltung');
+});

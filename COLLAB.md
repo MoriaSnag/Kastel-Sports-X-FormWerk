@@ -36,6 +36,7 @@ Jeder Claude liest diese Datei vor dem ersten Schritt und hält „Laufende Arbe
 | Moria | `claude/supersatz-gruppen` | v2.19.0: Supersatz/Zirkel per Klammer (einzelne Übungen verbinden), ganzer Tag als Zirkel bleibt als Option | `js/app.js` (Plan-Seite, `logSet`, Training, Übersicht), `js/coach.js` (Begriffe), `style.css` (Block v2.19), `tools/e2e.cjs` |
 | Alex | `claude/kleidung` | v2.23.0: Auftrag „Baukasten 2.0“ Paket A – Sportkleidung für beide Figuren auch im Studio-Stil (danach B Anatomie, C Aufnahme, D Gerätemodell, E Bewegungsarten, F 3D-Bearbeitung, G Text → Übung; je eigener PR) | `js/body.js` (`dress`), `js/app.js` (`look`, `figCard`) |
 | Alex | `claude/anatomie` (baut auf `claude/kleidung` auf) | v2.24.0: Paket B – Gelenk-Tabelle `js/rom.js`, Schulter-Reichweite, Kreis-Bewegungen | `js/rom.js` (neu), `js/body.js` (`limb`, `pose`), `js/anim.js` (`armcirc`, `wrist`, `wallball`, `phase`), `js/editor.js` (Anschlag), `tools/gelenke.*` |
+| Alex | `claude/aufnahme` (baut auf `claude/anatomie` auf) | v2.25.0: Paket C – Aufnahme startet/endet von selbst, Fehler „stehend wird liegend“ | `js/capture.js`, `js/check.js` (Aufnahme-Fenster), `style.css` (`.capm`) |
 
 ## Wichtig zu wissen
 - Beide Apps liegen auf derselben Herkunft `moriasnag.github.io`: localStorage-Schlüssel `formwerk.save` und die Service-Worker-Caches `formwerk-v*` teilen sich Hauptordner, `kastel-sports/` und das alte Repo `kastel-sports-`. Darum Änderungen an `js/store.js` immer abwärtskompatibel halten (Felder beider Apps erhalten).
