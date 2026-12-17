@@ -2,8 +2,8 @@
 // Eine Haltung wird als echtes 3D-Modell gerechnet (vorwärts x, Höhe y wie in anim.js, seitlich = dritte Zahl in Metern).
 // Seite, Vorne, Hinten und Oben sind nur Blickrichtungen auf dasselbe Modell, und die 3D-Figur (body.js, m.ed = 1)
 // rechnet mit denselben Maßen und derselben Gelenk-Lösung. So zeigen alle Ansichten und die Vorschau genau dasselbe.
-import { moveByKey, moveKeys, moveName, joints } from './anim.js';
-import { ROM, GIRDLE, reachOver } from './rom.js';
+import { moveByKey, moveKeys, moveName, joints, keyTimes } from './anim.js';
+import { ROM, GIRDLE, TOL, JOINT_ROM, reachOver } from './rom.js';
 import { gearGroups, gearOf, gearsOf, RES } from './gear.js';
 
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie', anc: 'Befestigung' };
@@ -229,6 +229,62 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     return tag + warn + gear(P, J) + `<g class="ghost">${figure(O, JO)}</g><g class="bd">${figure(P, J)}</g>` + hd + ah + lab;
   };
   const seg = (id, opts, cur) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-ed="${id}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  // ---------- 3D-Bearbeitung: Körperteil an der Figur antippen, Regler in Alltagssprache (Grenzen aus JOINT_ROM) ----------
+  let mode3 = true, part = 'e', sliding = 0, warn3 = ''; try { mode3 = localStorage.getItem('ks.ed3d') !== '0'; } catch (e) { /* ohne Speicher */ }
+  const exId = (preview.match(/data-ex="([^"]+)"/) || [])[1], memo = {}, RJ = JOINT_ROM, RAD = Math.PI / 180;
+  const phase3 = () => (m.k && m.k.length ? Math.min(0.9999, keyTimes(m)[order().indexOf(pose)]) : pose === 'b' ? 1 : 0);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const turn = (v, ax, a) => add(add(mul(v, Math.cos(a)), mul(cross(ax, v), Math.sin(a))), mul(ax, dot(ax, v) * (1 - Math.cos(a))));
+  const perp = (v, u) => { const w = sub(v, mul(u, dot(v, u))); return len(w) > 1e-3 ? nrm(w) : null; };
+  const acosd = (x) => Math.acos(Math.max(-1, Math.min(1, x))) / RAD;
+  /** Rumpf-Rahmen einer Haltung im Baukasten-Raum (x vorn, y unten, z seitlich). */
+  const frame = (P) => { const up = nrm([P.s[0] - P.h[0], P.s[1] - P.h[1], 0]); return { up, dn: mul(up, -1), fw: [-up[1], up[0], 0] }; };
+  const bendRef = (j, F, u) => (ARM(j) ? perp(F.fw, u) || F.up : perp(mul(F.fw, -1), u) || F.dn);
+  /** Arm/Bein als Winkel: el = heben (0 = hängt), dir = Richtung (0 = vorn, 90 = zur Seite), bend = Ellbogen/Knie, rot = Unterarm/-schenkel schwenken. */
+  const limbVals = (P, j) => { const L = joints3(m, P)[j], F = frame(P), out = [0, 0, SIDE(j)], u = nrm(sub(L.j, L.root)), f = nrm(sub(L.e, L.j)), hz = [dot(u, F.fw), dot(u, out)];
+    const el = acosd(dot(u, F.dn)), bend = acosd(dot(u, f)), fd = perp(f, u), n0 = bendRef(j, F, u), sg = (ARM(j) ? -1 : 1) * SIDE(j);
+    const v = { el, dir: Math.hypot(hz[0], hz[1]) > 0.06 ? Math.atan2(hz[1], hz[0]) / RAD : memo[j + 'dir'] ?? 0, bend, rot: fd && bend > 4 ? sg * Math.atan2(dot(cross(n0, fd), u), dot(n0, fd)) / RAD : memo[j + 'rot'] ?? 0 };
+    memo[j + 'dir'] = v.dir; memo[j + 'rot'] = v.rot; return v; };
+  const setLimb = (P, j, v) => { const d = D(), R = root3(P, j, d), F = frame(P), out = [0, 0, SIDE(j)], arm = ARM(j), end = LIMB[j][0], sg = (arm ? -1 : 1) * SIDE(j);
+    const u = nrm(add(mul(F.dn, Math.cos(v.el * RAD)), mul(add(mul(F.fw, Math.cos(v.dir * RAD)), mul(out, Math.sin(v.dir * RAD))), Math.sin(v.el * RAD))));
+    const n = turn(bendRef(j, F, u), u, sg * v.rot * RAD), f = add(mul(u, Math.cos(v.bend * RAD)), mul(n, Math.sin(v.bend * RAD)));
+    const J = add(R, mul(u, arm ? d.a1 : d.l1)), E = add(J, mul(f, arm ? d.a2 : d.l2)); if (hasFloor(m)) { E[1] = Math.min(E[1], 90); J[1] = Math.min(J[1], 90); }
+    P[end] = store(E, end, d); P[j] = store(J, j, d); memo[j + 'dir'] = v.dir; memo[j + 'rot'] = v.rot; fix(m, P, d); };
+  const torsoVals = (P) => ({ lean: Math.atan2(P.s[0] - P.h[0], P.h[1] - P.s[1]) / RAD, hip: 90 - P.h[1], sb: P.sb || 0 });
+  const setTorso = (P, v) => { const d = D(), T = Math.hypot(P.s[0] - P.h[0], P.s[1] - P.h[1]), h = [P.h[0], 90 - v.hip], s = [h[0] + T * Math.sin(v.lean * RAD), h[1] - T * Math.cos(v.lean * RAD)], dh = h[1] - P.h[1], ds = [s[0] - P.s[0], s[1] - P.s[1]];
+    for (const k of ['ha', 'ha2', 'e', 'e2']) if (P[k] && !(hasFloor(m) && P[k][1] >= 88)) { P[k][0] = r1(P[k][0] + ds[0]); P[k][1] = r1(P[k][1] + ds[1]); }
+    for (const k of ['k', 'k2']) if (P[k]) P[k][1] = r1(P[k][1] + dh / 2);
+    P.h = [r1(h[0]), r1(h[1])]; P.s = [r1(s[0]), r1(s[1])]; if (v.sb) P.sb = Math.round(v.sb); else delete P.sb; fix(m, P, d); };
+  /** Hüfte: das Bein kommt nur begrenzt hinter den Körper (Streckung) – Grad darüber. */
+  const hipOver = (P) => { const J = joints3(m, P), F = frame(P); let r = -90; for (const j of ['k', 'k2']) { const u = nrm(sub(J[j].j, J[j].root)), b = dot(u, F.fw); if (b < 0) r = Math.max(r, Math.asin(Math.min(1, -b)) / RAD - RJ.huefte.ext); } return r; };
+  const SL = {
+    arm: [['el', 'Arm heben', 0, RJ.schulter.flex], ['dir', 'Richtung: vor den Körper · nach vorn · zur Seite · nach hinten', -RJ.schulter.hadd, 90 + RJ.schulter.habd], ['bend', 'Ellbogen beugen', 0, RJ.ellbogen.flex], ['rot', 'Unterarm schwenken: innen · außen', -RJ.schulter.innen, RJ.schulter.aussen], ['wr', 'Handgelenk: strecken · beugen', -RJ.hand.ext, RJ.hand.flex], ['pr', 'Hand drehen: Handfläche unten · oben', -RJ.ellbogen.pro, RJ.ellbogen.sup]],
+    leg: [['el', 'Bein heben', 0, RJ.huefte.flex], ['dir', 'Richtung: nach innen · nach vorn · zur Seite · nach hinten', -RJ.huefte.add, 180], ['bend', 'Knie beugen', 0, RJ.knie.flex], ['rot', 'Unterschenkel schwenken: innen · außen', -RJ.huefte.innen, RJ.huefte.aussen], ['fr', 'Fuß drehen: innen · außen', -RJ.huefte.innen, RJ.huefte.aussen]],
+    torso: [['lean', 'Oberkörper: zurücklehnen · aufrecht · vorbeugen · liegen', -RJ.ws.ext, 180], ['hip', 'Hüfte: tiefer · höher', 3, 44], ['sb', 'Zur Seite neigen', -RJ.ws.seit, RJ.ws.seit]],
+  };
+  const kindOf = (pt) => (pt === 'torso' ? 'torso' : ARM(pt) ? 'arm' : 'leg');
+  const vals3 = () => { const P = getP(); return part === 'torso' ? torsoVals(P) : { ...limbVals(P, part), wr: P.wr || 0, pr: P.pr || 0, fr: P.fr || 0 }; };
+  const sideName = (j) => { const cv = host.querySelector('canvas.ed3'), near = cv && cv._pts ? cv._pts.near : 'l', left = (near === 'l') === !j.endsWith('2'); return left ? 'Linke' : 'Rechte'; };
+  const partName = (pt) => (pt === 'torso' ? 'Rumpf' : `${sideName(pt)}${ARM(pt) ? 'r Arm' : 's Bein'}`);
+  const sliders3 = () => { const v = vals3(); return SL[kindOf(part)].map(([k, t, a, b]) => `<label class="fld ed3s">${t}: <b data-ed-jv="${k}">${Math.round(v[k])}${k === 'hip' ? '' : '°'}</b><input type="range" min="${a}" max="${b}" step="1" value="${Math.round(Math.max(a, Math.min(b, v[k])))}" data-ed-j="${k}"></label>`).join(''); };
+  const stage3 = () => `<div class="edtools">${tools()}</div><div class="ed3w"><div class="media anim fig"><canvas class="b3 ed3" data-ex="${exId}" data-live data-pick data-t="${phase3()}" width="8" height="8"></canvas><i class="ed3dot"></i></div></div>
+    <p class="hint">Tippe an der Figur an, was du bewegen willst – oder wähle es hier. Zum Drehen über die Figur wischen.</p>
+    <div class="chips ed3p">${['torso', 'e', 'e2', 'k', 'k2'].map((pt) => `<button class="chip ${pt === part ? 'on' : ''}" data-ed="part" data-v="${pt}">${partName(pt)}</button>`).join('')}</div>
+    <div id="ed3s">${sliders3()}</div>${warn3 ? `<p class="lab warn">${warn3}</p>` : ''}
+    ${part === 'torso' ? '' : `<div class="row"><button class="btn ghost" data-ed="mirror3">Auf die andere Seite übernehmen</button></div>`}`;
+  const upd3 = () => { const cv = host.querySelector('canvas.ed3'); if (cv) cv.dataset.t = phase3(); const s3 = host.querySelector('#ed3s'); if (s3 && !sliding) s3.innerHTML = sliders3(); };
+  /** Angetipptes Körperteil: nächstes Glied zu den gemerkten Gelenk-Punkten des Bilds (data-pick in body.js). */
+  const pick3 = (cv, x, y) => { const T = cv._pts; if (!T) return null; const q = T.p, n = T.near, f = n === 'l' ? 'r' : 'l';
+    const seg2 = (a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(x - a[0] - vx * t, (y - a[1] - vy * t) / 1.5); };
+    const chain = (...N) => Math.min(...N.slice(1).map((k, i) => seg2(q[N[i]], q[k])));
+    const D3 = { torso: chain('pelvis', 'spine_03', 'Head') + 0.012, e: chain('upperarm_' + n, 'lowerarm_' + n, 'hand_' + n), e2: chain('upperarm_' + f, 'lowerarm_' + f, 'hand_' + f) + 0.004, k: chain('thigh_' + n, 'calf_' + n, 'foot_' + n), k2: chain('thigh_' + f, 'calf_' + f, 'foot_' + f) + 0.004 };
+    const best = Object.keys(D3).sort((a, b) => D3[a] - D3[b])[0]; return D3[best] < 0.09 ? best : null; };
+  let tap3 = null;
+  host.addEventListener('pointerdown', (ev) => { const cv = ev.target.closest('canvas.ed3'); tap3 = cv ? [ev.clientX, ev.clientY] : null; });
+  host.addEventListener('pointerup', (ev) => { const cv = ev.target.closest('canvas.ed3'); if (!cv || !tap3 || Math.hypot(ev.clientX - tap3[0], ev.clientY - tap3[1]) > 8) return; const r = cv.getBoundingClientRect(), pt = pick3(cv, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); if (pt) { part = pt; warn3 = ''; full(); } });
+  // Markierung am gewählten Körperteil (folgt der Figur beim Drehen)
+  const dot3 = () => { const cv = host.querySelector('canvas.ed3'), el = host.querySelector('.ed3dot'); if (!host.isConnected) return; requestAnimationFrame(dot3); if (!cv || !el || !cv._pts) return; const T = cv._pts, sd = part.endsWith('2') ? (T.near === 'l' ? 'r' : 'l') : T.near, q = T.p[part === 'torso' ? 'spine_03' : (ARM(part) ? 'lowerarm_' : 'calf_') + sd]; el.style.left = q[0] * 100 + '%'; el.style.top = q[1] * 100 + '%'; el.style.opacity = 1; };
+  requestAnimationFrame(dot3);
   const kind = () => (m.hold ? 'halten' : (m.k && m.k.length) || seqUI ? 'ablauf' : 'hin');
   const speed = () => (kind() === 'ablauf' ? spd : m.dur ? (m.dur >= 4 ? 0 : m.dur <= 2 ? 2 : 1) : 1);
   // ---------- Ablauf: Haltungen als Kacheln (Start, Schritte, Ende) ----------
@@ -286,7 +342,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const posBox = () => gearsOf(m).map((id) => { const g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p || g.prop === 'floor') return '';
     const pk = g.prop === 'ball' ? p[2] || 'hand' : g.prop === 'roll' ? p[2] || 'thigh' : null, pos = pk && g.pos ? `<h3>${g.n}: Wo?</h3>${seg('gpos', g.pos.map(([k, t]) => [id + ':' + k, t]), id + ':' + (g.prop === 'ball' && pk === 'hand' && m.p.some((x) => x[0] === 'wall') ? 'wall' : pk))}` : '';
     return `<div class="edgear">${pos}<p class="hint"><b>${g.n}</b> · Widerstand: ${RES[g.res]} · Kontakt: ${g.con.join(', ')}${g.prop !== g.id && !['mat'].includes(g.id) ? ' · wird als ähnliche Form gezeigt' : ''}</p></div>`; }).join('');
-  const content = () => {
+  const content0 = () => {
     if (step === 0) return `${opt.capture ? `<button class="btn edcam" data-ed="cam">📹 Mich aufnehmen<small>Mach die Übung vor der Kamera – daraus entsteht die Figur</small></button><p class="edor">oder</p>` : ''}<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
       <input class="edq" type="search" placeholder="z. B. Kniebeuge, Rudern, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
       <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
@@ -295,7 +351,8 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
 ${posBox()}
       ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${has.includes(g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`; }
     if (step === 2) return `${note ? `<p class="ednote">${note}</p>` : ''}${m.k && m.k.length ? tiles() : seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
-      ${stageBox()}
+      ${mode3 && exId ? stage3() + `<button class="chip edmore" data-ed="emode" data-v="2d">Bisheriger Baukasten (2D)</button>` : stageBox() + twoD() + (exId ? `<button class="chip edmore" data-ed="emode" data-v="3d">Zur 3D-Bearbeitung</button>` : '')}`; };
+  const twoD = () => `
       <p class="hint">${pose[0] === 'k' ? 'Zieh die Punkte für diesen Schritt. Die blasse Figur ist der Schritt davor.' : `Zieh die Punkte dorthin, wo ${pose === 'a' ? 'die Bewegung beginnt' : 'sie endet'}. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : m.k && m.k.length ? 'Haltung davor' : 'Starthaltung'}.`}</p>
       <p class="edl">Blick</p>${seg('v2', VIEWS, vw)}
       ${pose[0] === 'k' ? '' : `<div class="row"><button class="btn ghost" data-ed="copy">${pose === 'a' ? 'Ende = Start' : 'Start = Ende'}</button><button class="btn ghost" data-ed="swap">Start ↔ Ende</button></div>`}
@@ -306,14 +363,13 @@ ${posBox()}
         <button class="chip ${m.a.f2 ? 'on' : ''}" data-ed="two" data-v="f2">Beine getrennt</button>
         <button class="chip" data-ed="flip" data-v="k">Knie andersrum</button>
         <button class="chip" data-ed="flip" data-v="e">Ellbogen andersrum</button></div>` : ''}`;
-    return `<p class="edl">Art der Übung</p>${seg('kind', [['hin', 'Hin und zurück'], ['halten', 'Halten'], ['ablauf', 'Ablauf']], kind())}${kind() === 'ablauf' ? flow() : ''}<p class="edl">Tempo</p>${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}`;
-  };
+  const content = () => { const c = content0(); return c == null ? `<p class="edl">Art der Übung</p>${seg('kind', [['hin', 'Hin und zurück'], ['halten', 'Halten'], ['ablauf', 'Ablauf']], kind())}${kind() === 'ablauf' ? flow() : ''}<p class="edl">Tempo</p>${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}` : c; };
   const panel = () => `${nav()}${content()}${next()}`;
   const svg = () => host.querySelector('.edstage');
-  const draw = () => { svg().innerHTML = stage(); const l = host.querySelector('#ed_lat'); if (l) l.innerHTML = lat(); };
+  const draw = () => { const sv = svg(); if (!sv) return upd3(); sv.innerHTML = stage(); const l = host.querySelector('#ed_lat'); if (l) l.innerHTML = lat(); };
   const retool = () => { const t = host.querySelector('.edtools'); if (t) t.innerHTML = tools(); };
   host.innerHTML = `${preview ? `<div class="edprev">${preview}</div>` : ''}<div class="edbody"></div>`;
-  const body = host.querySelector('.edbody'), full = () => { body.innerHTML = panel(); };
+  const body = host.querySelector('.edbody'), full = () => { host.classList.toggle('ed3on', step === 2 && mode3 && !!exId); body.innerHTML = panel(); };
   const pt = (ev) => { const r = svg().getBoundingClientRect(); return [VB[0] + (ev.clientX - r.left) / r.width * VB[2], VB[1] + (ev.clientY - r.top) / r.height * VB[3]]; };
   // zweite Seite (Arm/Bein) beim ersten Anfassen eigenständig machen
   const own = (k) => { if (!k.endsWith('2') || getP()[k]) return; const [e, j] = ARM(k) ? ['ha2', 'e2'] : ['f2', 'k2'], d = D(); for (const P of poses(m)) { P[e] = store(pt3(P, e, d), e, d); P[j] = store(hint3(P, j, d), j, d); } };
@@ -421,6 +477,10 @@ ${posBox()}
       case 'gpos': { const [id, k] = v.split(':'), g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p) return;
         if (g.prop === 'ball') { const wi = m.p.findIndex((x) => x[0] === 'wall'); if (k === 'wall') { delete p[2]; p.length = 2; if (wi < 0) m.p.push(['wall', r1(Math.max(m.a.ha[0], m.b.ha ? m.b.ha[0] : 0) + 10)]); } else { if (k === 'hand') p.length = 2; else p[2] = k; } } else p[2] = k;
         break; }
+      case 'emode': mode3 = v === '3d'; try { localStorage.setItem('ks.ed3d', mode3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
+      case 'part': part = v; warn3 = ''; ev.preventDefault(); full(); return;
+      case 'mirror3': { snap(); const P = getP(), far = part.endsWith('2'), b0 = BASE(part), end = LIMB[b0][0]; for (const Q of poses(m)) for (const k of [end, b0]) if (!Q[k + '2'] && Q[k]) Q[k + '2'] = Q[k].slice();
+        if (far) { P[end] = P[end + '2'].slice(); P[b0] = P[b0 + '2'].slice(); } else { P[end + '2'] = P[end].slice(); P[b0 + '2'] = P[b0].slice(); } fix(m, P, d); break; }
       case 'kind': snap(); pick = null;
         if (v === 'ablauf') { seqUI = true; delete m.hold; delete m.stay; delete m.th; if (!m.k) pose = 'a'; }
         else { seqUI = false; delete m.k; delete m.kd; delete m.loop; if (pose[0] === 'k') pose = 'a'; if (v === 'halten') { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } const t = SPEED[spd][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; }
@@ -456,6 +516,17 @@ ${posBox()}
   });
   host.addEventListener('input', (ev) => {
     if (ev.target.dataset.edQ != null) { q = ev.target.value; host.querySelector('#ed_tpl').innerHTML = tplRes(); return; }
+    if (ev.target.dataset.edJ) { // Regler der 3D-Bearbeitung
+      const key = ev.target.dataset.edJ, val = +ev.target.value, P = getP(), old = JSON.stringify(P); if (!sliding) { snap(); sliding = 1; retool(); }
+      if (part !== 'torso') own(LIMB[part][0]);
+      if (['wr', 'pr', 'fr'].includes(key)) { if (val) P[key] = val; else delete P[key]; }
+      else if (part === 'torso') setTorso(P, { ...torsoVals(P), [key]: val });
+      else setLimb(P, part, { ...limbVals(P, part), [key]: val });
+      const o = JSON.parse(old), bad = bendMax(P) > Math.max(FLEX, bendMax(o) + 0.01) || reachMax(P) > Math.max(GIRDLE, reachMax(o) + 0.01) || hipOver(P) > Math.max(TOL, hipOver(o) + 0.01);
+      if (bad) { setP(o); warn3 = 'Weiter geht es an diesem Gelenk nicht – so beweglich ist der Körper dort nicht.'; } else warn3 = '';
+      const lab = host.querySelector(`[data-ed-jv="${key}"]`); if (lab) lab.textContent = (bad ? Math.round(vals3()[key]) : val) + (key === 'hip' ? '' : '°');
+      emit(); return;
+    }
     if (ev.target.dataset.edR !== 'lat') return;
     if (!latSnap) { snap(); latSnap = 1; retool(); }
     const cm = +ev.target.value, P = getP(), d = D(); own(sel);

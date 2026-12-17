@@ -39,6 +39,7 @@ Jeder Claude liest diese Datei vor dem ersten Schritt und hält „Laufende Arbe
 | Alex | `claude/aufnahme` (baut auf `claude/anatomie` auf) | v2.25.0: Paket C – Aufnahme startet/endet von selbst, Fehler „stehend wird liegend“ | `js/capture.js`, `js/check.js` (Aufnahme-Fenster), `style.css` (`.capm`) |
 | Alex | `claude/geraete` (baut auf `claude/aufnahme` auf) | v2.26.0: Paket D – Geräte-Verzeichnis `js/gear.js` | `js/gear.js` (neu), `js/editor.js` (Schritt „Gerät“), `js/body.js` (Ball-Position) |
 | Alex | `claude/schritte` (baut auf `claude/geraete` auf) | v2.27.0: Paket E – Bewegungsarten, Schritte als Kacheln, Vorlagen, Übung anhängen | `js/editor.js` (Schritt „Ablauf“, `fromMove`), `js/anim.js` (`keyPos`, `keyTimes`), `style.css` (`.edtl`, `.edtile`, `.edpk`) |
+| Alex | `claude/baukasten-3d` (baut auf `claude/schritte` auf) | v2.28.0: Paket F – 3D-Bearbeitung im Baukasten (Körperteil antippen, Regler), 2D bleibt umschaltbar | `js/editor.js` (Schritt „Haltung“), `js/body.js` (`data-pick`, `data-t`, Werte `sb/wr/pr/fr`), `style.css` (`.ed3*`), `tools/e2e-baukasten.cjs` | offen (PR) |
 
 ## Wichtig zu wissen
 - Beide Apps liegen auf derselben Herkunft `moriasnag.github.io`: localStorage-Schlüssel `formwerk.save` und die Service-Worker-Caches `formwerk-v*` teilen sich Hauptordner, `kastel-sports/` und das alte Repo `kastel-sports-`. Darum Änderungen an `js/store.js` immer abwärtskompatibel halten (Felder beider Apps erhalten).
