@@ -6,7 +6,7 @@
 export const GROUPS = ['Untergrund & Halt', 'Stangen & Griffe', 'Gewichte', 'Bänder & Zug', 'Bälle & Rollen', 'Bänke & Boxen', 'Maschinen'];
 export const RES = { zug: 'Zug', druck: 'Druck', last: 'Gewicht', fest: 'fester Halt', instabil: 'wackelig' };
 const HOEHEN = [['boden', 'Boden'], ['knie', 'Kniehöhe'], ['huefte', 'Hüfthöhe'], ['brust', 'Brusthöhe'], ['kopf', 'Über Kopf']];
-const BALL = [['hand', 'In den Händen'], ['wall', 'An der Wand'], ['hip', 'Unter Po / Rücken'], ['feet', 'Unter den Füßen']];
+const BALL = [['hand', 'In den Händen'], ['wall', 'An der Wand'], ['hip', 'Unter Po / Rücken'], ['feet', 'Unter den Füßen'], ['floor', 'Am Boden unter der Hand']];
 const ROLLE = [['thigh', 'Oberschenkel'], ['calf', 'Wade'], ['back', 'Rücken'], ['pelvis', 'Po']];
 export const GEARS = [
   { id: 'floor', n: 'Boden', g: 0, eq: 'none', prop: 'floor', con: ['Füße', 'Hände', 'Rücken'], res: 'fest', w: 'boden' },
