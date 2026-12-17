@@ -80,7 +80,7 @@ async function load(look) { if (look && look.hot) COL.hot = look.hot;
     if (!/Superhero/i.test(nm)) return;
     m.geometry.setAttribute('hot', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count), 1)); m.userData.body = 1;
     if (studio) plain(m.material, mono); else m.material.color.setRGB(tone[0], tone[1], tone[2]);
-    dress(m, rest, fem, look.fat || 0, studio);
+    dress(m, rest, fem, look.fat || 0, studio, !!look.bare);
   });
   // Frisur: hängt starr am Kopf
   for (const hg of [hg0, bg]) if (hg) {
@@ -383,21 +383,21 @@ function setMove(m) {
   }
 }
 /** Sportkleidung und Muskel-Markierung im Shader: gerechnet wird in der Ruhehaltung (vRest), dadurch sind die Kanten glatt und wandern mit. */
-function dress(m, rest, fem, fat, plain) {
+function dress(m, rest, fem, fat, plain, bare) {
   const y = (n) => rest[n].p.y, hip = y('thigh_l'), l1 = hip - y('calf_l'), shx = Math.abs(rest.upperarm_l.p.x), nk = rest.neck_01.p;
-  const U = { uPlain: { value: plain ? 1 : 0 }, uFat: { value: fat }, uRest: { value: m.matrixWorld.clone() }, uHot: { value: new THREE.Color(COL.hot) }, uCloth: { value: new THREE.Color(COL.cloth) },
+  const U = { uPlain: { value: plain ? 1 : 0 }, uFat: { value: fat }, uRest: { value: m.matrixWorld.clone() }, uHot: { value: new THREE.Color(COL.hot) }, uCloth: { value: plain ? m.material.color.clone().multiplyScalar(0.46) : new THREE.Color(COL.cloth) }, uBare: { value: bare ? 1 : 0 },
     uShort: { value: new THREE.Vector2(hip - l1 * (fem ? 0.34 : 0.5), hip + l1 * 0.36) }, uTop: { value: new THREE.Vector4(y('spine_03') - 0.035, fem ? y('clavicle_l') + 0.045 : -1, shx * 0.86, 0.118) }, uNeck: { value: new V3(0, nk.y + 0.03, nk.z + 0.05 * Math.sign(rest.ball_l.p.z - rest.foot_l.p.z)) } };
   m.material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float hot; attribute vec2 fat; uniform float uFat; varying float vHot; varying vec3 vRest; uniform mat4 uRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot = hot; vRest = (uRest * vec4(position, 1.0)).xyz; transformed += normalize(normal) * (uFat > 0.0 ? fat.x : fat.y) * uFat;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHot; varying vec3 vRest; uniform float uPlain; uniform vec3 uHot; uniform vec3 uCloth; uniform vec2 uShort; uniform vec4 uTop; uniform vec3 uNeck;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHot; varying vec3 vRest; uniform float uPlain; uniform float uBare; uniform vec3 uHot; uniform vec3 uCloth; uniform vec2 uShort; uniform vec4 uTop; uniform vec3 uNeck;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       float ce = 0.005;
       float cs = smoothstep(uShort.x - ce, uShort.x + ce, vRest.y) * (1.0 - smoothstep(uShort.y - ce, uShort.y + ce, vRest.y));
       float cb = cs * (1.0 - smoothstep(uShort.x + 0.016, uShort.x + 0.022, vRest.y)) + cs * smoothstep(uShort.y - 0.03, uShort.y - 0.024, vRest.y);
       float ct = uTop.y < 0.0 ? 0.0 : smoothstep(uTop.x - ce, uTop.x + ce, vRest.y) * (1.0 - smoothstep(uTop.y - ce, uTop.y + ce, vRest.y)) * (1.0 - smoothstep(uTop.z - ce, uTop.z + ce, abs(vRest.x))) * smoothstep(uTop.w - ce, uTop.w + ce, distance(vRest, uNeck));
       cb += ct * (1.0 - smoothstep(uTop.x + 0.016, uTop.x + 0.022, vRest.y));
-      float cl = max(cs, ct) * (1.0 - uPlain); cb *= 1.0 - uPlain;
+      float cl = max(cs, ct) * (1.0 - uBare); cb *= (1.0 - uBare) * mix(1.0, 0.45, uPlain);
       diffuseColor.rgb = mix(diffuseColor.rgb, uCloth, cl);
       diffuseColor.rgb = mix(diffuseColor.rgb, uHot * 0.9, min(1.0, cb) * 0.9);
       diffuseColor.rgb = mix(diffuseColor.rgb, uHot, vHot * mix(0.74, 0.4, cl));`)

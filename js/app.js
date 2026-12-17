@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.22.0';
+const VERSION = '2.23.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -30,7 +30,7 @@ const ACCENTS = [['orange', 'Orange', '#ff8a3d', '#ff5a1f', 0xff7a2f], ['gold', 
 const accent = () => ACCENTS.find((x) => x[0] === S.profile.accent) || ACCENTS[0];
 function applyAccent() { const k = accent()[0]; if (k === 'orange') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = k; try { localStorage.setItem('ks.accent', k); } catch (e) { /* egal */ } }
 const accCard = () => `<section class="card"><h3>Akzentfarbe</h3><p class="hint l">Färbt Knöpfe, Ringe, Auswahl und den Zielmuskel der Figur.</p><div class="accs">${ACCENTS.map((x) => `<button data-a="accent" data-k="${x[0]}" class="${x[0] === accent()[0] ? 'on' : ''}" style="--a1:${x[2]};--a2:${x[3]}"><i>${x[0] === accent()[0] ? '✓' : ''}</i>${x[1]}</button>`).join('')}</div></section>`;
-const look = () => { const P = S.profile, sex = P.fig === 'f' ? 'f' : 'm', cm = S.nut ? +S.nut.cm : 0, b = BUILDS[P.fbuild]; const style = P.fstyle === 'sport' ? 'sport' : 'studio'; return { style, sex, hair: P.fhair || '', hcol: P.fhcol || 'braun', tone: P.ftone in TONES && !(style === 'sport' && P.ftone === 'studio') ? P.ftone : style === 'studio' ? 'studio' : 'gebraeunt', beard: sex === 'm' && P.fbeard ? 1 : 0, fat: b && b.length > 1 ? b[1] : Math.round(fatOf(+P.kg, cm, sex) * 20) / 20, cm: cm > 0 ? Math.round(cm) : 0, hot: accent()[4] }; };
+const look = () => { const P = S.profile, sex = P.fig === 'f' ? 'f' : 'm', cm = S.nut ? +S.nut.cm : 0, b = BUILDS[P.fbuild]; const style = P.fstyle === 'sport' ? 'sport' : 'studio'; return { style, sex, hair: P.fhair || '', hcol: P.fhcol || 'braun', tone: P.ftone in TONES && !(style === 'sport' && P.ftone === 'studio') ? P.ftone : style === 'studio' ? 'studio' : 'gebraeunt', beard: sex === 'm' && P.fbeard ? 1 : 0, fat: b && b.length > 1 ? b[1] : Math.round(fatOf(+P.kg, cm, sex) * 20) / 20, cm: cm > 0 ? Math.round(cm) : 0, hot: accent()[4], bare: style === 'studio' && P.fbare === '1' ? 1 : 0 }; };
 const bodyOf = () => ({ kg: S.profile.kg, ...(S.nut ? { cm: S.nut.cm, age: S.nut.age, sex: S.nut.sex } : {}) });
 const all = () => EXERCISES.map((e) => { const b = named(e); return S.mods && S.mods[e.id] ? { ...b, ...S.mods[e.id], mod: 1 } : b; }).concat(S.custom);
 const ORIG = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -208,6 +208,7 @@ function figCard() {
   <div class="figrow"><div class="media fig mapc"><canvas class="b3" data-ex="_fig" data-live data-tall="1" data-zoom="0.57" width="8" height="8"></canvas></div><div class="figopt">
   <label class="fld">Figur<select data-c="fig"><option value="m" ${sx === 'f' ? '' : 'selected'}>Mann</option><option value="f" ${sx === 'f' ? 'selected' : ''}>Frau</option></select></label>
   <label class="fld">Stil${sel('fstyle', L.style, FSTYLES)}</label>
+  ${L.style === 'studio' ? `<label class="fld">Kleidung${sel('fbare', P.fbare === '1' ? '1' : '0', { 0: 'Sportkleidung', 1: 'Bisherige Figur (ohne)' })}</label>` : ''}
   <label class="fld">Statur${sel('fbuild', P.fbuild || 'auto', Object.fromEntries(Object.entries(BUILDS).map(([k, v]) => [k, v[0]])))}</label>
   <label class="fld">Frisur${sel('fhair', L.hair in hs ? L.hair : Object.keys(hs)[0], hs)}</label>
   ${L.style === 'sport' ? `<label class="fld">Haarfarbe${sel('fhcol', L.hcol, Object.fromEntries(Object.entries(HCOLS).map(([k, v]) => [k, v[1]])))}</label>` : ''}
