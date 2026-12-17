@@ -13,7 +13,7 @@ export const GEARS = [
   { id: 'mat', n: 'Matte', g: 0, eq: 'none', prop: 'floor', con: ['Füße', 'Hände', 'Rücken'], res: 'fest', w: 'matte yogamatte' },
   { id: 'wall', n: 'Wand', g: 0, eq: 'none', prop: 'wall', con: ['Hände', 'Rücken', 'Füße'], res: 'fest', w: 'wand' },
   { id: 'sprossen', n: 'Sprossenwand', g: 0, eq: 'bar', prop: 'wall', con: ['Hände', 'Füße'], res: 'fest', w: 'sprossenwand sprossen' },
-  { id: 'pool', n: 'Wasser', g: 0, eq: 'none', prop: 'water', con: ['ganzer Körper'], res: 'druck', w: 'wasser schwimmbecken becken' },
+  { id: 'pool', n: 'Wasser', g: 0, eq: 'none', prop: 'water', con: ['ganzer Körper'], res: 'druck', w: 'wasser schwimmbecken schwimmbad pool' },
   { id: 'bar', n: 'Klimmzugstange', g: 1, eq: 'bar', prop: 'bar', con: ['Hände'], res: 'fest', w: 'stange klimmzugstange reck' },
   { id: 'bars', n: 'Barren', g: 1, eq: 'dip', prop: 'bars', con: ['Hände'], res: 'fest', w: 'barren dipstangen holme' },
   { id: 'ring', n: 'Ringe', g: 1, eq: 'ring', prop: 'ring', con: ['Hände'], res: 'instabil', w: 'ringe turnringe' },

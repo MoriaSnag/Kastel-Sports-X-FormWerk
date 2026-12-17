@@ -80,6 +80,18 @@ const { chromium } = require('playwright');
   await p.click('[data-ed=emode][data-v="2d"]'); await p.waitForTimeout(500); ok(await p.$('.edstage') && !(await p.$('canvas.ed3')), '2D-Baukasten erscheint nicht');
   ok(await p.evaluate(() => localStorage.getItem('ks.ed3d')) === '0', 'Wahl nicht gespeichert');
   await p.click('[data-ed=emode][data-v="3d"]'); await p.waitForTimeout(800); ok(await p.$('canvas.ed3'), 'zurück zur 3D-Bearbeitung');
+  // ---------- Text → Übung (v2.29): Beschreibung eintippen, Baukasten ist vorbefüllt, Erkanntes und Nicht-Erkanntes stehen da ----------
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  const spec = async (t) => { await p.fill('[data-ed-spec]', t); await p.click('[data-ed=spec]'); await p.waitForTimeout(900); return anim(); };
+  m = await spec('Band auf Brusthöhe befestigt, im Stehen mit dem rechten Arm rudern');
+  ok(m.p.some((x) => x[0] === 'bandx' && x[2] === 'brust') || (m.gr || []).includes('bandx'), 'Band fehlt: ' + JSON.stringify(m.p)); ok(await p.$('.edspecr'), 'Zusammenfassung fehlt');
+  ok((await p.$eval('.edspecr', (e) => e.textContent)).includes('rechts'), 'Seite nicht genannt');
+  m = await spec('Kniebeuge, dann Liegestütz, dann Zauberstab');
+  ok(m.k && m.k.length === 2 && m.loop === 1, 'Ablauf aus dem Text: ' + JSON.stringify([m.k && m.k.length, m.loop])); ok((await p.$eval('.edspecr .miss', (e) => e.textContent)).includes('zauberstab'), 'Nicht-Erkanntes wird nicht gezeigt');
+  m = await spec('Plank halten'); ok(m.hold === 1 && !m.k, 'Halten aus dem Text');
+  m = await spec('Sitzend auf dem Gymnastikball Schulterdrücken mit Kurzhanteln'); ok(m.p.some((x) => x[0] === 'ball' && x[2] === 'hip') && m.p.some((x) => x[0] === 'db'), 'Ball unter dem Po + Kurzhanteln: ' + JSON.stringify(m.p));
+  if (out) { await p.$eval('.edspec', (e) => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(700); await p.screenshot({ path: out + '/b4-text.png' }); }
+  await p.click('.edspecr [data-ed=step]'); await p.waitForTimeout(900); ok(await p.$('canvas.ed3'), 'Weiter führt nicht zur Haltung');
   console.log(`Antipper für den Burpee: ${taps} · Schritte ${a.k.length} · Dauer ${a.dur} s · Fehler:`, errs); if (errs.length) process.exitCode = 1;
   await b.close();
 })();

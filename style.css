@@ -713,3 +713,13 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .ed3s { display: block; margin: 10px 0 0; }
 .ed3s input[type=range] { width: 100%; accent-color: var(--ac); }
 .edmore { display: block; margin: 14px auto 0; opacity: .8; }
+
+/* v2.29 – Baukasten: Text → Übung */
+.edspec { width: 100%; box-sizing: border-box; margin: 6px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--ln); background: transparent; color: inherit; font: inherit; resize: vertical; }
+.edspec:focus { outline: none; border-color: var(--ac); }
+.edspecr { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; border: 1.5px solid rgba(var(--acr), .45); background: rgba(var(--acr), .08); }
+.edspecr p { margin: 6px 0 0; }
+.edspecr p > span { display: inline-block; min-width: 118px; opacity: .65; }
+.edspecr i { opacity: .6; }
+.edspecr .miss { color: var(--bad); }
+.edspecr .btn { margin-top: 10px; }

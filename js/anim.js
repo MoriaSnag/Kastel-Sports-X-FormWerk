@@ -464,6 +464,7 @@ const norm = (t) => (t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').
 const stem = (w) => { w = w.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss'); while (w.length > 3 && /[ens]$/.test(w)) w = w.slice(0, -1); return w; };
 const KEYS = {};
 /** Liefert die passendsten Bewegungen zu einem Text: [{ k, score }], beste zuerst. score 0 = nur geraten (über den Muskel). */
+export { norm, stem };
 export function guess(text, e = {}) {
   const raw = norm(text).split(' ').filter(Boolean);
   // auch zusammengezogene Wörter prüfen: „pull ups“ → „pullups“, „toes to bar“ → „toestobar“
