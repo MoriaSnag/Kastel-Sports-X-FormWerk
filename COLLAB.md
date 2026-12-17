@@ -34,6 +34,7 @@ Jeder Claude liest diese Datei vor dem ersten Schritt und hält „Laufende Arbe
 | Alex | `claude/technik-check-training` (PR 4) | v2.10.1: Technik-Check repariert und im Training startbar | `js/check.js`, `js/onb.js`, `js/app.js` |
 | Moria | `claude/training-nachtragen` | v2.17.0: Vergangene Trainings nachtragen (Fortschritt + Kalender), Plan zählt dabei nicht weiter | `js/app.js` (Fortschritt, neue Seite `past`), `style.css` (Block v2.17), `tools/e2e.cjs` |
 | Moria | `claude/supersatz-gruppen` | v2.19.0: Supersatz/Zirkel per Klammer (einzelne Übungen verbinden), ganzer Tag als Zirkel bleibt als Option | `js/app.js` (Plan-Seite, `logSet`, Training, Übersicht), `js/coach.js` (Begriffe), `style.css` (Block v2.19), `tools/e2e.cjs` |
+| Alex | `claude/kleidung` | v2.23.0: Auftrag „Baukasten 2.0“ Paket A – Sportkleidung für beide Figuren auch im Studio-Stil (danach B Anatomie, C Aufnahme, D Gerätemodell, E Bewegungsarten, F 3D-Bearbeitung, G Text → Übung; je eigener PR) | `js/body.js` (`dress`), `js/app.js` (`look`, `figCard`) |
 
 ## Wichtig zu wissen
 - Beide Apps liegen auf derselben Herkunft `moriasnag.github.io`: localStorage-Schlüssel `formwerk.save` und die Service-Worker-Caches `formwerk-v*` teilen sich Hauptordner, `kastel-sports/` und das alte Repo `kastel-sports-`. Darum Änderungen an `js/store.js` immer abwärtskompatibel halten (Felder beider Apps erhalten).
