@@ -306,3 +306,7 @@ rolle_beinb|beinb|
 rolle_wade|waden|
 rolle_ruecken|ruecken_m|trapez
 rolle_po|po|po_s
+kb_halo|schulter_v schulter_s|schulter_h trapez bauch unterarm
+ball_wand_druecken|serratus|schulter_v brust trapez
+ball_schulter_oeffner|lat|schulter_h brust rotatoren
+rudern_band_hoch|schulter_h ruecken_m|trapez rotatoren bizeps

@@ -380,7 +380,8 @@ function buildProps(m) {
     if (p[0] === 'ball') { const o = new THREE.Mesh(new THREE.SphereGeometry(p[1], 28, 18), mat(COL.hot)); o.castShadow = true; g.add(o);
       dyn.push(p[2] === 'hip' ? () => { B.bones.pelvis.getWorldPosition(o.position); o.position.y = Math.max(p[1], o.position.y - p[1] - 0.09); o.position.x = 0; }
         : p[2] === 'feet' ? (h) => { o.position.copy(h.foot).add(h.foot2).multiplyScalar(0.5); o.position.y = Math.max(p[1], o.position.y - p[1] - 0.06); o.position.x = 0; }
-          : (h) => o.position.copy(h.hand).addScaledVector(h.fore, 0.05).add(new V3(0, 0, B.fz * p[1]))); }
+          : p[2] === 'floor' ? (h) => { o.position.copy(h.hand); o.position.y = p[1]; } // liegt am Boden, die Hand ruht obenauf
+            : (h) => o.position.copy(h.hand).addScaledVector(h.fore, 0.05).add(new V3(0, 0, B.fz * p[1]))); }
     if (p[0] === 'loop') { const o = cyl(0.01, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h.foot.clone().add(new V3(0, 0.1, 0)), h.foot2.clone().add(new V3(0, 0.1, 0)))); }
     if (p[0] === 'bandx') { const o = cyl(0.008, 1, COL.hot, 'y'), post = cyl(0.025, 2.1, COL.dark, 'y'), fx = new V3(Math.sign(B.rest['upperarm_' + B.near].p.x) * p[3], y(p[2]), z(p[1])); post.position.set(fx.x, 1.05, fx.z); if (p[4] === 'f') { post.scale.set(2.4, 0.03, 2.4); post.position.y = 0.03; } g.add(o, post); dyn.push((h) => between(o, h.hand.clone().addScaledVector(h.fore, 0.07), fx)); }
     if (p[0] === 'rope') { const o = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.007, 6, 40, Math.PI * 1.55), mat(COL.hot)); o.rotation.y = Math.PI / 2; g.add(o); dyn.push((h, t) => { o.position.set(0, h.hand.y, h.hand.z); o.rotation.set(0, Math.PI / 2, 0); o.rotateZ(t * Math.PI * 2 + 0.7); }); }
