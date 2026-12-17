@@ -692,3 +692,6 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .btn.edcam small { font-size: 12px; font-weight: 500; color: var(--mu); }
 .edor { text-align: center; color: var(--mu); font-size: 13px; margin: 10px 0 2px; }
 .ednote { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: rgba(61, 220, 151, .12); border: 1.5px solid rgba(61, 220, 151, .45); font-size: 14px; line-height: 1.4; }
+
+/* v2.25: Aufnahme – Auswahl, wie viele Wiederholungen bzw. wie lange gehalten wird */
+.capm { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 0 0 10px; } .capm[hidden] { display: none; } .capm .chip { min-height: 34px; }
