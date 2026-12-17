@@ -703,3 +703,13 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .edtile b { font-size: 11px; font-weight: 700; } .edtile.on { color: var(--tx); border-color: var(--ac); background: rgba(var(--acr), .14); } .edtile.on svg { color: var(--ac2); } .edtile.lock { opacity: .55; }
 .edpk { display: flex; align-items: center; gap: 6px; } .edpk span { flex: 1; font-size: 15px; } .edtpl .edpk button { flex: none; min-width: 64px; padding: 0 10px; text-align: center; font-weight: 700; color: var(--ac2); }
 .edpick .chip { margin-top: 8px; }
+
+/* v2.28 – Baukasten: 3D-Bearbeitung (Figur antippen, Regler je Körperteil) */
+.ed3w { position: sticky; top: -16px; z-index: 3; background: var(--bg); padding: 10px 0 6px; touch-action: none; }
+.ed3w .media { position: relative; width: min(100%, 36vh); margin: 0 auto; }
+.ed3on > .edprev { display: none; }
+.ed3dot { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid var(--ac); background: rgba(var(--acr), .25); box-shadow: 0 0 0 5px rgba(var(--acr), .14); pointer-events: none; opacity: 0; transition: left .12s, top .12s, opacity .2s; }
+.ed3p { margin: 8px 0 4px; }
+.ed3s { display: block; margin: 10px 0 0; }
+.ed3s input[type=range] { width: 100%; accent-color: var(--ac); }
+.edmore { display: block; margin: 14px auto 0; opacity: .8; }

@@ -10,6 +10,7 @@ import { ROM, GIRDLE, clampRom, reachOver } from './rom.js';
 const V3 = THREE.Vector3, Qn = THREE.Quaternion;
 const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
 const W = 900, H = 600, TH = 200;
+const PICK = ['Head', 'spine_03', 'pelvis', ...['l', 'r'].flatMap((s) => ['upperarm_', 'lowerarm_', 'hand_', 'thigh_', 'calf_', 'foot_'].map((n) => n + s))];
 /** Aussehen: Hauttöne (Faktor auf die Hauttextur), Haarfarben, Frisuren je Geschlecht (Datei models/haar_<x>.gltf). */
 /** Stil der Figur: studio = einfarbig ohne Textur wie in Kastel Sports (Standard), sport = bisherige Figur mit Haut-Textur, Sportkleidung und Haaren. */
 export const FSTYLES = { studio: 'Studio (einfarbig)', sport: 'Sportlich (bisherige Figur)' };
@@ -274,7 +275,10 @@ function pose(m, t) {
   const iv = (k) => ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180, hsA = iv('hs'), hrA = iv('hr'), rtA = clampRom('ws', 'rot', 'rot', iv('rt') / DEG) * DEG, arA = iv('ar');
   // Handgelenk beugen (wf) / seitlich kippen (wd) – folgt auch den Zwischenhaltungen k (Handgelenke kreisen)
   const kv = (k) => { const seq = [A, ...(m.k || []), Bp]; let last = A[k] || 0; const v = seq.map((p) => (last = p[k] ?? last)); const x = Math.min(0.9999, Math.max(0, t)) * (v.length - 1), i = Math.floor(x); return (v[i] + (v[i + 1] - v[i]) * (x - i)) * DEG; };
-  const wfA = Math.max(-ROM.wrist * DEG, Math.min(ROM.wrist * DEG, kv('wf'))), wdA = Math.max(-ROM.wrist * DEG, Math.min(ROM.wrist * DEG, kv('wd')));
+  // Baukasten 3D (optional je Haltung, Grad): sb = zur Seite neigen, wr = Handgelenk beugen, pr = Hand drehen, fr = Fuß drehen
+  const sbA = clampRom('ws', 'seit', 'seit', kv('sb') / DEG) * DEG, wrA = clampRom('hand', 'flex', 'ext', kv('wr') / DEG) * DEG, prA = clampRom('ellbogen', 'sup', 'pro', kv('pr') / DEG) * DEG, frA = clampRom('huefte', 'aussen', 'innen', kv('fr') / DEG) * DEG;
+  if (sbA) { for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Z, sbA / 3 * fz)).multiply(r[n].q); b[n].quaternion.multiply(loc); } pel.updateMatrixWorld(true); }
+  const wfA = wrA || Math.max(-ROM.wrist * DEG, Math.min(ROM.wrist * DEG, kv('wf'))), wdA = Math.max(-ROM.wrist * DEG, Math.min(ROM.wrist * DEG, kv('wd')));
   if (hsA || hrA) { const w = new Qn().setFromAxisAngle(Z, hsA * fz).multiply(new Qn().setFromAxisAngle(Y, hrA)), loc = r.neck_01.q.clone().invert().multiply(w).multiply(r.neck_01.q); b.neck_01.quaternion.multiply(loc); }
   if (rtA) for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Y, rtA / 3)).multiply(r[n].q); b[n].quaternion.multiply(loc); }
   pel.updateMatrixWorld(true);
@@ -291,6 +295,7 @@ function pose(m, t) {
     const o = limb(side, 'upperarm_', 'lowerarm_', 'hand_', root, tg, pole, B.len.a1, B.len.a2, new V3(sg * 0.3, -0.2, -fz), -arA * sg, RF.arm && RF.arm(side));
     const flat = M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.35;
     if (flat) { setWorldQuat(b['hand_' + side], basis(new V3(0, 0, fz), new V3(0, -1, 0), new Qn()).multiply(B.base['hand_' + side])); }
+    if (prA) { const hb = b['hand_' + side]; setWorldQuat(hb, new Qn().setFromAxisAngle(o.d2, prA * sg).multiply(hb.getWorldQuaternion(new Qn()))); }
     if (wfA || wdA) { const hb = b['hand_' + side], ax = new V3().crossVectors(o.d2, Math.abs(o.d2.y) < 0.9 ? Y : X).normalize(), ay = new V3().crossVectors(o.d2, ax);
       setWorldQuat(hb, new Qn().setFromAxisAngle(ax, wfA).multiply(new Qn().setFromAxisAngle(ay, wdA * sg)).multiply(hb.getWorldQuaternion(new Qn()))); }
     out['hand' + key] = o.e; out['fore' + key] = o.d2;
@@ -305,6 +310,7 @@ function pose(m, t) {
     const jl = J.jlat && J.jlat[raw], pole = ed ? to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5) : to3(P['leg' + key + 'j'], jl != null ? sg * jl : root.x + dx * 0.5 + sg * Math.abs(dx) * 0.4).add(root.clone().sub(hc).setX(0));
     const o = limb(side, 'thigh_', 'calf_', 'foot_', root, tg, pole, B.len.l1, B.len.l2, new V3(0, 0.2, fz), 0, RF.leg);
     if (M.floor && J.raw[raw][1] >= 88 && o.d2.y < -0.62) setWorldQuat(b['foot_' + side], r['foot_' + side].q);
+    if (frA) { const fb = b['foot_' + side]; setWorldQuat(fb, new Qn().setFromAxisAngle(Y, frA * sg * fz).multiply(fb.getWorldQuaternion(new Qn()))); fb.updateMatrixWorld(true); }
     if (M.floor) toesUp(side);
     out['foot' + key] = o.e;
   }
@@ -487,7 +493,10 @@ function paintAll(ts) {
       const e = find(cv.dataset.ex); if (!e) continue;
       const ds = cv.dataset, w = ds.tall ? 400 : W;
       if (cv.width !== w) { cv.width = w; cv.height = H; }
-      const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1); if (blit(cv, w, H)) done(cv);
+      const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still || ds.t != null ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : ds.t != null ? +ds.t : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1);
+      // data-pick: Lage der Gelenke im Bild merken (0…1), damit der Baukasten erkennt, welches Körperteil angetippt wurde
+      if (ds.pick != null) { const v = new V3(); cv._pts = { near: B.near, p: Object.fromEntries(PICK.map((n) => { B.bones[n].getWorldPosition(v).project(B.cam); return [n, [(v.x + 1) / 2, (1 - v.y) / 2]]; })) }; }
+      if (blit(cv, w, H)) done(cv);
     } catch (err) { warnOnce(err); }
   }
   let n = 0;
