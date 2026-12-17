@@ -4,6 +4,7 @@
 // rechnet mit denselben Maßen und derselben Gelenk-Lösung. So zeigen alle Ansichten und die Vorschau genau dasselbe.
 import { moveByKey, moveKeys, moveName, joints, keyTimes } from './anim.js';
 import { ROM, GIRDLE, TOL, JOINT_ROM, reachOver } from './rom.js';
+import { parseSpec, START_MOVE } from './spec.js';
 import { gearGroups, gearOf, gearsOf, RES } from './gear.js';
 
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie', anc: 'Befestigung' };
@@ -342,11 +343,25 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const posBox = () => gearsOf(m).map((id) => { const g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p || g.prop === 'floor') return '';
     const pk = g.prop === 'ball' ? p[2] || 'hand' : g.prop === 'roll' ? p[2] || 'thigh' : null, pos = pk && g.pos ? `<h3>${g.n}: Wo?</h3>${seg('gpos', g.pos.map(([k, t]) => [id + ':' + k, t]), id + ':' + (g.prop === 'ball' && pk === 'hand' && m.p.some((x) => x[0] === 'wall') ? 'wall' : pk))}` : '';
     return `<div class="edgear">${pos}<p class="hint"><b>${g.n}</b> · Widerstand: ${RES[g.res]} · Kontakt: ${g.con.join(', ')}${g.prop !== g.id && !['mat'].includes(g.id) ? ' · wird als ähnliche Form gezeigt' : ''}</p></div>`; }).join('');
+  // ---------- Text → Übung (js/spec.js): feste Regeln, zeigt ehrlich, was erkannt wurde und was nicht ----------
+  let specTx = '', specR = null;
+  const hesc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const specBox = () => (specR ? `<div class="edspecr"><b>Das habe ich verstanden</b>${specR.found.map(([t, v]) => `<p><span>${t}</span>${v ? hesc(v) : '<i>nicht erkannt</i>'}</p>`).join('')}
+      ${specR.miss.length ? `<p class="miss"><span>Nicht erkannt</span>${specR.miss.map(hesc).join(', ')}</p>` : ''}
+      ${specR.side && specR.side !== 'beide' ? `<p class="hint">Die Seite stellst du unter „Haltung“ ein – dort lässt sich jeder Arm und jedes Bein einzeln bewegen.</p>` : ''}
+      ${specR.start && specR.moves.length ? `<p class="hint">Die Starthaltung kommt aus der Vorlage. Weicht sie von deiner ab, stelle sie unter „Haltung“ ein.</p>` : ''}
+      <p class="hint">Ich arbeite mit festen Stichwörtern, nicht mit künstlicher Intelligenz. Sieh dir die Figur oben an und passe sie in den nächsten Schritten an.</p>
+      <button class="btn" data-ed="step" data-v="2">Weiter: Haltung anpassen</button></div>` : '');
+  /** Löst eine Baukasten-Aktion aus, als wäre der Knopf getippt worden – so nutzt der Text-Weg genau dieselben Wege wie die Hand. */
+  const run = (ed, v) => { const b = document.createElement('button'); b.dataset.ed = ed; if (v != null) b.dataset.v = v; b.hidden = true; body.appendChild(b); b.click(); b.remove(); };
   const content0 = () => {
     if (step === 0) return `${opt.capture ? `<button class="btn edcam" data-ed="cam">📹 Mich aufnehmen<small>Mach die Übung vor der Kamera – daraus entsteht die Figur</small></button><p class="edor">oder</p>` : ''}<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
       <input class="edq" type="search" placeholder="z. B. Kniebeuge, Rudern, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
       <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
-      <div id="ed_tpl" class="edtpl">${tplRes()}</div>`;
+      <div id="ed_tpl" class="edtpl">${tplRes()}</div>
+      <p class="edor">oder</p><p class="edl">Beschreibe die Übung in eigenen Worten</p>
+      <textarea class="edspec" rows="3" data-ed-spec placeholder="z. B. Band auf Brusthöhe befestigt, im Stehen mit dem rechten Arm rudern">${hesc(specTx)}</textarea>
+      <button class="btn ghost" data-ed="spec">Aus dem Text bauen</button>${specBox()}`;
     if (step === 1) { const has = gearsOf(m); return `<p class="hint">Was brauchst du für die Übung? Tippe an, was dazugehört.</p>${stageBox()}${ancBox()}
 ${posBox()}
       ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${has.includes(g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`; }
@@ -477,6 +492,12 @@ ${posBox()}
       case 'gpos': { const [id, k] = v.split(':'), g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p) return;
         if (g.prop === 'ball') { const wi = m.p.findIndex((x) => x[0] === 'wall'); if (k === 'wall') { delete p[2]; p.length = 2; if (wi < 0) m.p.push(['wall', r1(Math.max(m.a.ha[0], m.b.ha ? m.b.ha[0] : 0) + 10)]); } else { if (k === 'hand') p.length = 2; else p[2] = k; } } else p[2] = k;
         break; }
+      case 'spec': { ev.preventDefault(); const r = parseSpec(specTx); specR = null; const k0 = r.moves[0] || START_MOVE[r.start];
+        if (k0 && moveByKey(k0)) { snap(); load(moveByKey(k0), k0); }
+        if (r.kind === 'halten') run('kind', 'halten');
+        if (r.kind === 'ablauf') { run('kind', 'ablauf'); for (const k of r.moves) { pick = { mode: 'add' }; run('kpick', k + ':b'); } run('kloop'); pose = 'a'; }
+        for (const o of r.gear) { if (!gearsOf(m).includes(o.id)) run('gear', o.id); if (o.pos && gearsOf(m).includes(o.id)) run('gpos', o.id + ':' + o.pos); }
+        specR = r; sel = 'ha'; full(); emit(true); return; }
       case 'emode': mode3 = v === '3d'; try { localStorage.setItem('ks.ed3d', mode3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
       case 'part': part = v; warn3 = ''; ev.preventDefault(); full(); return;
       case 'mirror3': { snap(); const P = getP(), far = part.endsWith('2'), b0 = BASE(part), end = LIMB[b0][0]; for (const Q of poses(m)) for (const k of [end, b0]) if (!Q[k + '2'] && Q[k]) Q[k + '2'] = Q[k].slice();
@@ -516,6 +537,7 @@ ${posBox()}
   });
   host.addEventListener('input', (ev) => {
     if (ev.target.dataset.edQ != null) { q = ev.target.value; host.querySelector('#ed_tpl').innerHTML = tplRes(); return; }
+    if (ev.target.dataset.edSpec != null) { specTx = ev.target.value; return; }
     if (ev.target.dataset.edJ) { // Regler der 3D-Bearbeitung
       const key = ev.target.dataset.edJ, val = +ev.target.value, P = getP(), old = JSON.stringify(P); if (!sliding) { snap(); sliding = 1; retool(); }
       if (part !== 'torso') own(LIMB[part][0]);

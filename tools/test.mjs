@@ -613,3 +613,44 @@ test('Ablauf: Zwischenhaltungen mit eigener Dauer (kd) und Kreis (loop)', async 
   const l = { ...m, b: P(50), loop: 1, dur: 3 }; assert.ok(phase(l, 0.75) < phase(l, 1.5) && phase(l, 1.5) < phase(l, 2.9), 'Kreis läuft ohne Umkehr'); assert.equal(joints(l, 0).raw.ha[0], 50);
   assert.deepEqual(keyTimes({ a: P(50), b: P(60) }), [0, 0.5, 1]);
 });
+
+test('Text → Übung: parseSpec erkennt Art, Bewegung, Gerät, Lage, Kontakt, Seite, Starthaltung – und sagt, was es nicht versteht', async () => {
+  const { parseSpec, START_MOVE } = await import('../js/spec.js'), { moveByKey } = await import('../js/anim.js'), { gearOf } = await import('../js/gear.js');
+  // [Text, { erwartet }] – moves: Vorlagen in Reihenfolge, gear: 'id' oder 'id:lage', miss: Wort, das als nicht erkannt gemeldet werden muss
+  const T = [
+    ['Kniebeuge mit Kurzhanteln', { kind: 'hin', moves: ['squat'], gear: ['db'] }],
+    ['Band auf Brusthöhe befestigt, im Stehen mit dem rechten Arm rudern', { kind: 'hin', moves: ['bandrow'], gear: ['bandx:brust'], start: 'stand', side: 'r' }],
+    ['Auf dem Rücken liegen, Becken heben und 30 Sekunden halten', { kind: 'halten', moves: ['bridge_g'], start: 'rueckenlage', gear: [] }],
+    ['Kniebeuge, dann Liegestütz, dann Strecksprung', { kind: 'ablauf', moves: ['squat', 'pushup'], miss: 'strecksprung' }],
+    ['Kniebeuge und dann Liegestütz danach Plank', { kind: 'ablauf', moves: ['squat', 'pushup', 'plank'] }],
+    ['Gymnastikball an der Wand, mit den Händen dagegen drücken', { moves: ['wallball'], gear: ['ball:wall', 'wall'], con: 'Hände' }],
+    ['Kettlebell um den Kopf kreisen', { gear: ['kb'], miss: 'kreisen' }],
+    ['Plank halten', { kind: 'halten', moves: ['plank'] }],
+    ['Einbeinige Kniebeuge auf der Box', { moves: ['squat'], gear: ['plyo'], side: 'ein', con: 'Füße' }],
+    ['Miniband um die Knöchel, seitlich gehen', { kind: 'hin', gear: ['loop'], con: 'Knöchel' }],
+    ['Klimmzug an der Stange', { moves: ['pullup'], gear: ['bar'] }],
+    ['Kabelzug von oben, Trizepsdrücken', { moves: ['pushdown'], gear: ['cable:kopf'] }],
+    ['Im Vierfüßler abwechselnd Arm und Bein strecken', { moves: ['birddog'], start: 'knie', side: 'wechsel' }],
+    ['Sitzend auf dem Gymnastikball Schulterdrücken mit Kurzhanteln', { moves: ['ohpdb'], start: 'sitz', gear: ['ball:hip', 'db'] }],
+    ['Band unter dem Fuß, Bizeps-Curl', { gear: ['band'], con: 'Füße' }],
+    ['Faszienrolle unter der Wade rollen', { gear: ['roll'] }],
+    ['Band von unten befestigt, mit links nach oben ziehen', { gear: ['bandx:boden'], side: 'l' }],
+    ['Schmetterling flattern mit Zauberstab', { miss: 'zauberstab' }],
+    ['Zauberstab verzaubern', { moves: [], miss: 'zauberstab' }],
+    ['', { kind: 'hin', moves: [], gear: [] }],
+  ];
+  assert.ok(T.length >= 15);
+  for (const [text, want] of T) {
+    const r = parseSpec(text), g = r.gear.map((o) => o.id + (o.pos ? ':' + o.pos : ''));
+    if (want.kind) assert.equal(r.kind, want.kind, text);
+    if (want.moves) assert.deepEqual(r.moves, want.moves, text);
+    if (want.gear) assert.deepEqual(g.sort(), want.gear.slice().sort(), text);
+    if ('start' in want) assert.equal(r.start, want.start, text);
+    if ('side' in want) assert.equal(r.side, want.side, text);
+    if (want.con) assert.equal(r.gear[0].con, want.con, text);
+    if (want.miss) assert.ok(r.miss.includes(want.miss), text + ' → nicht erkannt: ' + r.miss);
+    for (const k of r.moves) assert.ok(moveByKey(k), k); for (const o of r.gear) assert.ok(gearOf(o.id).con.includes(o.con), text);
+    assert.equal(r.found.length, 5);
+  }
+  for (const k of Object.values(START_MOVE)) assert.ok(moveByKey(k), 'Start-Vorlage ' + k);
+});
