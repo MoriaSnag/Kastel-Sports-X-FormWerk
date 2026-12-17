@@ -3,6 +3,7 @@
 // Seite, Vorne, Hinten und Oben sind nur Blickrichtungen auf dasselbe Modell, und die 3D-Figur (body.js, m.ed = 1)
 // rechnet mit denselben Maßen und derselben Gelenk-Lösung. So zeigen alle Ansichten und die Vorschau genau dasselbe.
 import { moveByKey, moveKeys, moveName, joints } from './anim.js';
+import { ROM, GIRDLE, reachOver } from './rom.js';
 
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie', anc: 'Befestigung' };
 // Gelenk → Endpunkt, Art
@@ -12,7 +13,7 @@ const VB = [-15, -22, 130, 122];
 const GEAR = [['Untergrund und Halt', [['floor', 'Boden'], ['wall', 'Wand'], ['box', 'Bank'], ['bar', 'Stange'], ['bars', 'Barren'], ['ring', 'Ringe']]],
   ['Gewichte', [['db', 'Kurzhanteln'], ['bb', 'Langhantel'], ['kb', 'Kettlebell']]],
   ['Bänder und Zug', [['bandx', 'Band, befestigt'], ['bandh', 'Band zwischen den Händen'], ['band', 'Band unter dem Fuß'], ['loop', 'Miniband um die Knöchel'], ['cable', 'Kabelzug']]]];
-const FLEX = 155; // wie ROM.flex in body.js
+const FLEX = ROM.flex;
 const STEPS = ['Vorlage', 'Gerät', 'Haltung', 'Ablauf'];
 const QUICK = ['Kniebeuge', 'Liegestütz', 'Rudern', 'Brücke', 'Plank', 'Band', 'Dehn'];
 // Höhe der Befestigung über dem Boden in Metern
@@ -318,10 +319,12 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   });
   // Gelenk-Anschlag: Ellbogen und Knie lassen sich nicht weiter als FLEX Grad beugen – der Schritt wird dann nicht übernommen
   const bendMax = (P) => { const J = joints3(m, P); let b = 0; for (const j of ['e', 'e2', 'k', 'k2']) { const L = J[j], u = nrm(sub(L.j, L.root)), f = nrm(sub(L.e, L.j)); b = Math.max(b, Math.acos(Math.max(-1, Math.min(1, dot(u, f)))) * 180 / Math.PI); } return b; };
+  // Schulter-Anschlag wie in der 3D-Figur (reachOver aus rom.js): Oberarm kommt nur begrenzt hinter und vor den Körper
+  const reachMax = (P) => { const J = joints3(m, P), up = nrm([P.s[0] - P.h[0], P.s[1] - P.h[1], 0]), fw = [-up[1], up[0], 0]; let r = -90; for (const j of ['e', 'e2']) { const L = J[j], u = nrm(sub(L.j, L.root)); r = Math.max(r, reachOver(dot(u, fw), dot(u, up), u[2] * SIDE(j))); } return r; };
   host.addEventListener('pointermove', (ev) => {
     if (!drag) return; const p = pt(ev), old = drag.k === 'anc' ? null : JSON.stringify(m[pose]);
     move(drag.k, [p[0] + drag.off[0], p[1] + drag.off[1]]);
-    if (old) { const o = JSON.parse(old); stop = bendMax(m[pose]) > Math.max(FLEX, bendMax(o) + 0.01); if (stop) m[pose] = o; }
+    if (old) { const o = JSON.parse(old); stop = bendMax(m[pose]) > Math.max(FLEX, bendMax(o) + 0.01) || reachMax(m[pose]) > Math.max(GIRDLE, reachMax(o) + 0.01); if (stop) m[pose] = o; }
     draw(); emit();
   });
   const end = () => { if (stop) { stop = false; if (drag) draw(); } if (drag) { const a = drag.k === 'anc'; drag = null; emit(true); if (a) full(); else retool(); } };

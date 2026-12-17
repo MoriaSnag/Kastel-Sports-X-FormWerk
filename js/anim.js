@@ -1,8 +1,13 @@
+import { armCircle } from './rom.js';
 // Animierte Figur für Übungen ohne Foto. Jede Bewegung besteht aus zwei Haltungen (a → b → a),
 // angegeben über Hüfte h, Schulter s, Hand ha, Fuß f (Seitenansicht, Blick nach rechts, Boden bei y = 90).
 // Ellbogen und Knie werden berechnet. Neue Bewegungen: Eintrag in MOVES, Zuordnung in BY_ID oder BY_PAT.
 export const L = { torso: 26, arm: 13, leg: 17 };
 const STAND = { h: [50, 56], s: [50, 30], ha: [53, 55], f: [50, 90] };
+/** Kreis-Bewegung aus n Schritten: a = erster Schritt, k = die übrigen, b = wieder der erste (zusammen mit loop: 1). */
+const ring = (steps, fn, base = {}) => { const P = steps.map(fn); return { a: { ...STAND, ...base, ...P[0] }, k: P.slice(1), b: { ...P[0] } }; };
+// Armkreisen: Richtungen (vorn, oben, außen) → Handpunkt um die Schulter (26 Einheiten = 0,634 m, etwas weiter als der Arm reicht – so bleibt er gestreckt; Schulterbreite 0,192 m)
+const ARMC = armCircle(12).map(([f, u, o]) => { const n = Math.hypot(f, u) || 1; return [+(50 + 26 * f / n).toFixed(1), +(30 - 26 * u / n).toFixed(1), +(0.192 + 0.634 * o).toFixed(3)]; });
 const HANG = { h: [50, 60], s: [50, 34], ha: [50, 8], f: [50, 94] };
 const PUSH = { h: [44, 74], s: [70, 62], ha: [72, 90], f: [14, 90] };
 const SUPPORT = { h: [50, 56], s: [50, 30], ha: [50, 56], f: [38, 80] };
@@ -225,8 +230,9 @@ Object.assign(MOVES, {
   chestst: { a: { ...STAND, ha: [50, 32, 0.72] }, b: { ha: [42, 32, 0.66] }, p: [FLOOR], hold: 1, view: 'front' },
   shst: { a: { ...STAND, ha: [60, 34, -0.12], ha2: [60, 40, 0.02] }, b: { ha: [60, 34, -0.2] }, p: [FLOOR], hold: 1, view: 'front' },
   trist: { a: { ...STAND, ha: [44, 20, 0.04], ha2: [48, 8, 0.0] }, b: { ha: [43, 22, 0.0] }, p: [FLOOR], hold: 1, view: 'back' },
-  armcirc: { a: { ...STAND, ha: [51, 31, 0.76] }, k: [{ ha: [50, 4, 0.57] }], b: { ha: [50, 5, 0.3] }, p: [FLOOR], lin: 1, dur: 2, view: 'front' },
-  wrist: { a: { ...STAND, ha: [74, 36, 0.14] }, b: { ha: [74, 41, 0.14] }, p: [FLOOR], hold: 1, dur: 2 },
+  // Kreise (loop: 1): Hand läuft auf der Kugel um die Schulter mit voller Armlänge (armCircle aus rom.js), Handgelenk kreist über wf/wd
+  armcirc: { ...ring(ARMC, (ha) => ({ ha })), p: [FLOOR], loop: 1, dur: 3.4, cam: 40 },
+  wrist: { ...ring(Array.from({ length: 8 }, (_, i) => i / 8 * Math.PI * 2), (w) => ({ wf: Math.round(32 * Math.cos(w)), wd: Math.round(24 * Math.sin(w)) }), { ha: [72, 37, 0.16] }), p: [FLOOR], loop: 1, dur: 2.6, cam: 30 },
   pancake2: { a: { h: [40, 86], s: [42, 60], ha: [58, 76], f: [70, 86, 0.62] }, b: { s: [58, 70], ha: [76, 84], c: 25 }, p: [FLOOR], hold: 1, dur: 4, an: 'h', view: 'front' },
   inch: { a: { ...STAND }, k: [{ h: [46, 56], s: [58, 78], ha: [58, 90], f: [50, 90] }, { h: [62, 62], s: [84, 70], ha: [86, 90] }], b: { h: [80, 74], s: [106, 62], ha: [108, 90] }, p: [FLOOR], dur: 3.4 },
 });
@@ -257,7 +263,7 @@ Object.assign(MOVES, {
   sapdIR: { a: { ...STAND, s: [52, 30], ha: [72, 13.3, 0.22], ar: 0 }, k: [{ ha: [78, 30, 0.22] }, { ha: [70.4, 48.4, 0.22] }], b: { ha: [56, 55.7, 0.22], ar: -70 }, p: [FLOOR, ['bandv', 100, 8]], an: 'f', cam: 40, dur: 3.2 },
   // Rudern mit Band vor der Brust (Band vorn auf Brusthöhe), Ball an der Wand, einarmiges Band-Rudern im Ausfallschritt (Band am Boden, Sägebewegung)
   rowbandst: { a: { ...STAND, ha: [75.5, 36, 0.22] }, b: { ha: [56, 41, 0.22], e: [41, 41, 0.22] }, p: [FLOOR, ['bandv', 100, 36]], an: 'f', cam: 25, dur: 3 },
-  wallball: { a: { ...STAND, ha: [73, 27, 0.24], ha2: [53, 55] }, k: [{ ha: [73, 31, 0.32] }, { ha: [73, 35, 0.24] }, { ha: [73, 31, 0.16] }], b: { ha: [73, 27, 0.24] }, p: [FLOOR, ['wall', 83], ['ball', 0.12]], an: 'f', lin: 1, cam: 0, dur: 3.2 },
+  wallball: { ...ring(Array.from({ length: 8 }, (_, i) => i / 8 * Math.PI * 2), (w) => ({ ha: [73, +(31 - 4 * Math.cos(w)).toFixed(1), +(0.24 + 0.08 * Math.sin(w)).toFixed(3)] }), { ha2: [53, 55] }), p: [FLOOR, ['wall', 83], ['ball', 0.12]], an: 'f', loop: 1, cam: 0, dur: 3.2 },
   wallballup: { a: { ...STAND, ha: [72, 38, 0.24], ha2: [53, 55] }, k: [{ ha: [73, 25, 0.24] }], b: { ha: [69, 13, 0.24] }, p: [FLOOR, ['wall', 83], ['ball', 0.12]], an: 'f', cam: 0, dur: 3.4 },
   sawrowband: { a: { h: [46, 63], s: [60, 39], ha: [74, 61, 0.2], ha2: [62, 71], f: [63, 90], f2: [27, 90] }, b: { ha: [52, 57, 0.22], e: [42, 50, 0.22] }, p: [FLOOR, ['bandx', 90, 89, 0.2, 'f']], an: 'f', c2: null, cam: 40, dur: 2.8 },
   physER90: { a: { ...STAND, ha: [68.4, 30, 0.46], ha2: [53, 55] }, b: { ha: [50, 11.6, 0.46] }, p: [FLOOR, ['bandx', 96, 30, 0.46]], cam: 50, an: 'f', dur: 3 },
@@ -499,7 +505,7 @@ function ik(a, b, len, dir) {
 const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 export function joints(m, t) {
   let a = m.a, b = { ...a, ...m.b };
-  if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = Math.min(0.9999, Math.max(0, t)) * (seq.length - 1), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; t += (t * t * (3 - 2 * t) - t) * 0.4; }
+  if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = Math.min(0.9999, Math.max(0, t)) * (seq.length - 1), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; if (!m.loop) t += (t * t * (3 - 2 * t) - t) * 0.4; }
   const g = (k, k0) => mix(a[k] || a[k0], b[k] || b[k0] || a[k] || a[k0], t);
   const h = g('h'), s0 = g('s'), d = Math.hypot(s0[0] - h[0], s0[1] - h[1]) || 1, u = [(s0[0] - h[0]) / d, (s0[1] - h[1]) / d];
   const s = [h[0] + u[0] * L.torso, h[1] + u[1] * L.torso], head = [s[0] + u[0] * 9.5, s[1] + u[1] * 9.5];
@@ -548,6 +554,7 @@ const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 export const lowers = (m) => { const b = { ...m.a, ...m.b }; let d = b.s[1] - m.a.s[1]; if (Math.abs(d) < 2 && b.ha && m.a.ha) d = b.ha[1] - m.a.ha[1]; return d >= 0; };
 export function phase(m, time) {
   const d = m.dur || (m.hold ? 3 : 2.4), x = (time / d) % 1;
+  if (m.loop) return x; // Kreis: gleichmäßig von a über alle Zwischenhaltungen zurück nach a, ohne Umkehr
   if (m.lin) return x < 0.5 ? ease(x * 2) : ease(2 - x * 2);
   // stay: in die Endhaltung gehen, dort halten, zurück (Halten im Baukasten)
   if (m.stay) return x < 0.2 ? ease(x / 0.2) : x < 0.85 ? 1 : ease(1 - (x - 0.85) / 0.15);

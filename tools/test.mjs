@@ -531,3 +531,17 @@ test('Aufnahme → Übung: aus einer vorgemachten Kniebeuge entstehen Start (ste
   assert.ok(still.ok && still.hold, 'ohne Bewegung = Halteübung');
   assert.equal(derive([]).ok, false);
 });
+
+test('Gelenk-Tabelle: Schulter-Reichweite, Armkreis und Kreis-Bewegungen (loop)', async () => {
+  const { JOINT_ROM, ROM, GIRDLE, reachOver, armCircle, clampRom } = await import('../js/rom.js'), { moveByKey, phase, joints } = await import('../js/anim.js');
+  for (const j of ['schulter', 'ellbogen', 'hand', 'huefte', 'knie', 'fuss', 'ws']) assert.ok(JOINT_ROM[j], j);
+  assert.ok(reachOver(1, 0, 0) <= 0 && reachOver(0, 1, 0) <= 0 && reachOver(0, 0, 1) <= 0 && reachOver(0, -1, 0) <= 0, 'vorn, oben, außen, unten sind frei');
+  assert.ok(reachOver(-1, 0, 0) > GIRDLE, 'gerade nach hinten geht nicht');
+  assert.ok(reachOver(0.3, 0, -0.95) > GIRDLE, 'weit über die Körpermitte geht nicht');
+  assert.equal(clampRom('ws', 'flex', 'ext', 120), 85); assert.equal(clampRom('ws', 'flex', 'ext', -60), -30);
+  assert.equal(ROM.flex, JOINT_ROM.ellbogen.flex + 5);
+  const C = armCircle(12); assert.equal(C.length, 12);
+  for (const [f, u, o] of C) { assert.ok(Math.abs(Math.hypot(f, u, o) - 1) < 1e-9, 'auf der Kugel'); assert.ok(reachOver(f, u, o) <= 0, 'innerhalb der Schulter-Reichweite'); }
+  for (const k of ['armcirc', 'wrist', 'wallball']) { const m = moveByKey(k); assert.ok(m.loop && m.k.length >= 7, k + ': Kreis mit mindestens 8 Haltungen'); assert.deepEqual(joints(m, 0).raw.ha, joints(m, 0.99999).raw.ha.map((x, i) => +x.toFixed(1) === +joints(m, 0).raw.ha[i].toFixed(1) ? joints(m, 0).raw.ha[i] : x), k + ': endet am Anfang');
+    const d = m.dur; assert.ok(phase(m, d * 0.25) < phase(m, d * 0.5) && phase(m, d * 0.5) < phase(m, d * 0.75), k + ': läuft ohne Umkehr'); }
+});
