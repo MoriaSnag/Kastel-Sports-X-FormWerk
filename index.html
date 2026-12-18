@@ -21,6 +21,7 @@
 </head>
 <body>
 <main id="main"></main>
+<noscript><div style="position:fixed;inset:0;z-index:99;padding:24px 18px;background:#0d0f14;color:#e8eaf0;font:16px/1.5 system-ui,sans-serif"><h2>JavaScript ist ausgeschaltet</h2><p>Kastel Sports braucht JavaScript. In Chrome: Menü ⋮ → Einstellungen → Website-Einstellungen → JavaScript → erlauben (oder diese Seite unter „Nicht zulässig“ entfernen). Danach neu laden.</p></div></noscript>
 <nav id="tabs"></nav>
 <div id="sheet"></div>
 <div id="toast"></div>
@@ -33,13 +34,13 @@
   window.addEventListener('unhandledrejection', function (e) { var r = e.reason; note('Promise: ' + (r && (r.stack || r.message) || r)); });
   setTimeout(function () {
     var m = document.getElementById('main');
-    if (m && m.children.length) return;
+    if (m && m.children.length && !errs.length && !/[?&]diag/.test(location.search)) return;
     var box = document.createElement('div');
     box.id = 'bootfail';
     box.style.cssText = 'position:fixed;inset:0;z-index:99;overflow:auto;padding:24px 18px;background:#0d0f14;color:#e8eaf0;font:15px/1.45 system-ui,sans-serif';
     var esc = function (t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
-    box.innerHTML = '<h2 style="margin:0 0 8px">Die App konnte nicht starten</h2><p>Bitte mach einen Screenshot von dieser Seite und schick ihn uns. Deine Daten sind nicht verloren.</p>'
-      + '<pre style="white-space:pre-wrap;word-break:break-word;background:#1a1d26;padding:10px;border-radius:8px;font-size:12px">' + esc((errs.length ? errs.join('\n') : 'Keine Fehlermeldung (Skript nicht geladen?)') + '\n\n' + navigator.userAgent) + '</pre>'
+    box.innerHTML = '<h2 style="margin:0 0 8px">' + (m && m.children.length ? 'Fehler beim Start' : 'Die App konnte nicht starten') + '</h2><p>Bitte mach einen Screenshot von dieser Seite und schick ihn uns. Deine Daten sind nicht verloren.</p>'
+      + '<pre style="white-space:pre-wrap;word-break:break-word;background:#1a1d26;padding:10px;border-radius:8px;font-size:12px">' + esc((errs.length ? errs.join('\n') : 'Keine Fehlermeldung (Skript nicht geladen?)') + '\n\nInhalt: ' + (m ? m.children.length : '-') + ' · Offline-Speicher: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'ja' : 'nein') + '\n' + navigator.userAgent) + '</pre>'
       + '<p><button id="bfr" style="padding:10px 16px;border-radius:10px;border:0;font-weight:700">Neu laden</button> <button id="bfc" style="padding:10px 16px;border-radius:10px;border:0">Sicherung kopieren</button></p>';
     document.body.appendChild(box);
     document.getElementById('bfr').onclick = function () { location.reload(); };
