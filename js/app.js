@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.30.1';
+const VERSION = '2.30.2';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -703,7 +703,7 @@ PAGES.workout = () => {
   let body, act;
   const nxt = `<button class="btn big" data-a="wnext">${nextOpen(c.i) < 0 ? 'Training abschließen' : 'Nächste Übung'}</button>`;
   // Gewicht bei Körpergewicht-Übungen erst auf Wunsch zeigen
-  const bw = ['none', 'bar', 'dip', 'ring'].includes(e.e), showW = !bw || c.in.w > 0 || U.wW === c.i;
+  const bw = ['none', 'bar', 'dip', 'ring'].includes(e.e), showW = !bw || (c.in && c.in.w > 0) || U.wW === c.i;
   if (it.skip) { body = `<p class="ok skp">Übersprungen</p><button class="btn" data-a="wsk" data-i="${c.i}">Doch machen</button>`; act = nxt; }
   else if (k < 0) { body = `<p class="ok">Alle Sätze erledigt ✓</p>`; act = nxt; }
   else if (it.t) { body = `<div class="clock ${c.hold ? 'run' : ''}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle id="ring" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg><b id="hold">${fmt(it.tgt)}</b><small id="holdmsg">Ziel ${tgt(it)}</small></div>
@@ -882,7 +882,7 @@ const A = {
     const c = cur(), it = c.items[c.i], dir = +d.d; if (setIdx(it) < 0) return;
     const snap = JSON.stringify(it), open = it.sets.filter((x) => !x.done), pl = plan(c.plan), pit = pl && pl.days[c.di] && pl.days[c.di].items.find((x) => x.ex === it.ex), old = it.ex;
     let msg;
-    if (!it.t && c.in.w > 0) {
+    if (!it.t && c.in && c.in.w > 0) {
       let w = Math.max(0, Math.round(c.in.w * (dir < 0 ? 0.9 : 1.05) * 2) / 2); if (w === c.in.w) w = Math.max(0, w + dir * 0.5);
       open.forEach((x) => x.w = w); msg = `Gewicht ${dir < 0 ? 'gesenkt' : 'erhöht'}: ${kg(w)} kg`;
     } else {
