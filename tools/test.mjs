@@ -688,3 +688,14 @@ test('Körper-Modell: Schwerpunkt, Stützfläche und Gleichgewicht (js/koerper.j
   const P = { h: [50, 56], s: [50, 30] }, J = { e: { root: [50, 30, 7.8], j: [50, 42, 8], e: [52, 55, 8] }, k: { root: [50, 56, 4], j: [50, 73, 4], e: [50, 90, 4] } }, sk = K.skel(P, J, 0.0244);
   assert.ok(Math.abs(sk.legs[0].e[1]) < 1e-9 && sk.legs[1].e[0] === -sk.legs[0].e[0] && sk.s[1] > 1.4); assert.equal(K.balance(sk, K.envOf([['floor']], sk, 0.0244)).state, 'ok');
 });
+
+test('Bewegungsarten mit eigener Bahn: Sprung fliegt auf einer Parabel, Pendel und Wurf haben ihre Phasen', async () => {
+  const A = await import('../js/anim.js');
+  assert.ok(Math.abs(A.flyTime(0.3) - 0.4946) < 0.001, 'Flugzeit bei 30 cm'); assert.ok(Math.abs(A.swingTime(1) - 2.006) < 0.001, 'Pendel 1 m');
+  const P = { a: { h: [50, 70], s: [56, 50], ha: [52, 70], f: [50, 90] }, b: { h: [50, 53], s: [50, 30], ha: [50, 12] }, p: [['floor']], ed: 1 };
+  const m = { ...P, art: 'sprung', fly: 12 }; let top = 0, air = 0, n = 0;
+  for (let t = 0; t < 3; t += 0.01) { const ph = A.phase(m, t), J = A.joints(m, ph); n++; assert.ok(ph >= 0 && ph < 2.0001); if (ph > 1) { air++; top = Math.max(top, 90 - J.raw.f[1]); assert.ok(Math.abs(J.h[1] - J.raw.f[1] + 37) < 0.01, 'im Flug bleibt die Haltung gestreckt'); } else assert.ok(Math.abs(J.raw.f[1] - 90) < 1e-9, 'am Boden stehen die Füße'); }
+  assert.ok(Math.abs(top - 12) < 0.2, 'Scheitel = Sprunghöhe: ' + top); assert.ok(air / n > 0.2 && air / n < 0.5);
+  assert.equal(A.joints(P, 1).h[1], 53); assert.equal(A.phase({ ...P, art: 'schwung', dur: 2 }, 1), 1); assert.equal(A.phase({ ...P, art: 'schwung', dur: 2 }, 0), 0);
+  const w = { ...P, art: 'wurf', dur: 2 }; assert.ok(A.phase(w, 0.6) > 1 && A.phase(w, 1.9) < 0.2 && A.phase(w, 0.2) < 1);
+});

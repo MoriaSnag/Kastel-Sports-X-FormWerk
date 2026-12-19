@@ -2,7 +2,7 @@
 // Eine Haltung wird als echtes 3D-Modell gerechnet (vorwärts x, Höhe y wie in anim.js, seitlich = dritte Zahl in Metern).
 // Seite, Vorne, Hinten und Oben sind nur Blickrichtungen auf dasselbe Modell, und die 3D-Figur (body.js, m.ed = 1)
 // rechnet mit denselben Maßen und derselben Gelenk-Lösung. So zeigen alle Ansichten und die Vorschau genau dasselbe.
-import { moveByKey, moveKeys, moveName, joints, keyTimes } from './anim.js';
+import { moveByKey, moveKeys, moveName, joints, keyTimes, swingTime } from './anim.js';
 import { ROM, GIRDLE, TOL, JOINT_ROM, reachOver } from './rom.js';
 import { parseSpec, START_MOVE } from './spec.js';
 import { gearGroups, gearOf, gearsOf, RES } from './gear.js';
@@ -170,7 +170,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const ancH = (p) => { const hm = (90 - p[2]) * D().U; let b = 0; ANCH.forEach((a, i) => { if (Math.abs(a[1] - hm) < Math.abs(ANCH[b][1] - hm)) b = i; }); return b; };
   const emit = (now) => {
     clearTimeout(timer);
-    const go = () => { last = Date.now(); sync(m); onChange(clean(m)); };
+    const go = () => { last = Date.now(); lauf(); sync(m); onChange(clean(m)); };
     if (now || Date.now() - last > 120) go(); else timer = setTimeout(go, 120);
   };
   // ---------- Blickrichtung: 3D → Bild und zurück (die verdeckte Richtung bleibt beim Ziehen gleich) ----------
@@ -278,11 +278,19 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const parts3 = () => ['torso', 'e', ...(sep('e') ? ['e2'] : []), 'k', ...(sep('k') ? ['k2'] : [])];
   const allJ = () => JSON.stringify(poses(m));
   const putAll = (js) => { const A = JSON.parse(js); poses(m).forEach((P, i) => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, A[i]); }); };
-  const worst = () => { let b = 0, r = 0, h = -90; for (const P of poses(m)) { b = Math.max(b, bendMax(P)); r = Math.max(r, reachMax(P)); h = Math.max(h, hipOver(P)); } return [b, r, h]; };
+  /** Beweglichkeit (v2.32): „normal“ oder „sehr beweglich“ – verschiebt die Grenzen, an denen Muskellänge und Kapsel bremsen. */
+  let flexy = false; try { flexy = localStorage.getItem('ks.edflex') === '1'; } catch (e) { /* ohne Speicher */ }
+  /** Zweigelenkiger Muskel: die Oberschenkel-Rückseite lässt die Hüfte bei gestrecktem Knie nur bis etwa 90° beugen (sehr beweglich: 125°); je Grad Kniebeugung ein halbes Grad mehr. Grad darüber. */
+  const hamOver = (P) => { const J = joints3(m, P), F = frame(P); let r = -90; for (const j of ['k', 'k2']) { const u = nrm(sub(J[j].j, J[j].root)), f = nrm(sub(J[j].e, J[j].j)); if (dot(u, F.fw) <= 0) continue; r = Math.max(r, acosd(dot(u, F.dn)) - (flexy ? 125 : 90) - 0.5 * acosd(dot(u, f))); } return r; };
+  const worst = () => { let b = 0, r = 0, h = -90, hm = -90; for (const P of poses(m)) { b = Math.max(b, bendMax(P)); r = Math.max(r, reachMax(P)); h = Math.max(h, hipOver(P)); hm = Math.max(hm, hamOver(P)); } return [b, r, h, hm]; };
+  const LIMS = () => [FLEX, GIRDLE + (flexy ? 10 : 0), TOL + (flexy ? 15 : 0), 0];
+  /** true, wenn eine Grenze jetzt überschritten ist und es vorher nicht (so weit) war; lim3 merkt sich, welche. */
+  let lim3 = -1; const worse = (w, w0) => { const L = LIMS(); lim3 = w.findIndex((x, i) => x > Math.max(L[i], w0[i] + 0.01)); return lim3 >= 0; };
+  const HAMS = 'So weit dehnt sich die Rückseite der Oberschenkel nicht. Beuge die Knie etwas – oder stelle unten „Sehr beweglich“ ein.';
   // ---------- v2.32 Körper-Modell: Schwerpunkt, Stützfläche, Gleichgewicht (js/koerper.js) ----------
   let note3 = '', auto3 = true; try { auto3 = localStorage.getItem('ks.edbal') !== '0'; } catch (e) { /* ohne Speicher */ }
   /** Gleichgewicht einer Haltung im Baukasten-Raum. */
-  const balOf = (P) => { const d = D(), sk = K.skel(P, joints3(m, P, d), d.U), env = K.envOf(m.p, sk, d.U), b = K.balance(sk, env); b.sk = sk; b.grip = !!env.grip; b.tops = env.tops.length > 0; return b; };
+  const balOf = (P) => { const d = D(), sk = K.skel(P, joints3(m, P, d), d.U), env = K.envOf(m.p, sk, d.U); if (m.art === 'hang' && !env.grip) env.grip = sk.arms.map((a) => ({ p: a.e })); const b = K.balance(sk, env); b.sk = sk; b.grip = !!env.grip; b.tops = env.tops.length > 0; return b; };
   /** Höhe, in der die Figur im Stand „aufliegt“ (Knöchel über dem Boden) – Bezug für „Boden finden“. */
   const G0 = 0.018;
   const free = (P, k) => P[k] && !(hasFloor(m) && P[k][1] >= 88);
@@ -291,7 +299,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const dropY = (P, dy) => { for (const k of Object.keys(P)) if (Array.isArray(P[k])) P[k][1] = r1(Math.min(90, P[k][1] + dy)); fix(m, P); };
   /** Nach einer Änderung: kippt eine Haltung jetzt um (und vorher nicht), rückt die Hüfte von selbst über die Füße; hat sie den Boden verloren, wird sie aufgesetzt.
    *  Der Stand vor der Korrektur kommt als eigener Schritt in den Verlauf – „Rückgängig“ nimmt nur die Korrektur zurück. */
-  const steady = (old) => { note3 = ''; if (!auto3) return; const O = JSON.parse(old), before = allJ(), w0 = worst(), d = D(); let did = '';
+  const steady = (old) => { note3 = ''; if (!auto3 || ['sprung', 'schwung', 'wurf', 'hang'].includes(m.art)) return; const O = JSON.parse(old), before = allJ(), w0 = worst(), d = D(); let did = '';
     poses(m).forEach((P, i) => { if (JSON.stringify(P) === JSON.stringify(O[i])) return; let b = balOf(P); const b0 = balOf(O[i]), keep = JSON.stringify(P), back = () => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, JSON.parse(keep)); };
       const air = (x) => hasFloor(m) && !x.grip && !x.tops && x.state !== 'hang' && K.gap(x.sk) - G0 > 0.012;
       if (air(b) && !air(b0)) { for (let n = 0; n < 4 && air(b); n++) { dropY(P, (K.gap(b.sk) - G0) / d.U); b = balOf(P); } if (air(b)) { back(); b = balOf(P); } else did = 'Auf den Boden gesetzt'; }
@@ -299,7 +307,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
         for (let n = 0; n < 8 && b.margin < K.RAND + 0.004 && b.state !== 'luft'; n++) { const dz = mid - b.base[1]; shiftX(P, Math.sign(dz) * Math.max(0.6, Math.min(Math.abs(dz), K.RAND + 0.01 - b.margin) / d.U)); b = balOf(P); }
         if (b.state === 'faellt' || b.state === 'luft') { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, JSON.parse(k1)); } else did = 'Gleichgewicht korrigiert'; } });
     if (did && allJ() === old) { note3 = ''; return 'fest'; }
-    if (!did) return; const w = worst(); if (w[0] > Math.max(FLEX, w0[0] + 0.01) || w[1] > Math.max(GIRDLE, w0[1] + 0.01) || w[2] > Math.max(TOL, w0[2] + 0.01)) { putAll(before); return; }
+    if (!did) return; if (worse(worst(), w0)) { putAll(before); return; }
     if (!held) { const after = allJ(); putAll(before); snap(); putAll(after); retool(); } note3 = did; };
   const balHtml = () => { const b = balOf(getP()), [t, c] = K.STATE[b.state]; return `<i class="${c}"></i><span>${note3 ? note3 : b.state === 'ok' || b.state === 'hang' || b.state === 'luft' ? t[0].toUpperCase() + t.slice(1) : t[0].toUpperCase() + t.slice(1) + ' – ' + b.why}</span>${note3 ? '<button class="chip" data-ed="undo">Rückgängig</button>' : ''}`; };
   const LIMIT = 'Weiter geht es an diesem Gelenk nicht – so beweglich ist der Körper dort nicht.';
@@ -308,8 +316,8 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     const base = pt === 'torso' ? torsoVals(P) : limbVals(P, pt), full = every || fixed(pt) ? { wr: P.wr || 0, pr: P.pr || 0, fr: P.fr || 0, ...v } : v;
     for (const k of ['wr', 'pr', 'fr']) if (k in full && (pt === 'torso' ? 0 : ARM(pt) ? k !== 'fr' : k === 'fr')) for (const Q of L) { if (full[k]) Q[k] = full[k]; else delete Q[k]; }
     if (every || Object.keys(v).some((k) => k in base)) { const t = { ...base, ...v }; for (const Q of L) { if (pt === 'torso') setTorso(Q, t); else setLimb(Q, pt, t); } }
-    const w = worst(), bad = w[0] > Math.max(FLEX, w0[0] + 0.01) || w[1] > Math.max(GIRDLE, w0[1] + 0.01) || w[2] > Math.max(TOL, w0[2] + 0.01);
-    let fest = false; if (bad) putAll(old); else fest = steady(old) === 'fest'; warn3 = bad ? LIMIT : fest ? 'Weiter geht es so nicht – die Figur bleibt am Boden. Zum Abheben braucht es einen Sprung oder einen Griff.' : ''; return !bad && !fest; };
+    const bad = worse(worst(), w0), ham = lim3 === 3;
+    let fest = false; if (bad) putAll(old); else fest = steady(old) === 'fest'; warn3 = bad ? (ham ? HAMS : LIMIT) : fest ? 'Weiter geht es so nicht – die Figur bleibt am Boden. Zum Abheben braucht es einen Sprung oder einen Griff.' : ''; return !bad && !fest; };
   /** Anzeige nach einer Änderung ohne Neuaufbau (Scroll-Position und gedrückter Knopf bleiben): Zahl, Hinweis, Aufleuchten am Anschlag. */
   const showVal = (key, ok) => { const v = vals3(); for (const el of host.querySelectorAll(`[data-ed-jv="${key}"]`)) el.textContent = Math.round(v[key]) + unit(key);
     const w = host.querySelector('#ed3warn'); if (w) w.textContent = warn3; const bl = host.querySelector('#ed3bal'); if (bl) bl.innerHTML = balHtml(); if (!ok) flash3(); };
@@ -339,7 +347,8 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     <div id="ed3s">${sliders3()}</div><p class="lab warn" id="ed3warn">${warn3}</p>
     <div class="chips ed3o"><button class="chip ${fixed(part) ? 'on' : ''}" data-ed="fix3">${fixed(part) ? '🔒 Bleibt gleich' : '🔓 Bleibt gleich'}</button>${q3('fix3q', 'Bleibt gleich', 'Dieses Körperteil steht am Anfang, am Ende und in allen Schritten dazwischen gleich. Eine Änderung gilt dann überall.')}
       <button class="chip" data-ed="sl3">${old3 ? 'Neue Bedienung (− / +)' : 'Bisherige Regler'}</button>
-      <button class="chip ${auto3 ? 'on' : ''}" data-ed="bal3">Gleichgewicht ${auto3 ? 'hält die App' : 'nur anzeigen'}</button>${q3('balq', 'Gleichgewicht')}</div>${info.has('balq') ? '<p class="hint edhint">Der Punkt an der Figur ist der Schwerpunkt des Körpers, die Fläche am Boden die Standfläche. Grün: steht sicher. Gelb: nur mit Kraft oder Geschick zu halten. Rot: fällt um. Würde eine Änderung die Figur umwerfen, rückt die App die Hüfte von selbst über die Füße – „Rückgängig“ nimmt das zurück. Geschätzt aus Durchschnitts-Körpermaßen, kein Messwert.</p>' : ''}${info.has('fix3q') ? '<p class="hint edhint">Dieses Körperteil steht am Anfang, am Ende und in allen Schritten dazwischen gleich. Eine Änderung gilt dann überall. Praktisch z. B. für die Beine beim Bizeps-Curl.</p>' : ''}`; };
+      <button class="chip ${flexy ? 'on' : ''}" data-ed="flex3">Beweglichkeit: ${flexy ? 'sehr beweglich' : 'normal'}</button>${q3('flexq', 'Beweglichkeit')}
+      <button class="chip ${auto3 ? 'on' : ''}" data-ed="bal3">Gleichgewicht ${auto3 ? 'hält die App' : 'nur anzeigen'}</button>${q3('balq', 'Gleichgewicht')}</div>${info.has('balq') ? '<p class="hint edhint">Der Punkt an der Figur ist der Schwerpunkt des Körpers, die Fläche am Boden die Standfläche. Grün: steht sicher. Gelb: nur mit Kraft oder Geschick zu halten. Rot: fällt um. Würde eine Änderung die Figur umwerfen, rückt die App die Hüfte von selbst über die Füße – „Rückgängig“ nimmt das zurück. Geschätzt aus Durchschnitts-Körpermaßen, kein Messwert.</p>' : ''}${info.has('fix3q') ? '<p class="hint edhint">Dieses Körperteil steht am Anfang, am Ende und in allen Schritten dazwischen gleich. Eine Änderung gilt dann überall. Praktisch z. B. für die Beine beim Bizeps-Curl.</p>' : ''}${info.has('flexq') ? '<p class="hint edhint">Muskeln, die über zwei Gelenke laufen, bremsen: Mit gestreckten Knien lässt die Rückseite der Oberschenkel die Hüfte nur bis etwa 90° beugen. „Sehr beweglich“ erlaubt mehr (Hüfte bis 125°, Bein weiter hinter den Körper, Arm weiter hinter die Schulter) – für Turnen, Yoga, Tanz. Richtwerte, kein Messwert.</p>' : ''}`; };
   const q3 = (id, title) => `<button class="q" data-ed="info" data-v="${id}" aria-label="Erklärung zu ${title}">i</button>`;
   const upd3 = () => { const cv = host.querySelector('canvas.ed3'); if (cv) cv.dataset.t = phase3(); const s3 = host.querySelector('#ed3s'); if (s3 && !sliding) s3.innerHTML = sliders3(); };
   /** Angetipptes Körperteil: nächstes Glied zu den gemerkten Gelenk-Punkten des Bilds (data-pick in body.js). */
@@ -361,7 +370,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     sv.firstElementChild.setAttribute('points', b.hull.map((q) => { const s = pr(q[0], b.gy, q[1]); return (s[0] * 100).toFixed(1) + ',' + (s[1] * 100).toFixed(1); }).join(' '));
     const ln = sv.lastElementChild; ln.setAttribute('x1', c[0] * 100); ln.setAttribute('y1', c[1] * 100); ln.setAttribute('x2', g[0] * 100); ln.setAttribute('y2', g[1] * 100); };
   requestAnimationFrame(dot3);
-  const kind = () => (m.hold ? 'halten' : (m.k && m.k.length) || seqUI ? 'ablauf' : 'hin');
+  const kind = () => (m.art ? m.art : m.hold ? 'halten' : (m.k && m.k.length) || seqUI ? 'ablauf' : 'hin');
   const speed = () => (kind() === 'ablauf' ? spd : m.dur ? (m.dur >= 4 ? 0 : m.dur <= 2 ? 2 : 1) : 1);
   // ---------- Ablauf: Haltungen als Kacheln (Start, Schritte, Ende) ----------
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -453,7 +462,20 @@ ${posBox()}
         <button class="chip ${m.a.f2 ? 'on' : ''}" data-ed="two" data-v="f2">Beine getrennt</button>
         <button class="chip" data-ed="flip" data-v="k">Knie andersrum</button>
         <button class="chip" data-ed="flip" data-v="e">Ellbogen andersrum</button></div>` : ''}`;
-  const content = () => { const c = content0(); return c == null ? `<p class="edl">Art der Übung</p>${seg('kind', [['hin', 'Hin und zurück'], ['halten', 'Halten'], ['ablauf', 'Ablauf']], kind())}${kind() === 'ablauf' ? flow() : ''}<p class="edl">Tempo</p>${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}` : c; };
+  // ---------- v2.32 Bewegungsarten mit eigener Bahn: nur die Eckhaltungen wählen, den Weg rechnet die App ----------
+  const KINDS = [['hin', 'Hin und zurück', '<path d="M4 9h13M13 5l4 4-4 4M20 17H7M11 13l-4 4 4 4"/>'], ['halten', 'Halten', '<path d="M8 5v14M16 5v14"/>'], ['ablauf', 'Ablauf', '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>'], ['sprung', 'Springen', '<path d="M3 20c3-18 15-18 18 0"/><path d="M17 15l4 5-6 1"/>'], ['schwung', 'Schwingen', '<path d="M12 3L6 17"/><circle cx="5.5" cy="18.5" r="2.5"/><path d="M11 21c4 0 7-2 8-5"/>'], ['wurf', 'Werfen', '<circle cx="18" cy="6" r="3"/><path d="M3 20c2-6 6-10 11-12"/>'], ['hang', 'Hängen', '<path d="M3 4h18M9 4v6M15 4v6"/><circle cx="12" cy="13" r="2.5"/><path d="M12 15.5V21"/>'], ['lauf', 'Laufen', '<circle cx="14" cy="5" r="2"/><path d="M13 8l-3 5 4 2-1 6M10 13l-4 1M14 10l4 2"/>']];
+  const PIV = { s: ['Schulter (Arm)', 0.65], h: ['Hüfte (Bein)', 0.9], g: ['Griff (ganzer Körper)', 1.25] };
+  const mirP = (P) => { const Q = clone(P); for (const [x, y] of [['ha', 'ha2'], ['e', 'e2'], ['f', 'f2'], ['k', 'k2']]) { if (P[y]) Q[x] = clone(P[y]); else delete Q[x]; if (P[x]) Q[y] = clone(P[x]); else delete Q[y]; } return Q; };
+  /** Laufen: aus den zwei gewählten Haltungen wird ein Schritt-Kreis – dieselben Haltungen folgen mit vertauschten Seiten. */
+  const lauf = () => { if (m.art !== 'lauf') return; m.k = [clone(m.b), mirP(m.a), mirP(m.b)]; m.loop = 1; delete m.kd; };
+  const artBox = () => { const a = m.art, cm = Math.round((m.fly || 10) * D().U * 100);
+    if (a === 'sprung') return `<div class="ed3r"><span>Sprunghöhe</span><button class="ed3b" data-ed="fly" data-v="-2" aria-label="niedriger">−</button><span class="ed3v"><b>${cm} cm</b></span><button class="ed3b" data-ed="fly" data-v="2" aria-label="höher">+</button></div><p class="hint edhint">Start = Hocke am Boden, Ende = gestreckt beim Absprung. Flug und Landung rechnet die App (Wurfparabel, hier ${(2 * Math.sqrt(2 * cm / 100 / 9.81)).toFixed(2)} s in der Luft).</p>`;
+    if (a === 'schwung') return `<p class="edl">Drehpunkt</p>${seg('piv', Object.entries(PIV).map(([k, v]) => [k, v[0]]), m.sw || 's')}<p class="hint edhint">Start und Ende sind die beiden Umkehrpunkte. Dazwischen pendelt die Figur – unten am schnellsten. Das Tempo ergibt sich aus der Pendellänge (${(m.dur || 1.6).toFixed(1)} s je Schwung).</p>`;
+    if (a === 'wurf') return '<p class="hint edhint">Start = ausgeholt, Ende = Arm gestreckt beim Loslassen. Kugelhantel, Kurzhantel oder Ball verlassen dort die Hand und fliegen in Richtung der Handbewegung.</p>';
+    if (a === 'hang') return '<p class="hint edhint">Die Hände gelten als fest am Griff – die Figur darf vom Boden abheben. Wähle im Schritt „Gerät“ am besten eine Stange oder Ringe.</p>';
+    if (a === 'lauf') return '<p class="hint edhint">Start = ein Bein vorn, Ende = Abdruck. Die App hängt dieselben Haltungen mit vertauschten Seiten an – so entsteht ein Schritt-Kreis. Stelle dafür „Beine einzeln“ (und Arme) ein.</p>';
+    return ''; };
+  const content = () => { const c = content0(); return c == null ? `<p class="edl">Art der Übung</p><div class="edkind">${KINDS.map(([v, t, ic]) => `<button data-ed="kind" data-v="${v}" class="${v === kind() ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${t}</span></button>`).join('')}</div>${kind() === 'ablauf' ? flow() : ''}${artBox()}${['sprung', 'schwung'].includes(kind()) ? '' : `<p class="edl">Tempo</p>${seg('speed', Object.entries(SPEED).map(([k, v]) => [k, v[0]]), speed())}`}` : c; };
   const panel = () => `${nav()}${content()}${next()}`;
   const svg = () => host.querySelector('.edstage');
   const draw = () => { const sv = svg(); if (!sv) return upd3(); sv.innerHTML = stage(); const l = host.querySelector('#ed_lat'); if (l) l.innerHTML = lat(); };
@@ -574,6 +596,7 @@ ${posBox()}
         for (const o of r.gear) { if (!gearsOf(m).includes(o.id)) run('gear', o.id); if (o.pos && gearsOf(m).includes(o.id)) run('gpos', o.id + ':' + o.pos); }
         specR = r; sel = 'ha'; full(); emit(true); return; }
       case 'emode': mode3 = v === '3d'; try { localStorage.setItem('ks.ed3d', mode3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
+      case 'flex3': flexy = !flexy; warn3 = ''; try { localStorage.setItem('ks.edflex', flexy ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
       case 'bal3': auto3 = !auto3; note3 = ''; try { localStorage.setItem('ks.edbal', auto3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
       case 'part': part = v; warn3 = ''; note3 = ''; big = null; ev.preventDefault(); full(); return;
       case 'jstep': ev.preventDefault(); if (held) { held = 0; return; } snap(); retool(); stepVal(v); return;
@@ -587,8 +610,12 @@ ${posBox()}
         else if (setVals(part, {}, true)) m.fix = [...(m.fix || []), part]; break; }
       case 'mirror3': { snap(); const P = getP(), far = part.endsWith('2'), b0 = BASE(part), end = LIMB[b0][0]; for (const Q of poses(m)) for (const k of [end, b0]) if (!Q[k + '2'] && Q[k]) Q[k + '2'] = Q[k].slice();
         if (far) { P[end] = P[end + '2'].slice(); P[b0] = P[b0 + '2'].slice(); } else { P[end + '2'] = P[end].slice(); P[b0 + '2'] = P[b0].slice(); } fix(m, P, d); break; }
-      case 'kind': snap(); pick = null;
-        if (v === 'ablauf') { seqUI = true; delete m.hold; delete m.stay; delete m.th; if (!m.k) pose = 'a'; }
+      case 'fly': snap(); m.fly = Math.max(2, Math.min(40, Math.round(((m.fly || 10) * D().U * 100 + +v) / (D().U * 100) * 10) / 10)); break;
+      case 'piv': snap(); m.sw = v; m.dur = r1(swingTime(PIV[v][1])); break;
+      case 'kind': snap(); pick = null; { const was = m.art; delete m.art; delete m.fly; delete m.sw; if (was === 'lauf') { delete m.k; delete m.loop; } }
+        if (KINDS.findIndex((x) => x[0] === v) > 2) { seqUI = false; delete m.k; delete m.kd; delete m.loop; delete m.hold; delete m.stay; delete m.th; delete m.dur; if (pose[0] === 'k') pose = 'a'; m.art = v;
+          if (v === 'sprung') { m.fly = 10; if (m.a.h[1] < m.b.h[1]) { const t = m.a; m.a = m.b; m.b = t; pose = 'a'; } } if (v === 'schwung') { m.sw = 's'; m.dur = r1(swingTime(PIV.s[1])); } if (v === 'wurf') m.dur = 2.6; if (v === 'lauf') { own('ha2'); own('f2'); m.dur = 1.2; lauf(); } }
+        else if (v === 'ablauf') { seqUI = true; delete m.hold; delete m.stay; delete m.th; if (!m.k) pose = 'a'; }
         else { seqUI = false; delete m.k; delete m.kd; delete m.loop; if (pose[0] === 'k') pose = 'a'; if (v === 'halten') { m.hold = 1; m.stay = 1; m.th = 1; } else { delete m.hold; delete m.stay; delete m.th; } const t = SPEED[spd][m.hold ? 2 : 1]; if (t) m.dur = t; else delete m.dur; }
         break;
       case 'kadd': case 'kset': case 'kapp': pick = { mode: act.slice(1) }; q = ''; ev.preventDefault(); full(); return;

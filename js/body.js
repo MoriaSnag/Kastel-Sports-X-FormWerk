@@ -255,7 +255,8 @@ function toesUp(side) {
   setWorldQuat(f, new Qn().setFromAxisAngle(X, th).multiply(f.getWorldQuaternion(new Qn()))); f.updateMatrixWorld(true);
 }
 function pose(m, t) {
-  const { P, J, stand, M, ed } = rebuild(m, t), b = B.bones, r = B.rest, fz = B.fz;
+  const tAll = t; t = Math.min(1, t); // über 1: Flugabschnitt einer Bewegungsart (m.art) – die Haltung bleibt die Endhaltung
+  const { P, J, stand, M, ed } = rebuild(m, tAll), b = B.bones, r = B.rest, fz = B.fz;
   for (const n of ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r']) b[n].quaternion.copy(r[n].l);
   b.spine_02.scale.setScalar(1 + 0.014 * breath); // Atmen (nur bewegte Figuren)
   // Rumpf: Drehung um die Querachse
@@ -368,8 +369,8 @@ function buildProps(m) {
     if (p[0] === 'band') for (const k of ['', '2']) { const o = cyl(0.008, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h['hand' + k], h['foot' + k])); }
     if (p[0] === 'cable') { const o = cyl(0.006, 1, COL.dark, 'y'), hb = cyl(0.014, 0.5, COL.steel); g.add(o, hb); const fx = new V3(0, y(p[2]), z(p[1])); dyn.push((h) => { const c = h.hand.clone().add(h.hand2).multiplyScalar(0.5); c.addScaledVector(h.fore, 0.08); hb.position.copy(c); hb.scale.x = Math.max(0.3, Math.abs(h.hand.x - h.hand2.x) / 0.5 + 0.3); between(o, c, fx); }); }
     if (p[0] === 'bb') { const o = new THREE.Group(), bar = cyl(0.014, 2.0, COL.steel); o.add(bar); for (const s of [-1, 1]) for (const [i, rr] of [[0, 0.21], [1, 0.21]]) { const pl = cyl(p[1] === 'k' ? 0.09 : rr, 0.035, i ? COL.dark : COL.hot); pl.position.x = s * (0.78 + i * 0.045); o.add(pl); } g.add(o); dyn.push((h) => { o.position.copy(h.hand).add(h.hand2).multiplyScalar(0.5).addScaledVector(h.fore.clone().add(h.fore2).normalize(), 0.085); }); }
-    if (p[0] === 'db') for (const k of p[2] === 1 ? [''] : ['', '2']) { const o = new THREE.Group(), ax = p[1] === 'z' ? 'z' : 'x'; o.add(cyl(0.013, 0.2, COL.steel, ax)); for (const s of [-1, 1]) { const w = cyl(0.05, 0.06, COL.hot, ax); w.position[ax] = s * 0.1; o.add(w); } g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.085)); }
-    if (p[0] === 'kb') for (const k of p[1] === 2 ? ['', '2'] : ['']) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), mat(COL.hot)); o.castShadow = true; g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.19)); }
+    if (p[0] === 'db') for (const k of p[2] === 1 ? [''] : ['', '2']) { const o = new THREE.Group(); o.userData.thr = 1; const ax = p[1] === 'z' ? 'z' : 'x'; o.add(cyl(0.013, 0.2, COL.steel, ax)); for (const s of [-1, 1]) { const w = cyl(0.05, 0.06, COL.hot, ax); w.position[ax] = s * 0.1; o.add(w); } g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.085)); }
+    if (p[0] === 'kb') for (const k of p[1] === 2 ? ['', '2'] : ['']) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), mat(COL.hot)); o.userData.thr = 1; o.castShadow = true; g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.19)); }
     if (p[0] === 'ring') for (const k of ['', '2']) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 10, 28), mat(COL.wood)), st = cyl(0.006, 1, COL.dark, 'y'); o.rotation.y = Math.PI / 2; g.add(o, st); dyn.push((h) => { const c = h['hand' + k].clone().addScaledVector(h['fore' + k], 0.07); o.position.copy(c).add(new V3(0, 0.1, 0)); between(st, o.position.clone().add(new V3(0, 0.1, 0)), new V3(c.x, 3, c.z)); }); }
     if (p[0] === 'wheel') { const o = cyl(0.09, 0.05, COL.hot), ax = cyl(0.012, 0.5, COL.steel); const w = new THREE.Group(); w.add(o, ax); g.add(w); dyn.push((h) => { w.position.copy(h.hand).add(h.hand2).multiplyScalar(0.5); w.position.y = 0.09; w.position.z += 0.02 * B.fz; }); }
     // Miniband um beide Knöchel; Band von der Hand zu einem festen Punkt (Tür/Sprossenwand): ['bandx', x, y, seitlich in m] – 5. Wert 'f' = am Boden befestigt (flacher Anker statt Pfosten)
@@ -377,7 +378,7 @@ function buildProps(m) {
     if (p[0] === 'bandv') { const fx = new V3(0, y(p[2]), z(p[1])), hk = cyl(0.03, 0.2, COL.dark, 'x'), post = cyl(0.025, fx.y + 0.15, COL.dark, 'y'); hk.position.copy(fx); post.position.set(0, (fx.y + 0.15) / 2, fx.z + 0.03 * B.fz); g.add(hk, post); for (const k of ['', '2']) { const o = cyl(0.008, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h['hand' + k].clone().addScaledVector(h['fore' + k], 0.07), fx)); } }
     // Gymnastikball zwischen Hand und Wand: ['ball', Radius in m] – liegt waagerecht vor der Hand
     // Ball: in den Händen (Standard), unter Po/Rücken (p[2] = 'hip') oder unter den Füßen ('feet')
-    if (p[0] === 'ball') { const o = new THREE.Mesh(new THREE.SphereGeometry(p[1], 28, 18), mat(COL.hot)); o.castShadow = true; g.add(o);
+    if (p[0] === 'ball') { const o = new THREE.Mesh(new THREE.SphereGeometry(p[1], 28, 18), mat(COL.hot)); o.userData.thr = !p[2]; o.castShadow = true; g.add(o);
       dyn.push(p[2] === 'hip' ? () => { B.bones.pelvis.getWorldPosition(o.position); o.position.y = Math.max(p[1], o.position.y - p[1] - 0.09); o.position.x = 0; }
         : p[2] === 'feet' ? (h) => { o.position.copy(h.foot).add(h.foot2).multiplyScalar(0.5); o.position.y = Math.max(p[1], o.position.y - p[1] - 0.06); o.position.x = 0; }
           : p[2] === 'floor' ? (h) => { o.position.copy(h.hand); o.position.y = p[1]; } // liegt am Boden, die Hand ruht obenauf
@@ -386,6 +387,10 @@ function buildProps(m) {
     if (p[0] === 'bandx') { const o = cyl(0.008, 1, COL.hot, 'y'), post = cyl(0.025, 2.1, COL.dark, 'y'), fx = new V3(Math.sign(B.rest['upperarm_' + B.near].p.x) * p[3], y(p[2]), z(p[1])); post.position.set(fx.x, 1.05, fx.z); if (p[4] === 'f') { post.scale.set(2.4, 0.03, 2.4); post.position.y = 0.03; } g.add(o, post); dyn.push((h) => between(o, h.hand.clone().addScaledVector(h.fore, 0.07), fx)); }
     if (p[0] === 'rope') { const o = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.007, 6, 40, Math.PI * 1.55), mat(COL.hot)); o.rotation.y = Math.PI / 2; g.add(o); dyn.push((h, t) => { o.position.set(0, h.hand.y, h.hand.z); o.rotation.set(0, Math.PI / 2, 0); o.rotateZ(t * Math.PI * 2 + 0.7); }); }
   }
+  // Werfen (m.art 'wurf'): im Flugabschnitt (t > 1) verlässt das Gerät die Hand und fliegt auf einer Wurfparabel in Richtung der Handbewegung
+  if (m.art === 'wurf') { const T = g.children.filter((o) => o.userData.thr), A = m.a, Bp = { ...A, ...m.b }, dv = new V3(0, -((Bp.ha || A.ha)[1] - A.ha[1]), ((Bp.ha || A.ha)[0] - A.ha[0]) * B.fz);
+    if (dv.length() < 1) dv.set(0, 0.5, B.fz); dv.normalize(); dv.y = Math.max(dv.y, 0.3); dv.normalize();
+    dyn.push((h, t) => { if (!(t > 1)) return; const tau = (t - 1) * 0.75; for (const o of T) { o.position.addScaledVector(dv, 5 * tau); o.position.y = Math.max(0.09, o.position.y - 4.905 * tau * tau); } }); }
   return { g, dyn };
 }
 
@@ -396,7 +401,7 @@ function setMove(m) {
   const M = meta(m); B.floor.visible = B.disc.visible = M.floor; curl(M.grip ? 0.95 : 0.42);
   if (!m._fit) {
     const bb = new THREE.Box3(), v = new V3();
-    for (const t of keyTimes(m)) { const h = pose(m, t); m._p.dyn.forEach((f) => f(h, t)); for (const n of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'pelvis', 'lowerarm_l', 'calf_l', 'calf_r']) bb.expandByPoint(B.bones[n].getWorldPosition(v)); const hd = B.bones.Head.getWorldPosition(v).clone(), up = new V3(0, 0.2, 0).applyQuaternion(B.bones.Head.getWorldQuaternion(new Qn())); bb.expandByPoint(hd.add(up)); }
+    for (const t of [...keyTimes(m), ...(m.art === 'sprung' ? [1.5] : [])]) { const h = pose(m, t); m._p.dyn.forEach((f) => f(h, t)); for (const n of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'pelvis', 'lowerarm_l', 'calf_l', 'calf_r']) bb.expandByPoint(B.bones[n].getWorldPosition(v)); const hd = B.bones.Head.getWorldPosition(v).clone(), up = new V3(0, 0.2, 0).applyQuaternion(B.bones.Head.getWorldQuaternion(new Qn())); bb.expandByPoint(hd.add(up)); }
     m._p.g.children.forEach((o) => { if (!o.geometry || (o.geometry.type !== 'PlaneGeometry' && !(o.geometry.parameters && o.geometry.parameters.height > 2))) bb.expandByPoint(o.position); });
     if (M.floor) bb.min.y = Math.min(bb.min.y, 0);
     bb.min.x = Math.min(bb.min.x, -0.35); bb.max.x = Math.max(bb.max.x, 0.35);

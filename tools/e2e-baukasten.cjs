@@ -143,8 +143,33 @@ const { chromium } = require('playwright');
   await p.$eval('[data-ed=jstep][data-v="lean:5"]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=jstep][data-v="lean:5"]'); await p.waitForTimeout(200); ok((await balT())[1] === 'bad' && Math.abs((await anim()).a.h[0] - hx) < 0.01, 'nur anzeigen: App hat trotzdem eingegriffen');
   await p.$eval('[data-ed=bal3]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=bal3]'); await p.waitForTimeout(300);
   // Einbeinstand: ein Bein heben wirft die Figur nicht um (das Becken wandert über das Standbein)
-  await p.click('[data-ed=undo]'); await p.waitForTimeout(200); await p.click('[data-ed=two][data-v=f2]'); await p.waitForTimeout(400); await p.click('[data-ed=part][data-v=k]'); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  await p.click('[data-ed=qw][data-v="Kniebeuge"]'); await p.waitForTimeout(400); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(1800);
+  await p.click('[data-ed=two][data-v=f2]'); await p.waitForTimeout(400); await p.click('[data-ed=part][data-v=k]'); await p.waitForTimeout(300);
   for (let i = 0; i < 6; i++) { await p.click('[data-ed=jstep][data-v="el:5"]'); await p.waitForTimeout(110); } ok((await balT())[1] !== 'bad', 'Einbeinstand gilt als „fällt um“: ' + (await balT()));
+  // ---------- v2.32 Beweglichkeit: gestreckte Beine bremsen das Vorbeugen (Muskellänge), „sehr beweglich“ erlaubt mehr ----------
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  await p.click('[data-ed=qw][data-v="Kniebeuge"]'); await p.waitForTimeout(400); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(1800);
+  await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(300);
+  const leanV = () => p.$eval('[data-ed-jv=lean]', (e) => parseInt(e.textContent)); let stopAt = -1;
+  for (let i = 0; i < 30 && stopAt < 0; i++) { await p.click('[data-ed=jstep][data-v="lean:5"]'); await p.waitForTimeout(90); if ((await p.$eval('#ed3warn', (e) => e.textContent)).includes('Rückseite')) stopAt = await leanV(); }
+  ok(stopAt >= 80 && stopAt <= 100, 'Vorbeugen mit gestreckten Beinen endet nicht bei etwa 90°: ' + stopAt);
+  await p.$eval('[data-ed=flex3]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=flex3]'); await p.waitForTimeout(400); ok(await p.evaluate(() => localStorage.getItem('ks.edflex')) === '1', 'Beweglichkeit nicht gespeichert');
+  await p.$eval('[data-ed=jstep][data-v="lean:5"]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=jstep][data-v="lean:5"]'); await p.waitForTimeout(200); ok(await leanV() > stopAt, '„sehr beweglich“ erlaubt nicht mehr: ' + (await leanV()));
+  await p.$eval('[data-ed=flex3]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=flex3]'); await p.waitForTimeout(300);
+  // ---------- v2.32 Bewegungsarten: Kettlebell-Swing aus der Vorlage in höchstens 6 Antippern, Springen, Werfen, Laufen ----------
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  await p.fill('[data-ed-q]', 'Kettlebell Swing'); await p.waitForTimeout(600); let kt = 0; const ktap = async (sel) => { kt++; await p.click(sel); await p.waitForTimeout(500); };
+  await ktap('[data-ed=tpl]'); await ktap('[data-ed=step][data-v="3"]'); await ktap('[data-ed=kind][data-v=schwung]'); m = await anim();
+  ok(kt <= 6 && m.art === 'schwung' && m.p.some((x) => x[0] === 'kb') && m.dur > 1 && m.dur < 2.5, 'Kettlebell-Swing als Pendel: ' + kt + ' ' + JSON.stringify([m.art, m.p, m.dur])); console.log('Antipper für den Kettlebell-Swing:', kt);
+  await p.click('[data-ed=piv][data-v=g]'); await p.waitForTimeout(300); ok((await anim()).dur > m.dur, 'längeres Pendel schwingt nicht langsamer');
+  if (out) { await p.waitForTimeout(600); await p.screenshot({ path: out + '/b6-arten.png' }); }
+  await p.click('[data-ed=kind][data-v=wurf]'); await p.waitForTimeout(400); m = await anim(); ok(m.art === 'wurf' && !m.sw, 'Werfen: ' + JSON.stringify([m.art, m.sw]));
+  await p.click('[data-ed=kind][data-v=sprung]'); await p.waitForTimeout(400); m = await anim(); ok(m.art === 'sprung' && m.fly === 10 && m.a.h[1] >= m.b.h[1], 'Springen beginnt nicht in der tiefen Haltung: ' + JSON.stringify([m.art, m.fly, m.a.h, m.b.h]));
+  await p.click('[data-ed=fly][data-v="2"]'); await p.waitForTimeout(300); ok((await anim()).fly > 10, 'Sprunghöhe lässt sich nicht erhöhen');
+  await p.click('[data-ed=kind][data-v=lauf]'); await p.waitForTimeout(400); m = await anim(); ok(m.art === 'lauf' && m.loop === 1 && m.k.length === 3 && !m.fly && m.a.f2 && JSON.stringify(m.k[1].f) === JSON.stringify(m.a.f2), 'Laufen: Schritt-Kreis mit vertauschten Seiten fehlt: ' + JSON.stringify([m.art, m.loop, m.k && m.k.length]));
+  await p.click('[data-ed=kind][data-v=hang]'); await p.waitForTimeout(400); m = await anim(); ok(m.art === 'hang' && !m.k && !m.loop, 'Hängen: ' + JSON.stringify([m.art, m.k]));
+  await p.click('[data-ed=kind][data-v=hin]'); await p.waitForTimeout(400); m = await anim(); ok(!m.art && !m.k && !m.fly && !m.sw, 'zurück zu „Hin und zurück“ räumt nicht auf: ' + JSON.stringify([m.art, m.k, m.fly]));
   console.log(`Antipper für den Burpee: ${taps} · Schritte ${a.k.length} · Dauer ${a.dur} s · Fehler:`, errs); if (errs.length) process.exitCode = 1;
   await b.close();
 })();
