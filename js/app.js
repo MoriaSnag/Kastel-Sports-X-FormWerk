@@ -14,7 +14,7 @@ import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coa
 import { dayKey } from './food.js';
 setBody({ dims, realPose });
 
-const VERSION = '2.30.2';
+const VERSION = '2.31.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -562,7 +562,7 @@ function newExSheet(src) {
     <div class="row"><label class="fld">Bereich${sel('nx_c', CAT, e && e.c)}</label><label class="fld">Art${sel('nx_t', { 0: 'Wiederholungen', 1: 'auf Zeit' }, e && e.t)}</label></div>
     <div class="row"><label class="fld">Gerät${sel('nx_e', EQ, e && e.e)}</label><label class="fld">Stufe${sel('nx_l', { 1: LVL[1], 2: LVL[2], 3: LVL[3] }, e && e.l)}</label></div>
     <label class="fld">Seiten${sel('nx_u', { 0: 'beidseitig', 1: 'links + rechts getrennt' }, e ? (isUni(e) ? 1 : 0) : 0)}</label>
-    <h3>Muskeln</h3><p class="hint" style="text-align:left">Wähle so viele Muskeln, wie die Übung beansprucht. Tippen wechselt: <span class="chip on">Hauptarbeit</span> → <span class="chip sub">arbeitet mit</span> → aus.</p><div id="nx_mu"></div>
+    <h3>Muskeln</h3><div class="chips mus muleg"><span class="chip on">1× tippen = Hauptarbeit</span><span class="chip sub">2× = arbeitet mit</span><span class="chip">3× = aus</span></div><div id="nx_mu"></div>
     <label class="fld">${e ? 'Beschreibung' : 'Beschreibe die Bewegung'}<textarea id="nx_h" data-c="nxd" placeholder="z. B. Sandsack vor der Brust halten und tief in die Hocke gehen">${e ? esc(e.h || '') : ''}</textarea></label>
     <h3>Animation</h3><p class="hint" id="nx_hint">${e ? (e.anim ? 'Diese Übung hat eine selbst eingestellte Figur. Mit „Figur selbst einstellen“ kannst du sie ändern.' : 'So sieht die Bewegung gerade aus. Du kannst eine andere vorschlagen lassen oder die Figur selbst einstellen.') : 'Gib Name oder Beschreibung ein und tippe dann auf „Animation erstellen“.'}</p>
     <div class="row"><button class="btn ghost" data-a="nxmake" id="nx_make">${e ? '✦ Andere vorschlagen' : '✦ Animation erstellen'}</button><button class="btn ghost" data-a="nxedit" id="nx_edit">✎ Figur selbst einstellen</button></div>
@@ -969,13 +969,13 @@ const A = {
     const n = U.neu; n.m = nxGroup();
     if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = n.edit ? media(n, 'anim') : ''; return nxUpdate(true); }
     const k = n.made || n.edit ? n.mv : nxMove(); n.anim = n.anim || fromMove(moveByKey(k || 'stand'));
-    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'), { step: 0, capture: CHECK.capture });
+    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'), { step: 0, capture: CHECK.capture, easy: easy() });
     $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; if (n.made) nxUpdate(true); else { $('#nx_prev').innerHTML = ''; nxUpdate(); } $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   edanim: (d) => {
     const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
     openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Kastel Sports ${VERSION}</p>`);
-    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'), { capture: CHECK.capture });
+    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'), { capture: CHECK.capture, easy: easy() });
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; if (e.own) { e.anim = U.ed.anim; delete e.mv; } else { const m = S.mods[e.id] = { ...(S.mods[e.id] || {}), anim: U.ed.anim }; delete m.mv; } U.ed = null; reindex(); save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },

@@ -47,7 +47,11 @@ const { chromium } = require('playwright');
   await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(2500);
   ok(await p.$('canvas.ed3'), '3D-Bühne fehlt'); ok(!(await p.$('.edstage')), '2D-Bühne steht neben der 3D-Bühne');
   const pts = await p.$eval('canvas.ed3', (c) => c._pts); ok(pts && pts.p.Head, 'Gelenk-Punkte fehlen');
-  const slide = async (k, v) => { await p.$eval(`[data-ed-j="${k}"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await p.waitForTimeout(250); };
+  // v2.31: Werte stehen als Zeilen mit − / +; der große Regler öffnet sich erst nach einem Tipp auf die Zahl
+  ok(await p.$('.ed3tip'), 'Hinweise beim ersten Öffnen fehlen'); await p.click('[data-ed=tipok]'); await p.waitForTimeout(300); ok(!(await p.$('.ed3tip')), 'Hinweise gehen nicht zu');
+  ok(!(await p.$('.edhint')), 'Erklärtext steht offen da'); await p.click('[data-ed=info][data-v=p3]'); await p.waitForTimeout(200); ok(await p.$('.edhint'), 'ⓘ öffnet die Erklärung nicht'); await p.click('[data-ed=info][data-v=p3]'); await p.waitForTimeout(200);
+  const slide = async (k, v) => { if (!(await p.$(`[data-ed=jopen][data-v="${k}"]`))) { await p.click('[data-ed=more3]'); await p.waitForTimeout(200); } await p.click(`[data-ed=jopen][data-v="${k}"]`); await p.waitForTimeout(200);
+    await p.$eval(`[data-ed-j="${k}"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await p.waitForTimeout(200); await p.click('[data-ed=jdone]'); await p.waitForTimeout(200); };
   if (pts) {
     // Figur antippen: Unterarm der vorderen Seite → Arm gewählt
     const box = await (await p.$('canvas.ed3')).boundingBox(), q = pts.p['lowerarm_' + pts.near], h = pts.p['hand_' + pts.near];
@@ -57,7 +61,7 @@ const { chromium } = require('playwright');
     ok(await p.$('[data-ed=part][data-v=k].on'), 'Antippen des Beins wählt das Bein nicht');
   }
   await p.click('[data-ed=part][data-v=e]'); await p.waitForTimeout(400);
-  ok((await p.$$('[data-ed-j]')).length === 6, 'Arm hat nicht sechs Regler');
+  ok((await p.$$('.ed3r')).length === 3 && !(await p.$('[data-ed-j]')), 'Einsteiger sehen nicht genau drei Werte ohne Schieberegler'); await p.click('[data-ed=more3]'); await p.waitForTimeout(200); ok((await p.$$('.ed3r')).length === 6, 'Arm hat nicht sechs Werte');
   let m0 = await anim(); await slide('el', 90); await slide('dir', 90); await slide('bend', 0); m = await anim();
   ok(Math.abs(m.a.ha[1] - m.a.s[1]) < 4 && Math.abs(m.a.ha[2]) > 0.5, 'Arm zur Seite heben: Hand nicht auf Schulterhöhe außen ' + JSON.stringify(m.a.ha) + ' Schulter ' + JSON.stringify(m.a.s));
   ok(JSON.stringify(m.b) === JSON.stringify(m0.b), 'Regler ändert auch die andere Haltung');
@@ -68,14 +72,42 @@ const { chromium } = require('playwright');
   await slide('el', 150); await slide('dir', 200); m = await anim(); const lim = await p.evaluate(async () => { const { reachOver } = await import('./js/rom.js'); return typeof reachOver; });
   ok(lim === 'function', 'rom.js'); await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(300); await p.click('[data-ed=part][data-v=e]'); await p.waitForTimeout(300);
   // andere Seite übernehmen
-  await p.click('[data-ed=mirror3]'); await p.waitForTimeout(400); m = await anim(); ok(m.a.ha2 && Math.abs(m.a.ha2[1] - m.a.ha[1]) < 0.2 && Math.abs(Math.abs(m.a.ha2[2]) - Math.abs(m.a.ha[2])) < 0.02, 'andere Seite nicht übernommen: ' + JSON.stringify([m.a.ha, m.a.ha2]));
+  ok(!(await p.$('[data-ed=mirror3]')), 'Knopf „Andere Seite“ steht da, obwohl beide Arme gleich sind'); await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(400); ok((await p.$$('[data-ed=part]')).length === 4, 'rechter Arm fehlt als eigenes Körperteil');
+  await p.click('[data-ed=part][data-v=e]'); await p.waitForTimeout(300); await slide('el', 60); m = await anim(); ok(Math.abs(m.a.ha2[1] - m.a.ha[1]) > 3, 'Arme einzeln: rechter Arm folgt trotzdem');
+  await p.click('[data-ed=mirror3]'); await p.waitForTimeout(400); m = await anim(); // Testziel: rechten Arm wie den linken = 1 Antipper ok(m.a.ha2 && Math.abs(m.a.ha2[1] - m.a.ha[1]) < 0.2 && Math.abs(Math.abs(m.a.ha2[2]) - Math.abs(m.a.ha[2])) < 0.02, 'andere Seite nicht übernommen: ' + JSON.stringify([m.a.ha, m.a.ha2]));
   // Bein + Rumpf
-  await p.click('[data-ed=part][data-v=k]'); await p.waitForTimeout(400); ok((await p.$$('[data-ed-j]')).length === 5, 'Bein hat nicht fünf Regler');
+  await p.click('[data-ed=part][data-v=k]'); await p.waitForTimeout(400); ok((await p.$$('.ed3r')).length === 5, 'Bein hat nicht fünf Werte');
   await slide('bend', 200); m = await anim(); await slide('fr', 20); m = await anim(); ok(m.a.fr === 20, 'Fuß drehen nicht gespeichert');
   await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(400); await slide('lean', 40); await slide('sb', 15); m = await anim();
   ok(m.a.sb === 15 && m.a.s[0] - m.a.h[0] > 8, 'Rumpf vorbeugen/neigen: ' + JSON.stringify([m.a.h, m.a.s, m.a.sb]));
   // Rückgängig nimmt den letzten Regler zurück
   await p.click('[data-ed=undo]'); await p.waitForTimeout(400); m = await anim(); ok(!m.a.sb, 'Rückgängig nimmt die Seitneigung nicht zurück');
+  // ---------- v2.31 Bedienung ----------
+  // Seiten wieder zusammenlegen (1e): Arme einzeln ↔ gleich, mehrfach hin und her
+  // frische Vorlage, damit die Prüfungen nicht vom Zustand der vorigen abhängen
+  await p.click('[data-ed=step][data-v="0"]'); await p.waitForTimeout(400); await p.click('[data-ed=qw][data-v="Kniebeuge"]'); await p.waitForTimeout(400); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(1500);
+  for (let i = 0; i < 2; i++) { await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(300); m = await anim(); ok(!!m.a.ha2 && (await p.$$('[data-ed=part]')).length === 4, 'Arme lassen sich nicht trennen');
+    await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(300); m = await anim(); ok(!m.a.ha2 && (await p.$$('[data-ed=part]')).length === 3, 'Arme lassen sich nicht wieder zusammenlegen'); }
+  // Testziel „Kniebeuge tiefer“: Rumpf wählen, Hüfte − (höchstens 3 Antipper)
+  { let n = 0; const t = async (sel) => { n++; await p.click(sel); await p.waitForTimeout(250); }; await p.click('[data-ed=pose][data-v=b]'); await p.waitForTimeout(300); const h0 = (await anim()).b.h[1];
+    await t('[data-ed=part][data-v=torso]'); await t('[data-ed=jstep][data-v="hip:-2"]'); await t('[data-ed=jstep][data-v="hip:-2"]'); m = await anim(); ok(n <= 3 && m.b.h[1] > h0 + 3, `Kniebeuge tiefer: ${n} Antipper, Hüfte ${h0} → ${m.b.h[1]}`); }
+  // langes Drücken läuft weiter und ist ein einziger Rückgängig-Schritt
+  { await p.click('[data-ed=pose][data-v=a]'); await p.waitForTimeout(300); const b0 = await (await p.$('[data-ed=jstep][data-v="lean:5"]')).boundingBox(), l0 = (await anim()).a.s[0]; await p.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2); await p.mouse.down(); await p.waitForTimeout(2500); await p.mouse.up(); await p.waitForTimeout(300);
+    m = await anim(); ok(m.a.s[0] > l0 + 4, 'langes Drücken läuft nicht weiter: ' + l0 + ' → ' + m.a.s[0] + ' · ' + (await p.$eval('#ed3warn', (e) => e.textContent))); await p.click('[data-ed=undo]'); await p.waitForTimeout(300); m = await anim(); ok(Math.abs(m.a.s[0] - l0) < 0.2, 'langes Drücken ist nicht ein Rückgängig-Schritt'); }
+  // „bleibt gleich“ (1d): Arme in Start und Ende gleich, eine Änderung gilt überall
+  { const rel = (P) => { const t = Math.atan2(P.s[0] - P.h[0], P.h[1] - P.s[1]), x = P.ha[0] - P.s[0], y = P.ha[1] - P.s[1]; return [x * Math.cos(t) + y * Math.sin(t), -x * Math.sin(t) + y * Math.cos(t), (P.ha[2] || 0) * 40]; }, same = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1.6); await p.click('[data-ed=part][data-v=e]'); await p.waitForTimeout(300); await p.click('[data-ed=fix3]'); await p.waitForTimeout(300); m = await anim();
+    ok(m.fix && m.fix.includes('e') && same(rel(m.a), rel(m.b)), 'bleibt gleich: Start und Ende unterscheiden sich ' + rel(m.a) + ' / ' + rel(m.b)); ok(await p.$('.ed3dot.lock') && (await p.$eval('[data-ed=part][data-v=e]', (e) => e.textContent)).includes('🔒'), 'Schloss fehlt');
+    await p.click('[data-ed=jstep][data-v="el:5"]'); await p.waitForTimeout(300); const m2 = await anim(); ok(same(rel(m2.a), rel(m2.b)) && JSON.stringify(m2.a.e) !== JSON.stringify(m.a.e) && JSON.stringify(m2.b.e) !== JSON.stringify(m.b.e), (await p.$eval('#ed3warn', (e) => e.textContent)) + 'bleibt gleich: Änderung gilt nicht überall');
+    const v = await p.evaluate(async () => { const { validAnim } = await import('./js/anim.js'), { fromMove } = await import('./js/editor.js'); const a = FW.U().neu.anim; return [validAnim(a), (fromMove(a).fix || []).join()]; }); ok(v[0] && v[1] === 'e', 'fix geht beim Speichern/Laden verloren: ' + v);
+    await p.click('[data-ed=fix3]'); await p.waitForTimeout(300); m = await anim(); ok(!m.fix, 'bleibt gleich lässt sich nicht ausschalten'); }
+  // Testziel „Seite herunterscrollen“: Wischen über die Werte ändert nichts
+  { await p.$eval('.ed3w', (e) => e.scrollIntoView({ block: 'end' })); await p.waitForTimeout(400); const cdp = await p.context().newCDPSession(p), before = JSON.stringify(await anim()), sc = () => p.evaluate(() => { let e = document.querySelector('.ed3r'); while (e && e.scrollHeight <= e.clientHeight + 4) e = e.parentElement; return e ? e.scrollTop : -1; }), s0 = await sc();
+    const r = await (await p.$('.ed3r .ed3b')).boundingBox(), x = r.x + r.width / 2; let y = r.y + r.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 0; i < 12; i++) { y -= 22; await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] }); await p.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(500);
+    ok(JSON.stringify(await anim()) === before, 'Scrollen hat die Haltung verändert'); const s1 = await sc(); console.log('Scroll-Test: Seite bewegt von', s0, 'auf', s1); ok(s1 !== s0, 'Scroll-Test hat nicht gescrollt (Test sagt dann nichts aus)'); }
+  // bisherige Regler bleiben als Einstellung
+  await p.click('[data-ed=sl3]'); await p.waitForTimeout(300); ok((await p.$$('[data-ed-j]')).length >= 3 && !(await p.$('.ed3r')), 'bisherige Regler erscheinen nicht'); await p.click('[data-ed=sl3]'); await p.waitForTimeout(300); ok(await p.$('.ed3r'), 'zurück zur neuen Bedienung');
   // Umschalter: bisheriger Baukasten (2D) und zurück; die Wahl bleibt gespeichert
   await p.click('[data-ed=emode][data-v="2d"]'); await p.waitForTimeout(500); ok(await p.$('.edstage') && !(await p.$('canvas.ed3')), '2D-Baukasten erscheint nicht');
   ok(await p.evaluate(() => localStorage.getItem('ks.ed3d')) === '0', 'Wahl nicht gespeichert');
