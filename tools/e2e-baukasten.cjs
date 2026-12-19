@@ -124,6 +124,27 @@ const { chromium } = require('playwright');
   m = await spec('Sitzend auf dem Gymnastikball Schulterdrücken mit Kurzhanteln'); ok(m.p.some((x) => x[0] === 'ball' && x[2] === 'hip') && m.p.some((x) => x[0] === 'db'), 'Ball unter dem Po + Kurzhanteln: ' + JSON.stringify(m.p));
   if (out) { await p.$eval('.edspec', (e) => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(700); await p.screenshot({ path: out + '/b4-text.png' }); }
   await p.click('.edspecr [data-ed=step]'); await p.waitForTimeout(900); ok(await p.$('canvas.ed3'), 'Weiter führt nicht zur Haltung');
+  // ---------- v2.32 Körper-Modell: Schwerpunkt und Stützfläche sind zu sehen, die App hält das Gleichgewicht ----------
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  await p.click('[data-ed=qw][data-v="Kniebeuge"]'); await p.waitForTimeout(400); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(2200);
+  const balT = () => p.$eval('#ed3bal', (e) => [e.textContent, e.querySelector('i').className]);
+  ok((await p.$eval('.ed3ov polygon', (e) => e.getAttribute('points'))).split(' ').length >= 3, 'Stützfläche wird nicht gezeichnet'); ok(await p.$eval('.ed3com', (e) => e.style.opacity === '1'), 'Schwerpunkt wird nicht gezeigt');
+  ok((await balT())[0].includes('Steht sicher') && (await balT())[1] === 'ok', 'Stand der Vorlage gilt nicht als sicher: ' + (await balT()));
+  await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(300);
+  let fixedAt = -1, red = 0, hx = (await anim()).a.h[0];
+  for (let i = 0; i < 22 && fixedAt < 0; i++) { await p.click('[data-ed=jstep][data-v="lean:5"]'); await p.waitForTimeout(110); const t = await balT(); if (t[1] === 'bad') red++; if (t[0].includes('Gleichgewicht korrigiert')) fixedAt = i; }
+  ok(fixedAt >= 0, 'weit vorbeugen: die App korrigiert das Gleichgewicht nicht'); ok(red === 0, 'Figur stand zwischendurch auf „fällt um“');
+  const hx1 = (await anim()).a.h[0]; ok(hx1 < hx - 0.5, 'Hüfte wurde nicht zurückgeschoben: ' + hx + ' → ' + hx1);
+  if (out) { await p.waitForTimeout(700); await p.screenshot({ path: out + '/b5-gleichgewicht.png' }); }
+  await p.click('#ed3bal [data-ed=undo]'); await p.waitForTimeout(400); ok(Math.abs((await anim()).a.h[0] - hx) < 0.01 && (await balT())[1] === 'bad', '„Rückgängig“ nimmt nur die Korrektur zurück: ' + (await anim()).a.h[0] + ' ' + (await balT()));
+  // nur anzeigen: dann greift die App nicht ein; die Wahl bleibt gespeichert
+  await p.click('[data-ed=undo]'); await p.waitForTimeout(300); await p.$eval('[data-ed=bal3]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=bal3]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => localStorage.getItem('ks.edbal')) === '0', 'Wahl „nur anzeigen“ nicht gespeichert');
+  await p.$eval('[data-ed=jstep][data-v="lean:5"]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=jstep][data-v="lean:5"]'); await p.waitForTimeout(200); ok((await balT())[1] === 'bad' && Math.abs((await anim()).a.h[0] - hx) < 0.01, 'nur anzeigen: App hat trotzdem eingegriffen');
+  await p.$eval('[data-ed=bal3]', (e) => e.scrollIntoView({ block: 'center' })); await p.click('[data-ed=bal3]'); await p.waitForTimeout(300);
+  // Einbeinstand: ein Bein heben wirft die Figur nicht um (das Becken wandert über das Standbein)
+  await p.click('[data-ed=undo]'); await p.waitForTimeout(200); await p.click('[data-ed=two][data-v=f2]'); await p.waitForTimeout(400); await p.click('[data-ed=part][data-v=k]'); await p.waitForTimeout(300);
+  for (let i = 0; i < 6; i++) { await p.click('[data-ed=jstep][data-v="el:5"]'); await p.waitForTimeout(110); } ok((await balT())[1] !== 'bad', 'Einbeinstand gilt als „fällt um“: ' + (await balT()));
   console.log(`Antipper für den Burpee: ${taps} · Schritte ${a.k.length} · Dauer ${a.dur} s · Fehler:`, errs); if (errs.length) process.exitCode = 1;
   await b.close();
 })();

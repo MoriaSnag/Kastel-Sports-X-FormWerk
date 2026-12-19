@@ -4,7 +4,13 @@ const { chromium } = require('playwright');
 const INV = ['legpress', 'bridge1', 'revcrunch', 'vup', 'fig4', 'supham', 'happybaby', 'hs', 'hswall', 'hspu', 'wallwalk', 'skincat', 't2b', 'dragon', 'legraise', 'vsit', 'wiper', 'muneg', 'mu', 'bl', 'bltuck', 'fl', 'flone', 'fladv', 'fltuck', 'hlegraise', 'kneeraise'];
 // Ausnahmeliste: bekannte Auffälligkeiten mit Begründung. Der Lauf schlägt nur fehl, wenn eine Bewegung außerhalb dieser Liste auffällt.
 const OFFEN = 'bekannt seit v2.22, noch offen (Fuß/Knie am Boden bzw. Bein-Streckung)';
-const AUSNAHME = { kneepush: OFFEN, bridge_g: OFFEN, t2b: OFFEN, fladv: OFFEN, skincat: OFFEN, muneg: OFFEN, mu: OFFEN, cossack: OFFEN, bridge1: OFFEN, donkey: OFFEN, climber: OFFEN, hydrant: OFFEN, couch: OFFEN,
+// v2.32: neue Prüfungen Schwerpunkt/Kontakt (js/koerper.js). FLUG = gewollt in der Luft bzw. in Bewegung; LAGE = von der neuen Prüfung gefunden, Bewegung noch nicht nachgebessert
+const FLUG = 'Sprung/Lauf: an Anfang oder Ende in der Luft bzw. in voller Bewegung – gewollt', LAGE = 'seit v2.32 bekannt (neue Schwerpunkt-/Kontakt-Prüfung), noch offen: ';
+const AUSNAHME = { jump: FLUG, run: FLUG, sprint: FLUG, burpee: FLUG, skater: FLUG, frogjump: FLUG, tuckjump: FLUG, broadjump: FLUG, hop1: FLUG,
+  nordic: 'Nordic Curl: die Füße sind festgehalten (Partner/Polster) – ohne das fiele der Körper nach vorn',
+  pikehi: LAGE + 'Füße erreichen die Box nicht', sumo: LAGE + 'Füße schweben im breiten Stand', hipabd: LAGE + 'beide Füße heben ab', inch: LAGE + 'Hände erreichen am Ende den Boden nicht',
+  bridgedb: LAGE + 'Schultern heben oben vom Boden ab', bridgehi: LAGE + 'Schultern heben oben vom Boden ab', dragon: LAGE + 'Schultern heben von der Bank ab', planche: LAGE + 'Schwerpunkt liegt hinter den Händen',
+  kneepush: OFFEN, bridge_g: OFFEN, t2b: OFFEN, fladv: OFFEN, skincat: OFFEN, muneg: OFFEN, mu: OFFEN, cossack: OFFEN, bridge1: OFFEN, donkey: OFFEN, climber: OFFEN, hydrant: OFFEN, couch: OFFEN,
   hspuwall: 'Fehlalarm: Handstand an der Wand, Füße sind gewollt über dem Kopf',
   bl: 'Back Lever: die Schulter ist weit gestreckt – genau das ist die Übung', bltuck: 'Back Lever gehockt: wie Back Lever',
   crab: 'Stütz rücklings: Schulter am Anschlag (1° über der Meldegrenze)', sideplank: 'Seitstütz: Seitlage ist in der Seitenansicht nur angenähert',

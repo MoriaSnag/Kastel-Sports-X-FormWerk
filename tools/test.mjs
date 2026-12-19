@@ -655,3 +655,36 @@ test('Text → Übung: parseSpec erkennt Art, Bewegung, Gerät, Lage, Kontakt, S
   }
   for (const k of Object.values(START_MOVE)) assert.ok(moveByKey(k), 'Start-Vorlage ' + k);
 });
+
+test('Körper-Modell: Schwerpunkt, Stützfläche und Gleichgewicht (js/koerper.js)', async () => {
+  const K = await import('../js/koerper.js');
+  assert.ok(Math.abs(K.MASS.kopf[0] + K.MASS.rumpf[0] + 2 * (K.MASS.oberarm[0] + K.MASS.unterarm[0] + K.MASS.hand[0] + K.MASS.oberschenkel[0] + K.MASS.unterschenkel[0] + K.MASS.fuss[0]) - 1) < 1e-9, 'Massen ergeben zusammen den ganzen Körper');
+  // Skelett aus Punkten [quer, hoch, längs]; Arme/Beine beidseitig gleich
+  const mk = (o) => { const side = (L, x) => ({ root: [x, ...L[0]], j: [x, ...L[1]], e: [x, ...L[2]] }); return { head: [0, ...o.head], s: [0, ...o.s], h: [0, ...o.h], arms: [side(o.arm, 0.19), side(o.arm, -0.19)], legs: [side(o.leg, 0.1), side(o.leg, -0.1)] }; };
+  const stand = mk({ head: [1.6, 0], s: [1.45, 0], h: [0.9, 0], arm: [[1.45, 0], [1.15, 0], [0.9, 0]], leg: [[0.9, 0], [0.5, 0], [0.08, 0]] });
+  const c = K.com(stand); assert.ok(c[1] > 0.9 && c[1] < 1.1 && Math.abs(c[0]) < 1e-9, 'Schwerpunkt im Stand etwa auf Nabelhöhe: ' + c[1]);
+  let b = K.balance(stand); assert.equal(b.state, 'ok'); assert.ok(b.margin > 0.03 && b.on.filter((x) => x === 'fuss').length === 2);
+  // weit vorgelehnt mit gestreckten Beinen: Schwerpunkt vor den Zehen
+  const lean = mk({ head: [1.2, 0.95], s: [1.15, 0.8], h: [0.85, 0.3], arm: [[1.15, 0.8], [1.2, 1.1], [1.25, 1.35]], leg: [[0.85, 0.3], [0.48, 0.15], [0.08, 0]] });
+  b = K.balance(lean); assert.equal(b.state, 'faellt'); assert.ok(b.margin < 0);
+  assert.equal(K.balance(lean, { pull: true }).state, 'kraft', 'mit Zug (Band, Kabel, Wand) hält es');
+  // Liegestütz: Hände und Füße am Boden
+  const plank = mk({ head: [0.5, 1.5], s: [0.45, 1.35], h: [0.3, 0.75], arm: [[0.45, 1.35], [0.25, 1.35], [0.05, 1.35]], leg: [[0.3, 0.75], [0.2, 0.4], [0.08, 0]] });
+  b = K.balance(plank); assert.equal(b.state, 'ok'); assert.ok(b.on.includes('hand') && b.on.includes('fuss'));
+  // Handstand: nur Hände
+  const hs = mk({ head: [0.35, 0], s: [0.6, 0], h: [1.15, 0], arm: [[0.6, 0], [0.3, 0], [0.05, 0]], leg: [[1.15, 0], [1.55, 0], [1.95, 0]] });
+  b = K.balance(hs); assert.equal(b.state, 'kraft'); assert.equal(b.why, 'nur auf den Händen');
+  // in der Luft und im Hang
+  const up = (sk, d) => JSON.parse(JSON.stringify(sk), (k, v) => (Array.isArray(v) && v.length === 3 && typeof v[0] === 'number' ? [v[0], v[1] + d, v[2]] : v));
+  assert.equal(K.balance(up(stand, 0.5)).state, 'luft');
+  const hang = mk({ head: [2.05, 0], s: [1.9, 0], h: [1.35, 0], arm: [[1.9, 0], [2.15, 0], [2.4, 0]], leg: [[1.35, 0], [0.95, 0], [0.5, 0]] });
+  b = K.balance(hang, { grip: hang.arms.map((a) => ({ p: a.e })) }); assert.equal(b.state, 'hang');
+  // auf der Bank sitzen
+  const sit = mk({ head: [1.2, 0], s: [1.05, 0], h: [0.52, 0], arm: [[1.05, 0], [0.8, 0], [0.6, 0.1]], leg: [[0.52, 0], [0.5, 0.42], [0.08, 0.42]] });
+  b = K.balance(sit, { tops: [{ y: 0.42, z0: -0.2, z1: 0.2 }] }); assert.equal(b.state, 'ok'); assert.ok(b.on.includes('po'));
+  // Hülle und Abstand
+  const H = K.hull([[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]); assert.equal(H.length, 4); assert.ok(Math.abs(K.inside(H, [0.5, 0.5]) - 0.5) < 1e-9 && K.inside(H, [1.5, 0.5]) < 0);
+  // Baukasten-Punkte → Skelett
+  const P = { h: [50, 56], s: [50, 30] }, J = { e: { root: [50, 30, 7.8], j: [50, 42, 8], e: [52, 55, 8] }, k: { root: [50, 56, 4], j: [50, 73, 4], e: [50, 90, 4] } }, sk = K.skel(P, J, 0.0244);
+  assert.ok(Math.abs(sk.legs[0].e[1]) < 1e-9 && sk.legs[1].e[0] === -sk.legs[0].e[0] && sk.s[1] > 1.4); assert.equal(K.balance(sk, K.envOf([['floor']], sk, 0.0244)).state, 'ok');
+});

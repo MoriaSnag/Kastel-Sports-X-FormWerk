@@ -752,3 +752,15 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .chips.mus .chip.on::before { content: '●● '; font-size: 9px; vertical-align: 2px; }
 .chips.mus .chip.sub::before { content: '●○ '; font-size: 9px; vertical-align: 2px; }
 .muleg { margin: 0 0 4px; } .muleg .chip { font-size: 12px; }
+
+/* v2.32 Körper-Modell: Schwerpunkt, Lot und Stützfläche auf der 3D-Bühne */
+.ed3ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--ok); }
+.ed3ov.warn, .ed3com.warn, .ed3bal i.warn { color: var(--kh); }
+.ed3ov.bad, .ed3com.bad, .ed3bal i.bad { color: var(--bad); }
+.ed3ov polygon { fill: currentColor; fill-opacity: .22; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ed3ov line { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: .8; }
+.ed3com { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: currentColor; color: var(--ok); border: 2px solid var(--bg); box-shadow: 0 0 0 2px currentColor; pointer-events: none; opacity: 0; transition: left .12s, top .12s; }
+.ed3bal { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 2px 0; font-size: 13px; color: var(--mu); }
+.ed3bal i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; color: var(--ok); }
+.ed3bal span { flex: 1; }
+.ed3bal .chip { flex: none; }

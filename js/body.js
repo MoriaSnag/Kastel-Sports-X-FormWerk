@@ -496,7 +496,8 @@ function paintAll(ts) {
       if (cv.width !== w) { cv.width = w; cv.height = H; }
       const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still || ds.t != null ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : ds.t != null ? +ds.t : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1);
       // data-pick: Lage der Gelenke im Bild merken (0…1), damit der Baukasten erkennt, welches Körperteil angetippt wurde
-      if (ds.pick != null) { const v = new V3(); cv._pts = { near: B.near, p: Object.fromEntries(PICK.map((n) => { B.bones[n].getWorldPosition(v).project(B.cam); return [n, [(v.x + 1) / 2, (1 - v.y) / 2]]; })) }; }
+      if (ds.pick != null) { const v = new V3(), M = new THREE.Matrix4().multiplyMatrices(B.cam.projectionMatrix, B.cam.matrixWorldInverse), U = B.U, fz = B.fz;
+        cv._pts = { near: B.near, proj: (q, h, l) => { v.set(q, h, (l - 50 * U) * fz).applyMatrix4(M); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, p: Object.fromEntries(PICK.map((n) => { B.bones[n].getWorldPosition(v).project(B.cam); return [n, [(v.x + 1) / 2, (1 - v.y) / 2]]; })) }; }
       if (blit(cv, w, H)) done(cv);
     } catch (err) { warnOnce(err); }
   }
@@ -536,7 +537,7 @@ async function revive() {
   if (reviving || !B) return; reviving = true;
   try { await setLook(JSON.parse(B.key), true); } catch (e) { failed = true; console.warn('3D-Figur nicht verfügbar:', e.message); } finally { reviving = false; }
 }
-function done(cv) { if (!cv.classList.contains('ok')) { cv.classList.add('ok'); const s = cv.parentNode.querySelector('svg'); if (s) s.remove(); } }
+function done(cv) { if (!cv.classList.contains('ok')) { cv.classList.add('ok'); const s = cv.parentNode.querySelector('svg:not(.ed3ov)'); if (s) s.remove(); } }
 
 /** Startet die 3D-Figur. finder(id) liefert die Übung, sex 'm' oder 'f'. */
 export function initBody(finder, look) {

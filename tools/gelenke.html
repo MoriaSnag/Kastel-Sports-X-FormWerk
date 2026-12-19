@@ -11,12 +11,14 @@
 //  boden: Hand, Fuß oder Knie unter dem Boden
 //  beuge: Ellbogen/Knie über 160° gebeugt, huefte: Bein mehr als 45° hinter dem Rumpf
 //  schulter: Oberarm weiter hinter bzw. vor dem Körper, als die Schulter kommt (reachOver aus js/rom.js, Tabelle JOINT_ROM)
+//  schwerpunkt: an Anfang oder Ende liegt der Schwerpunkt mehr als 10 cm neben der Stützfläche (fällt um; die Bewegungen sind nach Augenmaß gebaut, darunter wird nicht gemeldet), kontakt: Haltung ohne Kontakt zu Boden/Bank/Griff (js/koerper.js)
 //  hand: Handgelenk über 90° abgeknickt (frei 70–80°, im Stütz auf der flachen Hand bis 90°), ws: Wirbelsäule weiter gebeugt/gedreht als die Tabelle erlaubt
 import { EXERCISES } from '../js/exercises.js';
 import { moveKeyOf, moveByKey, moveKeys } from '../js/anim.js';
 import { initBody, bodyState, _dbg } from '../js/body.js';
 import * as THREE from 'three';
 import { JOINT_ROM, ROM, TOL, GIRDLE, reachOver } from '../js/rom.js';
+import * as K from '../js/koerper.js';
 const V = THREE.Vector3, q = new URLSearchParams(location.search);
 initBody(() => null, { style: 'studio', sex: q.get('sex') || 'm' });
 await new Promise((r) => { const t = setInterval(() => { if (bodyState().ready || bodyState().failed) { clearInterval(t); r(); } }, 50); });
@@ -31,11 +33,11 @@ const neutral = (down, dir, n0) => new V().copy(n0).applyQuaternion(new THREE.Qu
 // Ruhelage: Hand gegen Unterarm, oberer Rücken gegen Becken
 const W0 = {}, SP0 = B.rest.pelvis.q.clone().invert().multiply(B.rest.spine_03.q).invert();
 for (const s of ['l', 'r']) W0[s] = ang(B.rest['middle_01_' + s].p.clone().sub(B.rest['hand_' + s].p).normalize(), B.rest['hand_' + s].p.clone().sub(B.rest['lowerarm_' + s].p).normalize());
-const out = [];
+const out = [], allBal = {};
 for (const k of keys) {
   const m = moveByKey(k); if (!m) continue;
   const prob = {}, add = (key, t, txt) => { if (!prob[key]) prob[key] = { t: +t.toFixed(2), txt, n: 0 }; prob[key].n++; };
-  let last = {};
+  let last = {}; const bal = {};
   const hasFloor = m.p.some((p) => p[0] === 'floor');
   for (let i = 0; i <= 40; i++) {
     const t = i / 40; _dbg.pose(m, t);
@@ -78,8 +80,14 @@ for (const k of keys) {
       const ft = P('foot_' + s); if (!INV.has(k) && ft.y > head.y + 0.15 && ft.y > pel.y + 0.45) add('kopf', t, 'Füße über dem Kopf');
       if (hasFloor) for (const n of ['hand_', 'foot_', 'calf_', 'ball_']) { const y = P(n + s).y; if (y < -0.03) add('boden-' + n + s, t, `${n.slice(0, -1)}_${s} ${(y * 100).toFixed(0)} cm unter dem Boden`); }
     }
+    // Gleichgewicht (js/koerper.js): nur an den beiden Eckhaltungen – dazwischen ist der Körper in Bewegung und darf aus dem Lot sein
+    if (i === 0 || i === 40) { const sk = K.skelOf((nm) => { const v = P(nm); return [v.x, v.y, v.z * B.fz]; }), env = K.envOf(m.p, sk, B.U, 50); env.tol = { fuss: 0.18, knie: 0.18, hand: 0.18 }; const bl = K.balance(sk, env);
+      bal[i ? 'b' : 'a'] = `${bl.state} ${bl.margin.toFixed(2)} [${bl.on.join(',')}]`;
+      if (bl.state === 'faellt' && bl.margin < -0.1) add('schwerpunkt' + i, t, `Schwerpunkt ${(-bl.margin * 100).toFixed(0)} cm neben der Stützfläche (${bl.on.join(', ') || 'kein Kontakt'})`);
+      if (bl.state === 'luft' && hasFloor) add('kontakt' + i, t, 'kein Kontakt zu Boden, Bank oder Griff'); }
   }
+  allBal[k] = bal;
   if (Object.keys(prob).length) out.push({ k, ex: used[k] || [], prob: Object.values(prob).map((p) => `${p.txt} bei t=${p.t} (${p.n}×)`) });
 }
-window.ergebnis = out; document.getElementById('o').textContent = JSON.stringify(out, null, 1);
+window.gleichgewicht = allBal; window.ergebnis = out; document.getElementById('o').textContent = JSON.stringify(out, null, 1);
 </script>
