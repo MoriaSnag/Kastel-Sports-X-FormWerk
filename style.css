@@ -775,3 +775,24 @@ span.ed3v { display: flex; align-items: center; justify-content: center; }
 .ed3rot.l { left: 10px; } .ed3rot.r { right: 10px; }
 /* v2.34 Geräte an der 3D-Bühne */
 .ed3p .chip.gear { border-style: dashed; }
+
+/* v2.35 Muskelmodell im Baukasten */
+.ed3mus { padding: 6px 2px 0; }
+.ed3mh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 34px; font-size: 13px; color: var(--mu); }
+.ed3mh span { flex: 1; min-width: 0; }
+.ed3mr { display: grid; grid-template-columns: minmax(0, 1fr) 34% 48px; align-items: center; gap: 8px; min-height: 26px; font-size: 13px; }
+.ed3mr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed3mr span small { display: inline; margin-left: 6px; font-size: 11px; color: var(--kh); }
+.ed3mr i { height: 8px; border-radius: 4px; background: rgba(var(--acr), .14); overflow: hidden; }
+.ed3mr i b { display: block; height: 100%; border-radius: 4px; background: var(--ac); transition: width .25s; }
+.ed3mr em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--mu); }
+.ed3mr.str i b { background: var(--kh); }
+.ed3mr.over i b { background: var(--bad); }
+.ed3mr.over em, .ed3mo { color: var(--bad); }
+.ed3mc { display: block; width: 100%; height: 64px; margin-top: 6px; }
+.ed3mc polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ed3mc line { stroke: var(--ln); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.ed3mc .m0 { stroke: var(--ac); } .ed3mc .m1 { stroke: var(--ac2); } .ed3mc .m2 { stroke: var(--ok); }
+.ed3ml { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--mu); }
+.ed3ml i { display: inline-block; width: 12px; height: 3px; margin-right: 5px; border-radius: 2px; vertical-align: middle; }
+.ed3ml i.m0 { background: var(--ac); } .ed3ml i.m1 { background: var(--ac2); } .ed3ml i.m2 { background: var(--ok); }

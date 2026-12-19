@@ -199,6 +199,21 @@ const { chromium } = require('playwright');
   { const b0 = g0.p.find((x) => x[0] === 'box'), b1 = m.p.find((x) => x[0] === 'box'); ok(b0[2] - b1[2] > 3 && Math.abs((g0.a.h[1] - m.a.h[1]) - (b0[2] - b1[2])) < 0.3 && m.a.f[1] === g0.a.f[1], 'Bank höher: der Körper liegt nicht mit auf oder die Füße heben ab: ' + JSON.stringify([b0, b1, g0.a.h, m.a.h, m.a.f])); }
   await p.click('[data-ed=part][data-v="g:bb"]'); await p.waitForTimeout(400); await p.click('[data-ed=gstep][data-v="gewicht:2.5"]'); await p.waitForTimeout(300); await p.click('[data-ed=gstep][data-v="gewicht:2.5"]'); await p.waitForTimeout(300); ok((await anim()).kg === 5, 'Gewicht der Langhantel: ' + (await anim()).kg);
   await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(300); ok(!(await p.$('[data-ed=gstep]')), 'Rumpf gewählt: Geräte-Zeilen noch da');
+  // ---------- v2.35 Muskelmodell: Balken je Muskel, Verlauf, mehr Gewicht = mehr Arbeit, Vorschlag übernehmen und zurücknehmen ----------
+  { const rows = () => p.$$eval('#ed3mus .ed3mr', (L) => L.map((x) => [x.dataset.mk, parseInt(x.querySelector('em').textContent, 10)])), sum = (L) => L.reduce((n, x) => n + x[1], 0);
+    await p.click('[data-ed=part][data-v="g:bb"]'); await p.waitForTimeout(1500); const r0 = await rows(); ok(r0.length >= 2 && r0[0][1] > 5, 'Muskel-Balken fehlen beim Bankdrücken: ' + JSON.stringify(r0));
+    ok((await rows()).length <= 3 && !(await p.$('#ed3mus svg.ed3mc')), 'Muskel-Anzeige ist nicht kompakt'); await p.click('[data-ed=musmore]'); await p.waitForTimeout(300);
+    ok(await p.$('#ed3mus svg.ed3mc polyline'), 'Verlauf über die Wiederholung fehlt'); await p.click('[data-ed=musmore]'); await p.waitForTimeout(200);
+    for (let i = 0; i < 8; i++) { await p.click('[data-ed=gstep][data-v="gewicht:2.5"]'); await p.waitForTimeout(120); } await p.waitForTimeout(1500); const r1 = await rows();
+    ok(sum(r1) > sum(r0) * 1.1, 'mehr Gewicht auf der Stange ändert die Muskel-Arbeit nicht: ' + JSON.stringify(r0) + ' → ' + JSON.stringify(r1));
+    await tplQ('Kniebeuge'); await p.click('[data-ed=pose][data-v=b]'); await p.waitForTimeout(1800); const rq = await rows(); ok(rq.some((x) => x[0] === 'quad' && x[1] >= 10), 'Kniebeuge unten ohne Quadrizeps: ' + JSON.stringify(rq));
+    const mu0 = await p.evaluate(() => JSON.stringify(FW.U().neu.mu || {})); await p.click('[data-ed=musmore]'); await p.waitForTimeout(300); await p.click('[data-ed=musok]'); await p.waitForTimeout(400);
+    const mu1 = await p.evaluate(() => FW.U().neu.mu || {}); ok(mu1.quad === 1 && mu1.schienbein !== 1, 'Vorschlag wurde nicht übernommen: ' + JSON.stringify(mu1));
+    ok(await p.$('[data-ed=musundo]'), 'Rückgängig fehlt nach dem Übernehmen'); await p.click('[data-ed=musundo]'); await p.waitForTimeout(300);
+    ok((await p.evaluate(() => JSON.stringify(FW.U().neu.mu || {}))) === mu0, 'Rückgängig stellt die Muskel-Auswahl nicht wieder her');
+    await p.click('[data-ed=mus3]'); await p.waitForTimeout(400); ok((await rows()).length === 0, 'Muskeln ausgeschaltet, Balken noch da');
+    await p.click('[data-ed=mus3]'); await p.waitForTimeout(1500); ok((await rows()).length >= 2, 'Muskeln wieder an, Balken fehlen');
+    if (out) await (await p.$('.ed3w')).screenshot({ path: out + '/b9-muskeln.png' }); }
   console.log(`Antipper für den Burpee: ${taps} · Schritte ${a.k.length} · Dauer ${a.dur} s · Fehler:`, errs); if (errs.length) process.exitCode = 1;
   await b.close();
 })();

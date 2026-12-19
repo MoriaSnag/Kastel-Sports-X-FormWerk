@@ -5,16 +5,16 @@ import { MUS, MUSF, EQ, CAT, ZONE, RLOAD, RMODE, LVL, eqOf, GOALS, SKILLS, gener
 import * as ST from './stats.js';
 import { S, load, save, exportCode, importCode, mergeCode, reset } from './store.js';
 import { figure, figInit, guess, moveName, moveOf, lowers, moveByKey, moveKeyOf } from './anim.js';
-import { initBody, setLook, TONES, FSTYLES, HCOLS, HAIRS, fatOf, bodyState, setPace, forget, dims, realPose, paintNow } from './body.js';
+import { initBody, setLook, TONES, FSTYLES, HCOLS, HAIRS, fatOf, bodyState, setPace, forget, dims, realPose, paintNow, setHeat } from './body.js';
 import { mountEditor, fromMove, setBody } from './editor.js';
 import * as EAT from './eat.js';
 import * as ME from './me.js';
 import * as CHECK from './check.js';
 import { FIT, rate, adapt, variant, tips, GLOSS, WEEK1, WEEK1_DAYS } from './coach.js';
 import { dayKey } from './food.js';
-setBody({ dims, realPose });
+setBody({ dims, realPose, setHeat });
 
-const VERSION = '2.34.0';
+const VERSION = '2.35.0';
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const main = $('#main'), sheet = $('#sheet'), tabs = $('#tabs');
@@ -584,6 +584,8 @@ function nxMus() {
   U.neu.m = nxGroup(); delete U.neu.m1; delete U.neu.m2; Object.assign(U.neu, o);
 }
 /** Gewählte Muskeln als { m1, m2 } in der Reihenfolge der Auswahl – leer, solange kein Hauptmuskel gewählt ist. */
+/** Muskel-Auswahl aus dem Vorschlag des Muskelmodells setzen (v = { p, s }) oder einen alten Stand zurückholen; gibt den vorherigen Stand zurück. */
+function nxMusSet(v, prev) { if (!U.neu) return null; const old = { ...(U.neu.mu || {}) }; U.neu.mu = prev || Object.fromEntries([...v.p.map((k) => [k, 1]), ...v.s.map((k) => [k, 2])]); if ($('#nx_mu')) nxMus(); else { delete U.neu.m1; delete U.neu.m2; Object.assign(U.neu, nxMuOut()); } return old; }
 const nxMuOut = () => { const mu = (U.neu && U.neu.mu) || {}, ks = Object.keys(mu).filter((k) => MUSF[k]), m1 = ks.filter((k) => mu[k] === 1), m2 = ks.filter((k) => mu[k] === 2); return m1.length ? { m1, m2 } : {}; };
 /** Muskelgruppe (Filter, Pläne, Animation): die bisherige, solange sie zu einem Hauptmuskel passt (oder Ganzkörper ist), sonst die Gruppe des ersten Hauptmuskels. */
 const nxGroup = () => { const o = nxMuOut(), m0 = U.neu && U.neu.m0; if (!o.m1) return m0 || 'ganz'; return m0 && (m0 === 'ganz' || o.m1.some((k) => MUSF[k][1] === m0)) ? m0 : MUSF[o.m1[0]][1]; };
@@ -969,13 +971,13 @@ const A = {
     const n = U.neu; n.m = nxGroup();
     if (U.ned) { U.ned = null; n.anim = null; $('#nx_ed').innerHTML = ''; $('#nx_edit').textContent = '✎ Figur selbst einstellen'; if (!n.made) $('#nx_prev').innerHTML = n.edit ? media(n, 'anim') : ''; return nxUpdate(true); }
     const k = n.made || n.edit ? n.mv : nxMove(); n.anim = n.anim || fromMove(moveByKey(k || 'stand'));
-    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'), { step: 0, capture: CHECK.capture, easy: easy() });
+    U.ned = mountEditor($('#nx_ed'), n.anim, (a) => { n.anim = a; }, media(n, 'anim'), { step: 0, capture: CHECK.capture, easy: easy(), mass: +S.profile.kg || 0, mus: nxMusSet });
     $('#nx_edit').textContent = '✕ Eigene Figur verwerfen'; if (n.made) nxUpdate(true); else { $('#nx_prev').innerHTML = ''; nxUpdate(); } $('#nx_ed').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   edanim: (d) => {
     const e = X(d.id); U.ed = { id: '_ed', m: e.m, anim: fromMove(moveOf(e)) };
     openSheet(`<h2>Animation: ${esc(e.n)}</h2><div id="ed_host"></div><button class="btn big" data-a="edsave" data-id="${e.id}">Animation speichern</button><button class="btn ghost" data-a="ex" data-id="${e.id}">Abbrechen</button><p class="hint">Kastel Sports ${VERSION}</p>`);
-    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'), { capture: CHECK.capture, easy: easy() });
+    mountEditor($('#ed_host'), U.ed.anim, (a) => { U.ed.anim = a; }, media(U.ed, 'anim'), { capture: CHECK.capture, easy: easy(), mass: +S.profile.kg || 0 });
   },
   edsave: (d) => { const e = BY[d.id]; if (!e || !U.ed) return; if (e.own) { e.anim = U.ed.anim; delete e.mv; } else { const m = S.mods[e.id] = { ...(S.mods[e.id] || {}), anim: U.ed.anim }; delete m.mv; } U.ed = null; reindex(); save(); forget(e.id); render(); exSheet(e.id); toast('Animation gespeichert'); },
   nxmake: () => { if (!nxText()) return toast('Bitte erst Name oder Beschreibung eingeben'); const n = U.neu; n.made = 1; n.pick = 0; $('#nx_make').textContent = '↻ Neu erstellen'; nxUpdate(true); },

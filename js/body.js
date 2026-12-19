@@ -436,8 +436,11 @@ function dress(m, rest, fem, fat, plain, bare) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * vHot * 0.16;');
   };
 }
+/** Vorübergehende Einfärbung für eine Übung (Baukasten: Muskel-Aktivierung der gewählten Haltung). Verfällt nach 4 s von selbst. */
+let HEAT = null;
+export function setHeat(id, map) { HEAT = map && id ? { id, map, t: performance.now() } : null; }
 function paint(e) {
-  const mp = e.map, ms = mp ? null : musclesOf(e), key = mp ? JSON.stringify(mp) : ms.p.join() + '|' + ms.s.join();
+  const mp = e.map || (HEAT && HEAT.id === e.id && performance.now() - HEAT.t < 4000 ? HEAT.map : null), ms = mp ? null : musclesOf(e), key = mp ? JSON.stringify(mp) : ms.p.join() + '|' + ms.s.join();
   if (B.hot === key) return; B.hot = key;
   const rl = (l, w) => l.flatMap((k) => (HOT[k] || []).map(([re, side, near]) => [re, side, near || 0, w]));
   const rules = mp ? Object.entries(mp).flatMap(([g, w]) => rl(HOT[g] ? [g] : Object.keys(MUSF).filter((k) => MUSF[k][1] === g), w * 0.9)) : [...rl(ms.p, 0.9), ...rl(ms.s, 0.4)];

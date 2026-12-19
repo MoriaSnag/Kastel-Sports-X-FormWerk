@@ -7,6 +7,25 @@ import { ROM, GIRDLE, TOL, JOINT_ROM, reachOver } from './rom.js';
 import { parseSpec, START_MOVE } from './spec.js';
 import { gearGroups, gearOf, gearsOf, RES, GSET } from './gear.js';
 import * as K from './koerper.js';
+import * as MU from './muskel.js';
+import { MUSF } from './plans.js';
+
+// Muskelmodell im Web Worker; ohne Worker (alte Browser, Tests) rechnet es an Ort und Stelle.
+let MW = null, mwId = 0; const mwWait = new Map();
+function muskeln(frames) {
+  const hier = () => { const t0 = performance.now(), r = MU.verlauf(frames); r.ms = performance.now() - t0; r.hier = 1; return r; };
+  return new Promise((res) => {
+    try {
+      if (MW === null) {
+        MW = new Worker(new URL('./muskel-worker.js', import.meta.url), { type: 'module' });
+        MW.onmessage = (e) => { const f = mwWait.get(e.data.id); mwWait.delete(e.data.id); if (f) f(e.data.out); };
+        MW.onerror = () => { MW = false; const L = [...mwWait.values()]; mwWait.clear(); L.forEach((f) => f(null)); };
+      }
+      if (MW) { const id = ++mwId; mwWait.set(id, (o) => res(o || hier())); MW.postMessage({ id, frames }); return; }
+    } catch (e) { MW = false; }
+    res(hier());
+  });
+}
 
 const NAME = { h: 'Hüfte', s: 'Schulter', ha: 'Hand', ha2: 'zweite Hand', f: 'Fuß', f2: 'zweiter Fuß', e: 'Ellbogen', e2: 'zweiter Ellbogen', k: 'Knie', k2: 'zweites Knie', anc: 'Befestigung' };
 // Gelenk → Endpunkt, Art
@@ -178,7 +197,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const ancH = (p) => { const hm = (90 - p[2]) * D().U; let b = 0; ANCH.forEach((a, i) => { if (Math.abs(a[1] - hm) < Math.abs(ANCH[b][1] - hm)) b = i; }); return b; };
   const emit = (now) => {
     clearTimeout(timer);
-    const go = () => { last = Date.now(); lauf(); sync(m); onChange(clean(m)); };
+    const go = () => { last = Date.now(); lauf(); sync(m); onChange(clean(m)); musSoon(); };
     if (now || Date.now() - last > 120) go(); else timer = setTimeout(go, 120);
   };
   // ---------- Blickrichtung: 3D → Bild und zurück (die verdeckte Richtung bleibt beim Ziehen gleich) ----------
@@ -304,7 +323,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   // ---------- v2.32 Körper-Modell: Schwerpunkt, Stützfläche, Gleichgewicht (js/koerper.js) ----------
   let note3 = '', auto3 = true; try { auto3 = localStorage.getItem('ks.edbal') !== '0'; } catch (e) { /* ohne Speicher */ }
   /** Gleichgewicht einer Haltung im Baukasten-Raum. */
-  const balOf = (P) => { const d = D(), sk = K.skel(P, joints3(m, P, d), d.U), env = K.envOf(m.p, sk, d.U); if (m.art === 'hang' && !env.grip) env.grip = sk.arms.map((a) => ({ p: a.e })); const b = K.balance(sk, env); b.sk = sk; b.grip = !!env.grip; b.tops = env.tops.length > 0; return b; };
+  const balOf = (P) => { const d = D(), sk = K.skel(P, joints3(m, P, d), d.U), env = K.envOf(m.p, sk, d.U); if (m.art === 'hang' && !env.grip) env.grip = sk.arms.map((a) => ({ p: a.e })); const b = K.balance(sk, env); b.sk = sk; b.env = env; b.grip = !!env.grip; b.tops = env.tops.length > 0; return b; };
   /** Höhe, in der die Figur im Stand „aufliegt“ (Knöchel über dem Boden) – Bezug für „Boden finden“. */
   const G0 = 0.018;
   const free = (P, k) => P[k] && !(hasFloor(m) && P[k][1] >= 88);
@@ -389,7 +408,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const stage3 = () => { if (isG() && !gears3().includes(part.slice(2))) part = 'torso'; if (!isG() && part !== 'torso' && part.endsWith('2') && !sep(BASE(part))) part = BASE(part);
     return `<div class="ed3w"><div class="media anim fig"><canvas class="b3 ed3" data-ex="${exId}" data-live data-pick data-t="${phase3()}" width="8" height="8"></canvas><svg class="ed3ov" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points=""/><line/></svg><i class="ed3com"></i><i class="ed3dot ${fixed(part) ? 'lock' : ''}"></i>${part === 'torso' ? '<button class="ed3rot l" data-ed="jstep" data-v="rt:-15" aria-label="Oberkörper nach links drehen">⟲</button><button class="ed3rot r" data-ed="jstep" data-v="rt:15" aria-label="Oberkörper nach rechts drehen">⟳</button>' : ''}
       ${tip3 ? '<button class="ed3tip" data-ed="tipok"><b>So geht’s</b><span>Antippen = Körperteil auswählen</span><span>− und + = bewegen</span><span>Wischen = Figur drehen</span><i>Verstanden</i></button>' : ''}</div>
-      <div class="ed3bal" id="ed3bal">${balHtml()}</div><div class="edtools ed3bar">${bar3()}</div></div>
+      <div class="ed3bal" id="ed3bal">${balHtml()}</div><div class="ed3mus" id="ed3mus">${musHtml()}</div><div class="edtools ed3bar">${bar3()}</div></div>
     ${tip('p3', 'Was willst du bewegen?', 'Tippe an der Figur an, was du bewegen willst – oder wähle es hier. Zum Drehen über die Figur wischen. Ein Tipp auf die Zahl öffnet einen großen Regler.')}
     <div class="chips ed3p">${parts3().map((pt) => `<button class="chip ${pt === part ? 'on' : ''}" data-ed="part" data-v="${pt}">${fixed(pt) ? '🔒 ' : ''}${partName(pt)}</button>`).join('')}${gears3().map((id) => `<button class="chip gear ${part === 'g:' + id ? 'on' : ''}" data-ed="part" data-v="g:${id}">${gearOf(id).n}</button>`).join('')}</div>
     <div id="ed3s">${sliders3()}</div><p class="lab warn" id="ed3warn">${warn3}</p>
@@ -397,6 +416,36 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
       <button class="chip" data-ed="sl3">${old3 ? 'Neue Bedienung (− / +)' : 'Bisherige Regler'}</button>
       <button class="chip ${flexy ? 'on' : ''}" data-ed="flex3">Beweglichkeit: ${flexy ? 'sehr beweglich' : 'normal'}</button>${q3('flexq', 'Beweglichkeit')}
       <button class="chip ${auto3 ? 'on' : ''}" data-ed="bal3">Gleichgewicht ${auto3 ? 'hält die App' : 'nur anzeigen'}</button>${q3('balq', 'Gleichgewicht')}</div>${info.has('balq') ? '<p class="hint edhint">Der Punkt an der Figur ist der Schwerpunkt des Körpers, die Fläche am Boden die Standfläche. Grün: steht sicher. Gelb: nur mit Kraft oder Geschick zu halten. Rot: fällt um. Würde eine Änderung die Figur umwerfen, rückt die App die Hüfte von selbst über die Füße – „Rückgängig“ nimmt das zurück. Geschätzt aus Durchschnitts-Körpermaßen, kein Messwert.</p>' : ''}${info.has('fix3q') ? '<p class="hint edhint">Dieses Körperteil steht am Anfang, am Ende und in allen Schritten dazwischen gleich. Eine Änderung gilt dann überall. Praktisch z. B. für die Beine beim Bizeps-Curl.</p>' : ''}${info.has('flexq') ? '<p class="hint edhint">Muskeln, die über zwei Gelenke laufen, bremsen: Mit gestreckten Knien lässt die Rückseite der Oberschenkel die Hüfte nur bis etwa 90° beugen. „Sehr beweglich“ erlaubt mehr (Hüfte bis 125°, Bein weiter hinter den Körper, Arm weiter hinter die Schulter) – für Turnen, Yoga, Tanz. Richtwerte, kein Messwert.</p>' : ''}`; };
+  // v2.35 Muskelmodell: Aktivierung je Muskel für die gewählte Haltung und über die ganze Wiederholung
+  let mus3 = true, musMore = false, musR = null, musT = 0, musN = 0, musPrev = null, musNote = ''; try { mus3 = localStorage.getItem('ks.edmus') !== '0'; } catch (e) { /* ohne Speicher */ }
+  const fullP = (P) => ({ ...m.a, ...P });
+  const lerpP = (A, B, t) => { const o = {}; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) { const a = A[k] ?? B[k], b = B[k] ?? A[k]; o[k] = Array.isArray(a) && Array.isArray(b) ? a.map((v, i) => v + ((b[i] ?? v) - v) * t) : typeof a === 'number' && typeof b === 'number' ? a + (b - a) * t : t < 0.5 ? a : b; } return o; };
+  const frameOf = (P) => { const b = balOf(P); return { sk: b.sk, opt: { env: b.env, kg: +m.kg || 0, rack: m.p.some((x) => x[0] === 'bar'), mass: +opt.mass || 0 } }; };
+  const MUSN = 20;
+  const musFrames = () => { const L = poses(m).map(fullP), F = [frameOf(fullP(getP()))]; for (let i = 0; i < MUSN; i++) { const x = i / (MUSN - 1) * (L.length - 1), j = Math.min(L.length - 2, Math.floor(x)); F.push(frameOf(lerpP(L[j], L[j + 1], x - j))); } return F; };
+  const musMap = () => { const c = musR && musR.frames[0]; return mus3 && c && c.state === 'ok' ? Object.fromEntries(Object.entries(c.keys).filter(([, o]) => o.a > 0.04).map(([k, o]) => [k, Math.min(1, 0.12 + o.a)])) : null; };
+  const musPaint = () => { const el = host.querySelector('#ed3mus'); if (el) el.innerHTML = musHtml(); if (BODY.setHeat) BODY.setHeat(exId, step === 2 && mode3 ? musMap() : null); };
+  const musRun = () => { if (!mus3 || step !== 2 || !mode3 || !exId) { if (BODY.setHeat) BODY.setHeat(exId, null); return; } const id = ++musN; let F; try { F = musFrames(); } catch (e) { return; } muskeln(F).then((r) => { if (id !== musN || !r) return; musR = r; musPaint(); }); };
+  function musSoon() { clearTimeout(musT); musT = setTimeout(musRun, 160); }
+  const musBeat = setInterval(() => { if (!host.isConnected) { clearInterval(musBeat); if (BODY.setHeat) BODY.setHeat(exId, null); } else if (BODY.setHeat && step === 2 && mode3) BODY.setHeat(exId, musMap()); }, 1500);
+  const musTip = () => { const top = Math.max(0, ...Object.entries(musR.peak).filter(([k]) => k !== 'schienbein' && k !== 'nacken').map(([, v]) => v)); return MU.vorschlag(Object.fromEntries(Object.entries(musR.peak).map(([k, v]) => [k, top > 0 ? v / top : 0]))); };
+  const musHtml = () => {
+    const nm = (k) => (MUSF[k] ? MUSF[k][0] : k), pc = (a) => Math.round(a * 100);
+    const head = `<div class="ed3mh"><button class="chip ${mus3 ? 'on' : ''}" data-ed="mus3">Muskeln ${mus3 ? 'anzeigen' : 'aus'}</button>${q3('musq', 'Muskeln')}${mus3 && musR ? `<button class="chip" data-ed="musmore" aria-expanded="${musMore}">${musMore ? 'Weniger' : 'Verlauf & Vorschlag'}</button>` : ''}${musNote ? `<span>${musNote}</span><button class="chip" data-ed="musundo">Rückgängig</button>` : ''}</div>`;
+    const why = info.has('musq') ? `<p class="hint edhint">Die App rechnet aus Haltung, Körpergewicht und Zusatzgewicht, wie stark jeder Muskel halten muss (100 % = alles, was er in dieser Länge kann). Balken = gewählte Haltung, Kurve = ganze Wiederholung. Gelb: der Muskel ist stark gedehnt. Rot: über 100 % – so nicht zu halten. Ein Rechenmodell mit Durchschnittswerten aus der Fachliteratur, keine Messung an dir; Schwung, Bänder und Kabelzüge zählen noch nicht mit.${musR ? ` Zuletzt gerechnet: ${musR.ms < 10 ? musR.ms.toFixed(1).replace('.', ',') : Math.round(musR.ms)} ms für ${musR.frames.length} Haltungen${musR.hier ? ' (ohne Hintergrund-Rechner)' : ''}.` : ''}</p>` : '';
+    if (!mus3) return head + why;
+    if (!musR) return head + why + '<p class="hint">Rechnet …</p>';
+    const cur = musR.frames[0];
+    if (cur.state === 'luft') return head + why + '<p class="hint">In der Luft hält kein Muskel gegen die Schwerkraft.</p>';
+    const L = Object.entries(cur.keys).filter(([, o]) => o.a >= 0.03).sort((a, b) => b[1].a - a[1].a).slice(0, musMore ? 6 : 3);
+    const rows = L.map(([k, o]) => `<div class="ed3mr ${o.a > 1 ? 'over' : o.l > 1.2 ? 'str' : ''}" data-mk="${k}"><span>${nm(k)}${o.l > 1.2 ? '<small>gedehnt</small>' : ''}</span><i><b style="width:${Math.min(100, pc(o.a))}%"></b></i><em>${pc(o.a)} %</em></div>`).join('');
+    const over = L.some(([, o]) => o.a > 1) ? '<p class="hint ed3mo">Über 100 %: laut Rechnung mehr, als ein gut trainierter Muskel in dieser Haltung hält – Haltung prüfen, weniger Gewicht nehmen oder die Last näher an den Körper bringen.</p>' : '';
+    const top = Object.entries(musR.peak).sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([, v]) => v > 0.03), rep = musR.frames.slice(1), mx = Math.max(0.2, ...top.map(([, v]) => v)) * 1.08;
+    const line = ([k], i) => `<polyline class="m${i}" points="${rep.map((f, j) => (j / (rep.length - 1) * 100).toFixed(1) + ',' + (38 - Math.min(mx, (f.keys[k] ? f.keys[k].a : 0)) / mx * 36).toFixed(1)).join(' ')}"/>`;
+    const curve = top.length ? `<svg class="ed3mc" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${mx >= 1 ? `<line x1="0" x2="100" y1="${(38 - 36 / mx).toFixed(1)}" y2="${(38 - 36 / mx).toFixed(1)}"/>` : ''}${top.map(line).join('')}</svg><div class="ed3ml">${top.map(([k, v], i) => `<span><i class="m${i}"></i>${nm(k)} bis ${pc(v)} %</span>`).join('')}<span>Anfang → Ende</span></div>` : '';
+    const v = musTip(), tipp = v.p.length ? `<div class="ed3mh"><span>Vorschlag: ${v.p.map(nm).join(', ')}${v.s.length ? ' · hilft: ' + v.s.map(nm).join(', ') : ''}</span>${opt.mus ? '<button class="chip" data-ed="musok">Muskeln übernehmen</button>' : ''}</div>` : '';
+    return head + why + (rows || '<p class="hint">In dieser Haltung muss kaum ein Muskel arbeiten.</p>') + over + (musMore ? curve + tipp : '');
+  };
   const q3 = (id, title) => `<button class="q" data-ed="info" data-v="${id}" aria-label="Erklärung zu ${title}">i</button>`;
   const upd3 = () => { const cv = host.querySelector('canvas.ed3'); if (cv) cv.dataset.t = phase3(); const s3 = host.querySelector('#ed3s'); if (s3 && !sliding) s3.innerHTML = sliders3(); };
   /** Angetipptes Körperteil: nächstes Glied zu den gemerkten Gelenk-Punkten des Bilds (data-pick in body.js). */
@@ -532,7 +581,7 @@ ${posBox()}
   const draw = () => { const sv = svg(); if (!sv) return upd3(); sv.innerHTML = stage(); const l = host.querySelector('#ed_lat'); if (l) l.innerHTML = lat(); };
   const retool = () => { const t = host.querySelector('.edtools'); if (t) t.innerHTML = t.classList.contains('ed3bar') ? bar3() : tools(); };
   host.innerHTML = `${preview ? `<div class="edprev">${preview}</div>` : ''}<div class="edbody"></div>`;
-  const body = host.querySelector('.edbody'), full = () => { host.classList.toggle('ed3on', step === 2 && mode3 && !!exId); body.innerHTML = panel(); };
+  const body = host.querySelector('.edbody'), full = () => { host.classList.toggle('ed3on', step === 2 && mode3 && !!exId); body.innerHTML = panel(); musSoon(); };
   const pt = (ev) => { const r = svg().getBoundingClientRect(); return [VB[0] + (ev.clientX - r.left) / r.width * VB[2], VB[1] + (ev.clientY - r.top) / r.height * VB[3]]; };
   // zweite Seite (Arm/Bein) beim ersten Anfassen eigenständig machen
   const own = (k) => { if (!k.endsWith('2') || getP()[k]) return; const [e, j] = ARM(k) ? ['ha2', 'e2'] : ['f2', 'k2'], d = D(); for (const P of poses(m)) { P[e] = store(pt3(P, e, d), e, d); P[j] = store(hint3(P, j, d), j, d); } };
@@ -649,6 +698,10 @@ ${posBox()}
       case 'emode': mode3 = v === '3d'; try { localStorage.setItem('ks.ed3d', mode3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
       case 'gstep': { ev.preventDefault(); const [k, dv] = v.split(':'), id = part.slice(2), G = GSET[k], cur = gearVal(id, k), nv = Math.max(G[3], Math.min(G[4], cur + +dv)); snap(); if (!gearSet(id, k, nv) && nv !== cur) { hist.pop(); } note3 = ''; break; }
       case 'flex3': flexy = !flexy; warn3 = ''; try { localStorage.setItem('ks.edflex', flexy ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
+      case 'mus3': mus3 = !mus3; musNote = ''; try { localStorage.setItem('ks.edmus', mus3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); musPaint(); musSoon(); return;
+      case 'musmore': musMore = !musMore; ev.preventDefault(); musPaint(); return;
+      case 'musok': if (opt.mus && musR) { musPrev = opt.mus(musTip()); musNote = 'Muskeln übernommen'; musPaint(); } ev.preventDefault(); return;
+      case 'musundo': if (opt.mus && musPrev) opt.mus(null, musPrev); musPrev = null; musNote = ''; musPaint(); ev.preventDefault(); return;
       case 'bal3': auto3 = !auto3; note3 = ''; try { localStorage.setItem('ks.edbal', auto3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
       case 'part': part = v; warn3 = ''; note3 = ''; big = null; ev.preventDefault(); full(); return;
       case 'jstep': { ev.preventDefault(); if (held) { held = 0; return; } const j0 = allJ(); snap(); stepVal(v); if (allJ() === j0) hist.pop(); retool(); return; }
