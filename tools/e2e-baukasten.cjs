@@ -72,7 +72,7 @@ const { chromium } = require('playwright');
   await slide('el', 150); await slide('dir', 200); m = await anim(); const lim = await p.evaluate(async () => { const { reachOver } = await import('./js/rom.js'); return typeof reachOver; });
   ok(lim === 'function', 'rom.js'); await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(300); await p.click('[data-ed=part][data-v=e]'); await p.waitForTimeout(300);
   // andere Seite übernehmen
-  ok(!(await p.$('[data-ed=mirror3]')), 'Knopf „Andere Seite“ steht da, obwohl beide Arme gleich sind'); await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(400); ok((await p.$$('[data-ed=part]')).length === 4, 'rechter Arm fehlt als eigenes Körperteil');
+  ok(!(await p.$('[data-ed=mirror3]')), 'Knopf „Andere Seite“ steht da, obwohl beide Arme gleich sind'); await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(400); ok((await p.$$('[data-ed=part]:not(.gear)')).length === 4, 'rechter Arm fehlt als eigenes Körperteil');
   await p.click('[data-ed=part][data-v=e]'); await p.waitForTimeout(300); await slide('el', 60); m = await anim(); ok(Math.abs(m.a.ha2[1] - m.a.ha[1]) > 3, 'Arme einzeln: rechter Arm folgt trotzdem');
   await p.click('[data-ed=mirror3]'); await p.waitForTimeout(400); m = await anim(); // Testziel: rechten Arm wie den linken = 1 Antipper ok(m.a.ha2 && Math.abs(m.a.ha2[1] - m.a.ha[1]) < 0.2 && Math.abs(Math.abs(m.a.ha2[2]) - Math.abs(m.a.ha[2])) < 0.02, 'andere Seite nicht übernommen: ' + JSON.stringify([m.a.ha, m.a.ha2]));
   // Bein + Rumpf
@@ -86,8 +86,8 @@ const { chromium } = require('playwright');
   // Seiten wieder zusammenlegen (1e): Arme einzeln ↔ gleich, mehrfach hin und her
   // frische Vorlage, damit die Prüfungen nicht vom Zustand der vorigen abhängen
   await p.click('[data-ed=step][data-v="0"]'); await p.waitForTimeout(400); await p.click('[data-ed=qw][data-v="Kniebeuge"]'); await p.waitForTimeout(400); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(1500);
-  for (let i = 0; i < 2; i++) { await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(300); m = await anim(); ok(!!m.a.ha2 && (await p.$$('[data-ed=part]')).length === 4, 'Arme lassen sich nicht trennen');
-    await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(300); m = await anim(); ok(!m.a.ha2 && (await p.$$('[data-ed=part]')).length === 3, 'Arme lassen sich nicht wieder zusammenlegen'); }
+  for (let i = 0; i < 2; i++) { await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(300); m = await anim(); ok(!!m.a.ha2 && (await p.$$('[data-ed=part]:not(.gear)')).length === 4, 'Arme lassen sich nicht trennen');
+    await p.click('[data-ed=two][data-v=ha2]'); await p.waitForTimeout(300); m = await anim(); ok(!m.a.ha2 && (await p.$$('[data-ed=part]:not(.gear)')).length === 3, 'Arme lassen sich nicht wieder zusammenlegen'); }
   // Testziel „Kniebeuge tiefer“: Rumpf wählen, Hüfte − (höchstens 3 Antipper)
   { let n = 0; const t = async (sel) => { n++; await p.click(sel); await p.waitForTimeout(250); }; await p.click('[data-ed=pose][data-v=b]'); await p.waitForTimeout(300); const h0 = (await anim()).b.h[1];
     await t('[data-ed=part][data-v=torso]'); await t('[data-ed=jstep][data-v="hip:-2"]'); await t('[data-ed=jstep][data-v="hip:-2"]'); m = await anim(); ok(n <= 3 && m.b.h[1] > h0 + 3, `Kniebeuge tiefer: ${n} Antipper, Hüfte ${h0} → ${m.b.h[1]}`); }
@@ -170,6 +170,35 @@ const { chromium } = require('playwright');
   await p.click('[data-ed=kind][data-v=lauf]'); await p.waitForTimeout(400); m = await anim(); ok(m.art === 'lauf' && m.loop === 1 && m.k.length === 3 && !m.fly && m.a.f2 && JSON.stringify(m.k[1].f) === JSON.stringify(m.a.f2), 'Laufen: Schritt-Kreis mit vertauschten Seiten fehlt: ' + JSON.stringify([m.art, m.loop, m.k && m.k.length]));
   await p.click('[data-ed=kind][data-v=hang]'); await p.waitForTimeout(400); m = await anim(); ok(m.art === 'hang' && !m.k && !m.loop, 'Hängen: ' + JSON.stringify([m.art, m.k]));
   await p.click('[data-ed=kind][data-v=hin]'); await p.waitForTimeout(400); m = await anim(); ok(!m.art && !m.k && !m.fly && !m.sw, 'zurück zu „Hin und zurück“ räumt nicht auf: ' + JSON.stringify([m.art, m.k, m.fly]));
+  // ---------- v2.33 Drehen: Oberkörper beim Ausfallschritt drehen in höchstens 3 Antippern; Dreh-Werte einer Vorlage bleiben erhalten ----------
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  await p.fill('[data-ed-q]', 'Ausfallschritt'); await p.waitForTimeout(600); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(1800);
+  const h0 = (await anim()).a.ha.slice(); let rtaps = 0; for (const sel of ['[data-ed=part][data-v=torso]', '.ed3rot.r']) { rtaps++; await p.click(sel); await p.waitForTimeout(400); }
+  m = await anim(); ok(rtaps <= 3 && m.a.rt === 15 && m.a.ha2 && Math.abs(m.a.ha[0] - h0[0]) > 0.5, 'Oberkörper drehen: ' + JSON.stringify([rtaps, m.a.rt, h0, m.a.ha, m.a.ha2])); ok(!m.b.rt, 'Drehung gilt nur für die gewählte Haltung');
+  for (let i = 0; i < 5; i++) { await p.click('.ed3rot.r'); await p.waitForTimeout(120); } ok((await anim()).a.rt === 45, 'Oberkörper dreht nicht bis 45° und nicht weiter: ' + (await anim()).a.rt);
+  if (out) { await p.waitForTimeout(800); await p.screenshot({ path: out + '/b7-drehen.png' }); }
+  await p.click('[data-ed=undo]'); await p.waitForTimeout(300); ok((await anim()).a.rt === 30, 'Rückgängig nach dem Drehen');
+  if (!(await p.$('[data-ed=jstep][data-v="hr:5"]'))) { await p.click('[data-ed=more3]'); await p.waitForTimeout(300); }
+  for (const k of ['tw', 'c', 'hr', 'hd', 'hs']) { await p.$eval(`[data-ed=jstep][data-v="${k}:5"]`, (e) => e.scrollIntoView({ block: 'center' })); await p.click(`[data-ed=jstep][data-v="${k}:5"]`); await p.waitForTimeout(150); }
+  m = await anim(); ok(m.a.tw === 5 && m.a.c === 5 && m.a.hr === 5 && m.a.hd === 5 && m.a.hs === 5, 'Becken, Rücken, Kopf: ' + JSON.stringify(m.a));
+  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+  await p.fill('[data-ed-q]', 'Russian Twist'); await p.waitForTimeout(600); await p.click('[data-ed=tpl]'); await p.waitForTimeout(600); m = await anim();
+  ok(Math.abs(m.a.tw) > 10 && Math.abs(m.b.tw) > 10 && Math.sign(m.a.tw) !== Math.sign(m.b.tw), 'Vorlage mit Drehung verliert die Drehung: ' + JSON.stringify([m.a.tw, m.b.tw]));
+  // ---------- v2.34 Geräte in echten Maßen: Stange 20 cm höher in höchstens 3 Antippern, der Körper bleibt dran; Bank trägt den Körper mit ----------
+  const tplQ = async (q) => { await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => FW.A.newex()); await p.waitForTimeout(600); await p.click('#nx_edit'); await p.waitForTimeout(1200);
+    await p.fill('[data-ed-q]', q); await p.waitForTimeout(600); await p.click('[data-ed=tpl]'); await p.waitForTimeout(500); await p.click('[data-ed=step][data-v="2"]'); await p.waitForTimeout(1600); return anim(); };
+  const gval = (i) => p.$$eval('.ed3r b', (L, i) => parseFloat(L[i].textContent.replace(',', '.')), i);
+  let g0 = await tplQ('Klimmzug'), gt = 0; for (const sel of ['[data-ed=part][data-v="g:bar"]', '[data-ed=gstep][data-v="hoehe:10"]', '[data-ed=gstep][data-v="hoehe:10"]']) { gt++; if (gt === 2) g0.cm = await gval(0); await p.click(sel); await p.waitForTimeout(400); }
+  m = await anim(); const U = (g0.cm + 20 - await gval(0)) === 0;
+  ok(gt <= 3 && U, 'Stange 20 cm höher in 3 Antippern: ' + g0.cm + ' → ' + (await gval(0)));
+  ok(Math.abs((g0.a.ha[1] - m.a.ha[1]) - (g0.a.h[1] - m.a.h[1])) < 0.3 && g0.a.h[1] - m.a.h[1] > 5 && Math.abs(m.p.find((x) => x[0] === 'bar')[2] - m.a.ha[1]) < 0.2 && Math.abs((g0.b.h[1] - m.b.h[1]) - (g0.a.h[1] - m.a.h[1])) < 0.3, 'Körper hängt nicht mit an der Stange: ' + JSON.stringify([g0.a.ha, m.a.ha, g0.a.h, m.a.h]));
+  if (out) { await p.waitForTimeout(700); await p.screenshot({ path: out + '/b8-geraet.png' }); }
+  await p.click('[data-ed=gstep][data-v="griff:5"]'); await p.waitForTimeout(400); ok(Math.abs((await anim()).a.ha[2] - m.a.ha[2] - 0.025) < 0.006, 'Griffbreite: ' + m.a.ha[2] + ' → ' + (await anim()).a.ha[2]);
+  await p.click('[data-ed=undo]'); await p.waitForTimeout(300); await p.click('[data-ed=undo]'); await p.waitForTimeout(300); ok(Math.abs((await gval(0)) - g0.cm - 10) < 1.1, 'Rückgängig stellt die Stange zurück: ' + (await gval(0)));
+  g0 = await tplQ('Bankdrücken'); ok(await p.$('[data-ed=part][data-v="g:bb"]'), 'Langhantel fehlt bei den Geräten'); await p.click('[data-ed=part][data-v="g:box"]'); await p.waitForTimeout(400); await p.click('[data-ed=gstep][data-v="hoehe:10"]'); await p.waitForTimeout(400); m = await anim();
+  { const b0 = g0.p.find((x) => x[0] === 'box'), b1 = m.p.find((x) => x[0] === 'box'); ok(b0[2] - b1[2] > 3 && Math.abs((g0.a.h[1] - m.a.h[1]) - (b0[2] - b1[2])) < 0.3 && m.a.f[1] === g0.a.f[1], 'Bank höher: der Körper liegt nicht mit auf oder die Füße heben ab: ' + JSON.stringify([b0, b1, g0.a.h, m.a.h, m.a.f])); }
+  await p.click('[data-ed=part][data-v="g:bb"]'); await p.waitForTimeout(400); await p.click('[data-ed=gstep][data-v="gewicht:2.5"]'); await p.waitForTimeout(300); await p.click('[data-ed=gstep][data-v="gewicht:2.5"]'); await p.waitForTimeout(300); ok((await anim()).kg === 5, 'Gewicht der Langhantel: ' + (await anim()).kg);
+  await p.click('[data-ed=part][data-v=torso]'); await p.waitForTimeout(300); ok(!(await p.$('[data-ed=gstep]')), 'Rumpf gewählt: Geräte-Zeilen noch da');
   console.log(`Antipper für den Burpee: ${taps} · Schritte ${a.k.length} · Dauer ${a.dur} s · Fehler:`, errs); if (errs.length) process.exitCode = 1;
   await b.close();
 })();

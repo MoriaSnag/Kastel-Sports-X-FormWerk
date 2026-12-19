@@ -770,3 +770,8 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .edkind svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .edkind button.on svg { stroke: var(--ac); }
 span.ed3v { display: flex; align-items: center; justify-content: center; }
+/* v2.33 Drehen: Drehknöpfe links und rechts vom Rumpf */
+.ed3rot { position: absolute; top: 38%; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(var(--acr), .5); background: rgba(var(--acr), .16); color: var(--ac); font-size: 24px; line-height: 1; display: grid; place-items: center; }
+.ed3rot.l { left: 10px; } .ed3rot.r { right: 10px; }
+/* v2.34 Geräte an der 3D-Bühne */
+.ed3p .chip.gear { border-style: dashed; }

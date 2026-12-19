@@ -262,20 +262,24 @@ function pose(m, t) {
   // Rumpf: Drehung um die Querachse
   const ut = to3(P.s).sub(to3(P.h)).normalize(), d0 = B.shC.clone().sub(B.hipC).normalize(), ang = (v) => Math.atan2(v.z, v.y);
   const Q = new Qn().setFromAxisAngle(X, ang(ut) - ang(d0));
-  const A = m.a, Bp = { ...A, ...m.b }, tw = ((A.tw || 0) + ((Bp.tw ?? A.tw ?? 0) - (A.tw || 0)) * t) * Math.PI / 180;
+  const A = m.a, Bp = { ...A, ...m.b };
+  // Wert je Haltung über alle Zwischenhaltungen k (fehlt er, gilt der vorige) – Grad → Bogenmaß
+  const kv = (k) => { const seq = [A, ...(m.k || []), Bp]; let last = A[k] || 0; const v = seq.map((p) => (last = p[k] ?? last)); const x = Math.min(0.9999, Math.max(0, t)) * (v.length - 1), i = Math.floor(x); return (v[i] + (v[i + 1] - v[i]) * (x - i)) * DEG; };
+  // Drehen/Rundrücken/Kopf: alte Bewegungen wie bisher geradlinig von a nach b, Baukasten-Bewegungen (m.ed, ab v2.33) Haltung für Haltung
+  const lin = (k) => (m.ed ? kv(k) : ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180);
+  const tw = lin('tw');
   if (tw) Q.multiply(new Qn().setFromAxisAngle(d0, tw));
   const pel = b.pelvis; setWorldQuat(pel, Q.clone().multiply(r.pelvis.q));
   const hp = to3(P.h).sub(B.hipC.clone().sub(r.pelvis.p).applyQuaternion(Q)); pel.position.copy(pel.parent.worldToLocal(hp)); pel.updateMatrixWorld(true);
-  const cu = clampRom('ws', 'flex', 'ext', (A.c || 0) + ((Bp.c ?? A.c ?? 0) - (A.c || 0)) * t) * Math.PI / 180;
+  const cu = clampRom('ws', 'flex', 'ext', lin('c') / DEG) * DEG;
   if (cu) for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(X, cu / 3)).multiply(r[n].q); b[n].quaternion.copy(r[n].l).multiply(loc); }
   const shr = ((A.shr || 0) + ((Bp.shr ?? A.shr ?? 0) - (A.shr || 0)) * t) * Math.PI / 180;
   if (shr) for (const sd of ['l', 'r']) { const n = 'clavicle_' + sd, loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Z, shr * Math.sign(r[n].p.x || (sd === 'l' ? 1 : -1)))).multiply(r[n].q); b[n].quaternion.copy(r[n].l).multiply(loc); }
-  const hdA = ((A.hd || 0) + ((Bp.hd ?? A.hd ?? 0) - (A.hd || 0)) * t) * Math.PI / 180;
+  const hdA = lin('hd');
   if (hdA) { const loc = r.neck_01.q.clone().invert().multiply(new Qn().setFromAxisAngle(X, hdA)).multiply(r.neck_01.q); b.neck_01.quaternion.copy(r.neck_01.l).multiply(loc); }
   // Physio-Bewegungen: Kopf seitlich neigen (hs) / drehen (hr), Oberkörper gegen das Becken drehen (rt) – Grad
-  const iv = (k) => ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180, hsA = iv('hs'), hrA = iv('hr'), rtA = clampRom('ws', 'rot', 'rot', iv('rt') / DEG) * DEG, arA = iv('ar');
+  const iv = (k) => ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180, hsA = lin('hs'), hrA = lin('hr'), rtA = clampRom('ws', 'rot', 'rot', lin('rt') / DEG) * DEG, arA = iv('ar');
   // Handgelenk beugen (wf) / seitlich kippen (wd) – folgt auch den Zwischenhaltungen k (Handgelenke kreisen)
-  const kv = (k) => { const seq = [A, ...(m.k || []), Bp]; let last = A[k] || 0; const v = seq.map((p) => (last = p[k] ?? last)); const x = Math.min(0.9999, Math.max(0, t)) * (v.length - 1), i = Math.floor(x); return (v[i] + (v[i + 1] - v[i]) * (x - i)) * DEG; };
   // Baukasten 3D (optional je Haltung, Grad): sb = zur Seite neigen, wr = Handgelenk beugen, pr = Hand drehen, fr = Fuß drehen
   const sbA = clampRom('ws', 'seit', 'seit', kv('sb') / DEG) * DEG, wrA = clampRom('hand', 'flex', 'ext', kv('wr') / DEG) * DEG, prA = clampRom('ellbogen', 'sup', 'pro', kv('pr') / DEG) * DEG, frA = clampRom('huefte', 'aussen', 'innen', kv('fr') / DEG) * DEG;
   if (sbA) { for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Z, sbA / 3 * fz)).multiply(r[n].q); b[n].quaternion.multiply(loc); } pel.updateMatrixWorld(true); }
@@ -566,7 +570,7 @@ export const setSex = setLook;
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
 export function forget(id) { cache.delete(id); cache.delete(id + '#full'); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
 /** Körpermaße der geladenen Figur in Bild-Einheiten (für den Baukasten), sonst null. */
-export function dims() { if (!B) return null; const u = B.U; return { U: u, torso: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u, sho: Math.abs(B.rest.upperarm_l.p.x), hip: Math.abs(B.rest.thigh_l.p.x), foot: B.rest.foot_l.p.y / u }; }
+export function dims() { if (!B) return null; const u = B.U; return { U: u, torso: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u, sho: Math.abs(B.rest.upperarm_l.p.x), hip: Math.abs(B.rest.thigh_l.p.x), foot: B.rest.foot_l.p.y / u, tws: B.fz * Math.sign(B.rest['upperarm_' + B.near].p.x) || 1 }; }
 /** Haltung einer Bibliotheks-Bewegung so, wie die 3D-Figur sie zeigt (2D, echte Maße) – Vorlage für den Baukasten. */
 export function realPose(m, t) { if (!B) return null; const { P, J, M } = rebuild(m, t); return { P, J, M }; }
 /** fn(e, m) → Bewegungsstand 0…1 oder null (dann läuft die normale Schleife) – für das Tempo im Training. */
