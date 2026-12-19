@@ -723,3 +723,32 @@ h3.rehah { color: var(--ok); } .rtg { font-style: normal; font-size: 10px; font-
 .edspecr i { opacity: .6; }
 .edspecr .miss { color: var(--bad); }
 .edspecr .btn { margin-top: 10px; }
+
+/* v2.31 – Baukasten-Bedienung: Zeilen mit − / +, Knopfleiste unter der Figur, ⓘ-Erklärungen, Muskel-Stufen */
+.ed3bar { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; touch-action: pan-x; margin: 8px 0 0; padding-bottom: 2px; scrollbar-width: none; }
+.ed3bar::-webkit-scrollbar { display: none; }
+.ed3bar .chip { flex: none; min-height: 44px; white-space: nowrap; }
+.ed3r { display: grid; grid-template-columns: 1fr 48px 76px 48px; gap: 8px; align-items: center; margin: 8px 0; }
+.ed3r > span { font-size: 14px; }
+.ed3b, .ed3v { height: 48px; border-radius: 12px; background: var(--c2); border: 1.5px solid var(--ln); color: inherit; font-size: 22px; font-weight: 700; }
+.ed3b:active { background: rgba(var(--acr), .25); border-color: var(--ac); }
+.ed3v { font-size: 15px; color: var(--ac2); }
+.ed3big { padding: 14px; border-radius: 14px; border: 1.5px solid rgba(var(--acr), .45); background: rgba(var(--acr), .08); }
+.ed3big input[type=range] { height: 44px; touch-action: none; }
+.ed3big .btn { margin-top: 10px; }
+.ed3o { margin: 12px 0 0; align-items: center; }
+#ed3warn { min-height: 0; margin: 4px 0 0; color: var(--bad); font-size: 13px; text-align: center; }
+#ed3warn:empty { display: none; }
+.ed3dot.lock::after { content: '🔒'; position: absolute; left: 14px; top: -16px; font-size: 13px; }
+.ed3dot.lim { animation: ed3lim .6s ease-out; }
+@keyframes ed3lim { 0% { box-shadow: 0 0 0 0 var(--bad); border-color: var(--bad); } 100% { box-shadow: 0 0 0 22px transparent; } }
+.ed3tip { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; border-radius: inherit; background: rgba(0, 0, 0, .72); color: var(--tx, #fff); font-size: 14px; }
+.ed3tip b { font-size: 16px; color: var(--ac2); } .ed3tip i { margin-top: 6px; padding: 8px 18px; border-radius: 999px; background: var(--ac); color: var(--on); font-style: normal; font-weight: 700; }
+.edh { display: flex; align-items: center; }
+.edhint { text-align: left; margin: -2px 0 8px; }
+.chips.mus .chip { background: var(--c2); color: var(--mu); box-shadow: none; }
+.chips.mus .chip.on { background: var(--ac); color: var(--on); font-weight: 700; box-shadow: none; }
+.chips.mus .chip.sub { background: transparent; color: var(--ac2); box-shadow: inset 0 0 0 1.5px var(--ac); }
+.chips.mus .chip.on::before { content: '●● '; font-size: 9px; vertical-align: 2px; }
+.chips.mus .chip.sub::before { content: '●○ '; font-size: 9px; vertical-align: 2px; }
+.muleg { margin: 0 0 4px; } .muleg .chip { font-size: 12px; }

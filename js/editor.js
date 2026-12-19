@@ -266,13 +266,56 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const kindOf = (pt) => (pt === 'torso' ? 'torso' : ARM(pt) ? 'arm' : 'leg');
   const vals3 = () => { const P = getP(); return part === 'torso' ? torsoVals(P) : { ...limbVals(P, part), wr: P.wr || 0, pr: P.pr || 0, fr: P.fr || 0 }; };
   const sideName = (j) => { const cv = host.querySelector('canvas.ed3'), near = cv && cv._pts ? cv._pts.near : 'l', left = (near === 'l') === !j.endsWith('2'); return left ? 'Linke' : 'Rechte'; };
-  const partName = (pt) => (pt === 'torso' ? 'Rumpf' : `${sideName(pt)}${ARM(pt) ? 'r Arm' : 's Bein'}`);
-  const sliders3 = () => { const v = vals3(); return SL[kindOf(part)].map(([k, t, a, b]) => `<label class="fld ed3s">${t}: <b data-ed-jv="${k}">${Math.round(v[k])}${k === 'hip' ? '' : '°'}</b><input type="range" min="${a}" max="${b}" step="1" value="${Math.round(Math.max(a, Math.min(b, v[k])))}" data-ed-j="${k}"></label>`).join(''); };
-  const stage3 = () => `<div class="edtools">${tools()}</div><div class="ed3w"><div class="media anim fig"><canvas class="b3 ed3" data-ex="${exId}" data-live data-pick data-t="${phase3()}" width="8" height="8"></canvas><i class="ed3dot"></i></div></div>
-    <p class="hint">Tippe an der Figur an, was du bewegen willst – oder wähle es hier. Zum Drehen über die Figur wischen.</p>
-    <div class="chips ed3p">${['torso', 'e', 'e2', 'k', 'k2'].map((pt) => `<button class="chip ${pt === part ? 'on' : ''}" data-ed="part" data-v="${pt}">${partName(pt)}</button>`).join('')}</div>
-    <div id="ed3s">${sliders3()}</div>${warn3 ? `<p class="lab warn">${warn3}</p>` : ''}
-    ${part === 'torso' ? '' : `<div class="row"><button class="btn ghost" data-ed="mirror3">Auf die andere Seite übernehmen</button></div>`}`;
+  const partName = (pt) => (pt === 'torso' ? 'Rumpf' : !sep(BASE(pt)) ? (ARM(pt) ? 'Beide Arme' : 'Beide Beine') : `${sideName(pt)}${ARM(pt) ? 'r Arm' : 's Bein'}`);
+  // ---------- v2.31 Bedienung: Zeilen mit − / + statt Schiebereglern (verstellen sich nicht beim Scrollen), feste Knopfleiste, „bleibt gleich“ ----------
+  let big = null, more3 = opt.easy ? 0 : 1, holdT = 0, held = 0, old3 = false, tip3 = false; const info = new Set();
+  try { old3 = localStorage.getItem('ks.edsl') === '1'; tip3 = !localStorage.getItem('ks.ed3tip'); } catch (e) { /* ohne Speicher */ }
+  const STEP = (k) => (k === 'hip' ? 2 : 5), unit = (k) => (k === 'hip' ? '' : '°');
+  const fixed = (pt) => (m.fix || []).includes(pt);
+  /** Arm- bzw. Beinpaar: true = jede Seite einzeln, false = beide gleich (die zweite Seite folgt der ersten). */
+  const sep = (b) => !!getP()[LIMB[b + '2'][0]];
+  const parts3 = () => ['torso', 'e', ...(sep('e') ? ['e2'] : []), 'k', ...(sep('k') ? ['k2'] : [])];
+  const allJ = () => JSON.stringify(poses(m));
+  const putAll = (js) => { const A = JSON.parse(js); poses(m).forEach((P, i) => { for (const k of Object.keys(P)) delete P[k]; Object.assign(P, A[i]); }); };
+  const worst = () => { let b = 0, r = 0, h = -90; for (const P of poses(m)) { b = Math.max(b, bendMax(P)); r = Math.max(r, reachMax(P)); h = Math.max(h, hipOver(P)); } return [b, r, h]; };
+  const LIMIT = 'Weiter geht es an diesem Gelenk nicht – so beweglich ist der Körper dort nicht.';
+  /** Schreibt Werte eines Körperteils in eine oder (bei „bleibt gleich“) alle Haltungen. v = { key: wert }. Über einer Gelenkgrenze wird alles zurückgenommen → false. */
+  const setVals = (pt, v, every) => { const P = getP(), old = allJ(), w0 = worst(), L = every || fixed(pt) ? poses(m) : [P]; if (pt !== 'torso') own(LIMB[pt][0]);
+    const base = pt === 'torso' ? torsoVals(P) : limbVals(P, pt), full = every || fixed(pt) ? { wr: P.wr || 0, pr: P.pr || 0, fr: P.fr || 0, ...v } : v;
+    for (const k of ['wr', 'pr', 'fr']) if (k in full && (pt === 'torso' ? 0 : ARM(pt) ? k !== 'fr' : k === 'fr')) for (const Q of L) { if (full[k]) Q[k] = full[k]; else delete Q[k]; }
+    if (every || Object.keys(v).some((k) => k in base)) { const t = { ...base, ...v }; for (const Q of L) { if (pt === 'torso') setTorso(Q, t); else setLimb(Q, pt, t); } }
+    const w = worst(), bad = w[0] > Math.max(FLEX, w0[0] + 0.01) || w[1] > Math.max(GIRDLE, w0[1] + 0.01) || w[2] > Math.max(TOL, w0[2] + 0.01);
+    if (bad) putAll(old); warn3 = bad ? LIMIT : ''; return !bad; };
+  /** Anzeige nach einer Änderung ohne Neuaufbau (Scroll-Position und gedrückter Knopf bleiben): Zahl, Hinweis, Aufleuchten am Anschlag. */
+  const showVal = (key, ok) => { const v = vals3(); for (const el of host.querySelectorAll(`[data-ed-jv="${key}"]`)) el.textContent = Math.round(v[key]) + unit(key);
+    const w = host.querySelector('#ed3warn'); if (w) w.textContent = warn3; if (!ok) flash3(); };
+  const flash3 = () => { const el = host.querySelector('.ed3dot'); if (!el) return; el.classList.remove('lim'); void el.offsetWidth; el.classList.add('lim'); };
+  const stepVal = (v) => { const [key, dv] = v.split(':'), r = SL[kindOf(part)].find((x) => x[0] === key), cur = Math.round(vals3()[key]), nv = Math.max(r[2], Math.min(r[3], cur + +dv));
+    if (nv === cur) { warn3 = LIMIT; showVal(key, false); return; } showVal(key, setVals(part, { [key]: nv })); emit(); };
+  const stopHold = () => { clearTimeout(holdT); clearInterval(holdT); holdT = 0; };
+  host.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-ed=jstep]'); stopHold(); held = 0; if (!b) return; const v = b.dataset.v;
+    holdT = setTimeout(() => { held = 1; snap(); retool(); holdT = setInterval(() => stepVal(v), 110); }, 420); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, stopHold);
+  const short = (t) => t.split(':')[0];
+  const row3 = ([k, t], v) => `<div class="ed3r"><span>${short(t)}</span><button class="ed3b" data-ed="jstep" data-v="${k}:-${STEP(k)}" aria-label="${short(t)} weniger">−</button><button class="ed3v" data-ed="jopen" data-v="${k}" aria-label="${short(t)} genau einstellen"><b data-ed-jv="${k}">${Math.round(v[k])}${unit(k)}</b></button><button class="ed3b" data-ed="jstep" data-v="${k}:${STEP(k)}" aria-label="${short(t)} mehr">+</button></div>`;
+  const range3 = ([k, t, a, b], v) => `<label class="fld ed3s">${t}: <b data-ed-jv="${k}">${Math.round(v[k])}${unit(k)}</b><input type="range" min="${a}" max="${b}" step="1" value="${Math.round(Math.max(a, Math.min(b, v[k])))}" data-ed-j="${k}"></label>`;
+  const sliders3 = () => { const v = vals3(), L = SL[kindOf(part)];
+    if (old3) return L.map((r) => range3(r, v)).join('');
+    if (big && L.some((r) => r[0] === big)) return `<div class="ed3big">${range3(L.find((r) => r[0] === big), v)}<button class="btn" data-ed="jdone">Fertig</button></div>`;
+    return L.slice(0, more3 ? L.length : 3).map((r) => row3(r, v)).join('') + (L.length > 3 ? `<button class="chip edmore" data-ed="more3">${more3 ? 'Weniger' : 'Mehr'}</button>` : ''); };
+  const bar3 = () => `${tools()}${part !== 'torso' && sep(BASE(part)) ? '<button class="chip" data-ed="mirror3">⇄ Andere Seite gleich</button>' : ''}<button class="chip" data-ed="kmir">Spiegeln</button>${[['e', 'ha2', 'Arme'], ['k', 'f2', 'Beine']].map(([b, k, n]) => `<button class="chip ${sep(b) ? '' : 'on'}" data-ed="two" data-v="${k}">${n} ${sep(b) ? 'einzeln' : 'gleich'}</button>`).join('')}`;
+  /** Erklärtext hinter dem ⓘ-Knopf (gleiche Form wie das „?“ der Begriffe): sichtbar erst nach dem Antippen. */
+  const tip = (id, title, text) => `<p class="edl edh">${title}<button class="q" data-ed="info" data-v="${id}" aria-label="Erklärung zu ${title}">i</button></p>${info.has(id) ? `<p class="hint edhint">${text}</p>` : ''}`;
+  const stage3 = () => { if (part !== 'torso' && part.endsWith('2') && !sep(BASE(part))) part = BASE(part);
+    return `<div class="ed3w"><div class="media anim fig"><canvas class="b3 ed3" data-ex="${exId}" data-live data-pick data-t="${phase3()}" width="8" height="8"></canvas><i class="ed3dot ${fixed(part) ? 'lock' : ''}"></i>
+      ${tip3 ? '<button class="ed3tip" data-ed="tipok"><b>So geht’s</b><span>Antippen = Körperteil auswählen</span><span>− und + = bewegen</span><span>Wischen = Figur drehen</span><i>Verstanden</i></button>' : ''}</div>
+      <div class="edtools ed3bar">${bar3()}</div></div>
+    ${tip('p3', 'Was willst du bewegen?', 'Tippe an der Figur an, was du bewegen willst – oder wähle es hier. Zum Drehen über die Figur wischen. Ein Tipp auf die Zahl öffnet einen großen Regler.')}
+    <div class="chips ed3p">${parts3().map((pt) => `<button class="chip ${pt === part ? 'on' : ''}" data-ed="part" data-v="${pt}">${fixed(pt) ? '🔒 ' : ''}${partName(pt)}</button>`).join('')}</div>
+    <div id="ed3s">${sliders3()}</div><p class="lab warn" id="ed3warn">${warn3}</p>
+    <div class="chips ed3o"><button class="chip ${fixed(part) ? 'on' : ''}" data-ed="fix3">${fixed(part) ? '🔒 Bleibt gleich' : '🔓 Bleibt gleich'}</button>${q3('fix3q', 'Bleibt gleich', 'Dieses Körperteil steht am Anfang, am Ende und in allen Schritten dazwischen gleich. Eine Änderung gilt dann überall.')}
+      <button class="chip" data-ed="sl3">${old3 ? 'Neue Bedienung (− / +)' : 'Bisherige Regler'}</button></div>${info.has('fix3q') ? '<p class="hint edhint">Dieses Körperteil steht am Anfang, am Ende und in allen Schritten dazwischen gleich. Eine Änderung gilt dann überall. Praktisch z. B. für die Beine beim Bizeps-Curl.</p>' : ''}`; };
+  const q3 = (id, title) => `<button class="q" data-ed="info" data-v="${id}" aria-label="Erklärung zu ${title}">i</button>`;
   const upd3 = () => { const cv = host.querySelector('canvas.ed3'); if (cv) cv.dataset.t = phase3(); const s3 = host.querySelector('#ed3s'); if (s3 && !sliding) s3.innerHTML = sliders3(); };
   /** Angetipptes Körperteil: nächstes Glied zu den gemerkten Gelenk-Punkten des Bilds (data-pick in body.js). */
   const pick3 = (cv, x, y) => { const T = cv._pts; if (!T) return null; const q = T.p, n = T.near, f = n === 'l' ? 'r' : 'l';
@@ -282,7 +325,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
     const best = Object.keys(D3).sort((a, b) => D3[a] - D3[b])[0]; return D3[best] < 0.09 ? best : null; };
   let tap3 = null;
   host.addEventListener('pointerdown', (ev) => { const cv = ev.target.closest('canvas.ed3'); tap3 = cv ? [ev.clientX, ev.clientY] : null; });
-  host.addEventListener('pointerup', (ev) => { const cv = ev.target.closest('canvas.ed3'); if (!cv || !tap3 || Math.hypot(ev.clientX - tap3[0], ev.clientY - tap3[1]) > 8) return; const r = cv.getBoundingClientRect(), pt = pick3(cv, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); if (pt) { part = pt; warn3 = ''; full(); } });
+  host.addEventListener('pointerup', (ev) => { const cv = ev.target.closest('canvas.ed3'); if (!cv || !tap3 || Math.hypot(ev.clientX - tap3[0], ev.clientY - tap3[1]) > 8) return; const r = cv.getBoundingClientRect(), pt = pick3(cv, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); if (pt) { part = pt.endsWith('2') && !sep(BASE(pt)) ? BASE(pt) : pt; warn3 = ''; big = null; full(); } });
   // Markierung am gewählten Körperteil (folgt der Figur beim Drehen)
   const dot3 = () => { const cv = host.querySelector('canvas.ed3'), el = host.querySelector('.ed3dot'); if (!host.isConnected) return; requestAnimationFrame(dot3); if (!cv || !el || !cv._pts) return; const T = cv._pts, sd = part.endsWith('2') ? (T.near === 'l' ? 'r' : 'l') : T.near, q = T.p[part === 'torso' ? 'spine_03' : (ARM(part) ? 'lowerarm_' : 'calf_') + sd]; el.style.left = q[0] * 100 + '%'; el.style.top = q[1] * 100 + '%'; el.style.opacity = 1; };
   requestAnimationFrame(dot3);
@@ -311,7 +354,7 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
       <input class="edq" type="search" placeholder="z. B. Kniebeuge, Liegestütz, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
       <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
       <div id="ed_tpl" class="edtpl">${pickRes()}</div><button class="chip" data-ed="kcancel">Abbrechen</button></div>`;
-    return `<div class="edtools">${tools()}</div><p class="hint">Ein Ablauf geht durch mehrere Haltungen. Tippe eine Kachel an, um sie zu ändern – ziehen kannst du die Figur unter „Haltung“.</p>${tiles()}
+    return `<div class="edtools">${tools()}</div>${tip('seq', 'Ablauf', 'Ein Ablauf geht durch mehrere Haltungen. Tippe eine Kachel an, um sie zu ändern – die Figur stellst du unter „Haltung“ ein.')}${tiles()}
       <div class="chips"><button class="chip on" data-ed="kadd">＋ Schritt aus Vorlage</button><button class="chip" data-ed="kapp">＋ Übung anhängen</button>${opt.capture ? '<button class="chip" data-ed="kcam">📹 Schritt aufnehmen</button>' : ''}</div>
       <p class="edl">${LBL(pose, i)}</p><div class="chips">${pose === 'b' && m.loop ? '' : '<button class="chip" data-ed="kset">Vorlage</button><button class="chip" data-ed="kmir">Spiegeln</button>'}<button class="chip" data-ed="kdup">Kopie danach</button>${isK ? `<button class="chip" data-ed="kmv" data-v="-1" ${i > 1 ? '' : 'disabled'}>◀</button><button class="chip" data-ed="kmv" data-v="1" ${i < o.length - 2 ? '' : 'disabled'}>▶</button><button class="chip" data-ed="kdel">Löschen</button>` : ''}</div>
       ${i > 0 ? `<p class="edl">Weg hierher</p>${seg('kdur', [[0.6, 'Schnell'], [1, 'Normal'], [1.8, 'Langsam']], kd[i - 1] || 1)}` : ''}
@@ -334,10 +377,10 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
   const stageBox = () => `<div class="edtools">${tools()}</div><div class="edwrap"><svg class="figure edstage" viewBox="${VB.join(' ')}">${stage()}</svg></div>`;
   const ancBox = () => {
     const p = anc(); if (!p) return '';
-    return `<div class="edanc"><h3>${p[0] === 'cable' ? 'Höhe der Rolle' : 'Wo ist das Band befestigt?'}</h3>
+    return `<div class="edanc"><h3>${p[0] === 'cable' ? 'Höhe der Rolle' : 'Wo ist das Band befestigt?'}${q3('anc', 'Befestigung')}</h3>
       ${seg('anch', ANCH.map((a, i) => [i, a[0]]), ancH(p))}
       ${seg('ancs', [['f', 'Vor dir'], ['b', 'Hinter dir']], p[1] >= m.a.h[0] ? 'f' : 'b')}
-      <p class="hint">Oder zieh die Raute im Bild genau dorthin, wo es bei dir hängt.</p></div>`;
+      ${info.has('anc') ? '<p class="hint edhint">Oder zieh die Raute im Bild genau dorthin, wo es bei dir hängt.</p>' : ''}</div>`;
   };
   // Position eines Geräts (Ball: Hände/Wand/unter dem Po/unter den Füßen, Rolle: Körperstelle) und was es ist (Widerstand, Kontakt)
   const posBox = () => gearsOf(m).map((id) => { const g = gearOf(id), p = m.p.find((x) => x[0] === g.prop); if (!p || g.prop === 'floor') return '';
@@ -350,25 +393,25 @@ export function mountEditor(host, start, onChange, preview = '', opt = {}) {
       ${specR.miss.length ? `<p class="miss"><span>Nicht erkannt</span>${specR.miss.map(hesc).join(', ')}</p>` : ''}
       ${specR.side && specR.side !== 'beide' ? `<p class="hint">Die Seite stellst du unter „Haltung“ ein – dort lässt sich jeder Arm und jedes Bein einzeln bewegen.</p>` : ''}
       ${specR.start && specR.moves.length ? `<p class="hint">Die Starthaltung kommt aus der Vorlage. Weicht sie von deiner ab, stelle sie unter „Haltung“ ein.</p>` : ''}
-      <p class="hint">Ich arbeite mit festen Stichwörtern, nicht mit künstlicher Intelligenz. Sieh dir die Figur oben an und passe sie in den nächsten Schritten an.</p>
+      ${tip('spec', 'Wie wurde das erkannt?', 'Ich arbeite mit festen Stichwörtern, nicht mit künstlicher Intelligenz. Sieh dir die Figur oben an und passe sie in den nächsten Schritten an.')}
       <button class="btn" data-ed="step" data-v="2">Weiter: Haltung anpassen</button></div>` : '');
   /** Löst eine Baukasten-Aktion aus, als wäre der Knopf getippt worden – so nutzt der Text-Weg genau dieselben Wege wie die Hand. */
   const run = (ed, v) => { const b = document.createElement('button'); b.dataset.ed = ed; if (v != null) b.dataset.v = v; b.hidden = true; body.appendChild(b); b.click(); b.remove(); };
   const content0 = () => {
-    if (step === 0) return `${opt.capture ? `<button class="btn edcam" data-ed="cam">📹 Mich aufnehmen<small>Mach die Übung vor der Kamera – daraus entsteht die Figur</small></button><p class="edor">oder</p>` : ''}<p class="hint">Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.</p>
+    if (step === 0) return `${opt.capture ? `<button class="btn edcam" data-ed="cam">📹 Mich aufnehmen<small>Mach die Übung vor der Kamera – daraus entsteht die Figur</small></button><p class="edor">oder</p>` : ''}${tip('tpl', 'Vorlage suchen', 'Such dir eine ähnliche Übung als Ausgangspunkt. Danach passt du sie an.')}
       <input class="edq" type="search" placeholder="z. B. Kniebeuge, Rudern, Brücke" value="${q.replace(/"/g, '&quot;')}" data-ed-q>
       <div class="chips">${QUICK.map((w) => `<button class="chip" data-ed="qw" data-v="${w}">${w}</button>`).join('')}</div>
       <div id="ed_tpl" class="edtpl">${tplRes()}</div>
       <p class="edor">oder</p><p class="edl">Beschreibe die Übung in eigenen Worten</p>
       <textarea class="edspec" rows="3" data-ed-spec placeholder="z. B. Band auf Brusthöhe befestigt, im Stehen mit dem rechten Arm rudern">${hesc(specTx)}</textarea>
       <button class="btn ghost" data-ed="spec">Aus dem Text bauen</button>${specBox()}`;
-    if (step === 1) { const has = gearsOf(m); return `<p class="hint">Was brauchst du für die Übung? Tippe an, was dazugehört.</p>${stageBox()}${ancBox()}
+    if (step === 1) { const has = gearsOf(m); return `${tip('gear', 'Gerät wählen', 'Was brauchst du für die Übung? Tippe an, was dazugehört.')}${stageBox()}${ancBox()}
 ${posBox()}
       ${GEAR.map(([t, L]) => `<h3>${t}</h3><div class="chips">${L.map(([g, n]) => `<button class="chip ${has.includes(g) ? 'on' : ''}" data-ed="gear" data-v="${g}">${n}</button>`).join('')}</div>`).join('')}`; }
     if (step === 2) return `${note ? `<p class="ednote">${note}</p>` : ''}${m.k && m.k.length ? tiles() : seg('pose', [['a', '① Start'], ['b', '② Ende']], pose)}
       ${mode3 && exId ? stage3() + `<button class="chip edmore" data-ed="emode" data-v="2d">Bisheriger Baukasten (2D)</button>` : stageBox() + twoD() + (exId ? `<button class="chip edmore" data-ed="emode" data-v="3d">Zur 3D-Bearbeitung</button>` : '')}`; };
   const twoD = () => `
-      <p class="hint">${pose[0] === 'k' ? 'Zieh die Punkte für diesen Schritt. Die blasse Figur ist der Schritt davor.' : `Zieh die Punkte dorthin, wo ${pose === 'a' ? 'die Bewegung beginnt' : 'sie endet'}. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : m.k && m.k.length ? 'Haltung davor' : 'Starthaltung'}.`}</p>
+      ${tip('p2', 'Punkte ziehen', `${pose[0] === 'k' ? 'Zieh die Punkte für diesen Schritt. Die blasse Figur ist der Schritt davor.' : `Zieh die Punkte dorthin, wo ${pose === 'a' ? 'die Bewegung beginnt' : 'sie endet'}. Die blasse Figur ist die ${pose === 'a' ? 'Endhaltung' : m.k && m.k.length ? 'Haltung davor' : 'Starthaltung'}.`}`)}
       <p class="edl">Blick</p>${seg('v2', VIEWS, vw)}
       ${pose[0] === 'k' ? '' : `<div class="row"><button class="btn ghost" data-ed="copy">${pose === 'a' ? 'Ende = Start' : 'Start = Ende'}</button><button class="btn ghost" data-ed="swap">Start ↔ Ende</button></div>`}
       <div id="ed_lat">${lat()}</div>
@@ -382,7 +425,7 @@ ${posBox()}
   const panel = () => `${nav()}${content()}${next()}`;
   const svg = () => host.querySelector('.edstage');
   const draw = () => { const sv = svg(); if (!sv) return upd3(); sv.innerHTML = stage(); const l = host.querySelector('#ed_lat'); if (l) l.innerHTML = lat(); };
-  const retool = () => { const t = host.querySelector('.edtools'); if (t) t.innerHTML = tools(); };
+  const retool = () => { const t = host.querySelector('.edtools'); if (t) t.innerHTML = t.classList.contains('ed3bar') ? bar3() : tools(); };
   host.innerHTML = `${preview ? `<div class="edprev">${preview}</div>` : ''}<div class="edbody"></div>`;
   const body = host.querySelector('.edbody'), full = () => { host.classList.toggle('ed3on', step === 2 && mode3 && !!exId); body.innerHTML = panel(); };
   const pt = (ev) => { const r = svg().getBoundingClientRect(); return [VB[0] + (ev.clientX - r.left) / r.width * VB[2], VB[1] + (ev.clientY - r.top) / r.height * VB[3]]; };
@@ -464,7 +507,7 @@ ${posBox()}
       case 'swap': [m.a, m.b] = [m.b, m.a]; break;
       case 'two': {
         const b0 = BASE(v), j = v === 'ha2' ? 'e2' : 'k2';
-        if (m.a[v]) { for (const P of poses(m)) { delete P[v]; delete P[j]; } if (sel === v || sel === j) sel = b0; }
+        if (m.a[v]) { for (const P of poses(m)) { delete P[v]; delete P[j]; } if (sel === v || sel === j) sel = b0; if (part === j) part = BASE(j); if (m.fix) { m.fix = m.fix.filter((x) => x !== j); if (!m.fix.length) delete m.fix; } }
         else { for (const P of poses(m)) { P[v] = store(pt3(P, v, d), v, d); P[j] = store(hint3(P, j, d), j, d); fix(m, P, d); } }
         break;
       }
@@ -499,7 +542,16 @@ ${posBox()}
         for (const o of r.gear) { if (!gearsOf(m).includes(o.id)) run('gear', o.id); if (o.pos && gearsOf(m).includes(o.id)) run('gpos', o.id + ':' + o.pos); }
         specR = r; sel = 'ha'; full(); emit(true); return; }
       case 'emode': mode3 = v === '3d'; try { localStorage.setItem('ks.ed3d', mode3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
-      case 'part': part = v; warn3 = ''; ev.preventDefault(); full(); return;
+      case 'part': part = v; warn3 = ''; big = null; ev.preventDefault(); full(); return;
+      case 'jstep': ev.preventDefault(); if (held) { held = 0; return; } snap(); retool(); stepVal(v); return;
+      case 'jopen': big = v; sliding = 0; ev.preventDefault(); full(); return;
+      case 'jdone': big = null; sliding = 0; ev.preventDefault(); full(); return;
+      case 'more3': more3 = more3 ? 0 : 1; ev.preventDefault(); full(); return;
+      case 'info': if (info.has(v)) info.delete(v); else info.add(v); ev.preventDefault(); full(); return;
+      case 'sl3': old3 = !old3; big = null; try { localStorage.setItem('ks.edsl', old3 ? '1' : '0'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
+      case 'tipok': tip3 = false; try { localStorage.setItem('ks.ed3tip', '1'); } catch (e) { /* ohne Speicher */ } ev.preventDefault(); full(); return;
+      case 'fix3': { snap(); if (fixed(part)) { m.fix = m.fix.filter((x) => x !== part); if (!m.fix.length) delete m.fix; warn3 = ''; }
+        else if (setVals(part, {}, true)) m.fix = [...(m.fix || []), part]; break; }
       case 'mirror3': { snap(); const P = getP(), far = part.endsWith('2'), b0 = BASE(part), end = LIMB[b0][0]; for (const Q of poses(m)) for (const k of [end, b0]) if (!Q[k + '2'] && Q[k]) Q[k + '2'] = Q[k].slice();
         if (far) { P[end] = P[end + '2'].slice(); P[b0] = P[b0 + '2'].slice(); } else { P[end + '2'] = P[end].slice(); P[b0 + '2'] = P[b0].slice(); } fix(m, P, d); break; }
       case 'kind': snap(); pick = null;
@@ -538,16 +590,9 @@ ${posBox()}
   host.addEventListener('input', (ev) => {
     if (ev.target.dataset.edQ != null) { q = ev.target.value; host.querySelector('#ed_tpl').innerHTML = tplRes(); return; }
     if (ev.target.dataset.edSpec != null) { specTx = ev.target.value; return; }
-    if (ev.target.dataset.edJ) { // Regler der 3D-Bearbeitung
-      const key = ev.target.dataset.edJ, val = +ev.target.value, P = getP(), old = JSON.stringify(P); if (!sliding) { snap(); sliding = 1; retool(); }
-      if (part !== 'torso') own(LIMB[part][0]);
-      if (['wr', 'pr', 'fr'].includes(key)) { if (val) P[key] = val; else delete P[key]; }
-      else if (part === 'torso') setTorso(P, { ...torsoVals(P), [key]: val });
-      else setLimb(P, part, { ...limbVals(P, part), [key]: val });
-      const o = JSON.parse(old), bad = bendMax(P) > Math.max(FLEX, bendMax(o) + 0.01) || reachMax(P) > Math.max(GIRDLE, reachMax(o) + 0.01) || hipOver(P) > Math.max(TOL, hipOver(o) + 0.01);
-      if (bad) { setP(o); warn3 = 'Weiter geht es an diesem Gelenk nicht – so beweglich ist der Körper dort nicht.'; } else warn3 = '';
-      const lab = host.querySelector(`[data-ed-jv="${key}"]`); if (lab) lab.textContent = (bad ? Math.round(vals3()[key]) : val) + (key === 'hip' ? '' : '°');
-      emit(); return;
+    if (ev.target.dataset.edJ) { // großer Regler bzw. bisherige Regler der 3D-Bearbeitung
+      const key = ev.target.dataset.edJ; if (!sliding) { snap(); sliding = 1; retool(); }
+      showVal(key, setVals(part, { [key]: +ev.target.value })); emit(); return;
     }
     if (ev.target.dataset.edR !== 'lat') return;
     if (!latSnap) { snap(); latSnap = 1; retool(); }
@@ -557,6 +602,7 @@ ${posBox()}
   });
   host.addEventListener('change', (ev) => {
     if (ev.target.dataset.edR === 'lat') latSnap = 0;
+    if (ev.target.dataset.edJ) sliding = 0;
   });
   function load(mv, key = '') { m = fromMove(mv); seqUI = false; pick = null; pose = 'a'; sel = 'ha'; vw = m.view || 'side'; tplKey = key; full(); emit(true); }
   full(); emit(true);
