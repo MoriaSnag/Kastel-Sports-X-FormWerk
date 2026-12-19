@@ -655,3 +655,84 @@ test('Text → Übung: parseSpec erkennt Art, Bewegung, Gerät, Lage, Kontakt, S
   }
   for (const k of Object.values(START_MOVE)) assert.ok(moveByKey(k), 'Start-Vorlage ' + k);
 });
+
+test('Körper-Modell: Schwerpunkt, Stützfläche und Gleichgewicht (js/koerper.js)', async () => {
+  const K = await import('../js/koerper.js');
+  assert.ok(Math.abs(K.MASS.kopf[0] + K.MASS.rumpf[0] + 2 * (K.MASS.oberarm[0] + K.MASS.unterarm[0] + K.MASS.hand[0] + K.MASS.oberschenkel[0] + K.MASS.unterschenkel[0] + K.MASS.fuss[0]) - 1) < 1e-9, 'Massen ergeben zusammen den ganzen Körper');
+  // Skelett aus Punkten [quer, hoch, längs]; Arme/Beine beidseitig gleich
+  const mk = (o) => { const side = (L, x) => ({ root: [x, ...L[0]], j: [x, ...L[1]], e: [x, ...L[2]] }); return { head: [0, ...o.head], s: [0, ...o.s], h: [0, ...o.h], arms: [side(o.arm, 0.19), side(o.arm, -0.19)], legs: [side(o.leg, 0.1), side(o.leg, -0.1)] }; };
+  const stand = mk({ head: [1.6, 0], s: [1.45, 0], h: [0.9, 0], arm: [[1.45, 0], [1.15, 0], [0.9, 0]], leg: [[0.9, 0], [0.5, 0], [0.08, 0]] });
+  const c = K.com(stand); assert.ok(c[1] > 0.9 && c[1] < 1.1 && Math.abs(c[0]) < 1e-9, 'Schwerpunkt im Stand etwa auf Nabelhöhe: ' + c[1]);
+  let b = K.balance(stand); assert.equal(b.state, 'ok'); assert.ok(b.margin > 0.03 && b.on.filter((x) => x === 'fuss').length === 2);
+  // weit vorgelehnt mit gestreckten Beinen: Schwerpunkt vor den Zehen
+  const lean = mk({ head: [1.2, 0.95], s: [1.15, 0.8], h: [0.85, 0.3], arm: [[1.15, 0.8], [1.2, 1.1], [1.25, 1.35]], leg: [[0.85, 0.3], [0.48, 0.15], [0.08, 0]] });
+  b = K.balance(lean); assert.equal(b.state, 'faellt'); assert.ok(b.margin < 0);
+  assert.equal(K.balance(lean, { pull: true }).state, 'kraft', 'mit Zug (Band, Kabel, Wand) hält es');
+  // Liegestütz: Hände und Füße am Boden
+  const plank = mk({ head: [0.5, 1.5], s: [0.45, 1.35], h: [0.3, 0.75], arm: [[0.45, 1.35], [0.25, 1.35], [0.05, 1.35]], leg: [[0.3, 0.75], [0.2, 0.4], [0.08, 0]] });
+  b = K.balance(plank); assert.equal(b.state, 'ok'); assert.ok(b.on.includes('hand') && b.on.includes('fuss'));
+  // Handstand: nur Hände
+  const hs = mk({ head: [0.35, 0], s: [0.6, 0], h: [1.15, 0], arm: [[0.6, 0], [0.3, 0], [0.05, 0]], leg: [[1.15, 0], [1.55, 0], [1.95, 0]] });
+  b = K.balance(hs); assert.equal(b.state, 'kraft'); assert.equal(b.why, 'nur auf den Händen');
+  // in der Luft und im Hang
+  const up = (sk, d) => JSON.parse(JSON.stringify(sk), (k, v) => (Array.isArray(v) && v.length === 3 && typeof v[0] === 'number' ? [v[0], v[1] + d, v[2]] : v));
+  assert.equal(K.balance(up(stand, 0.5)).state, 'luft');
+  const hang = mk({ head: [2.05, 0], s: [1.9, 0], h: [1.35, 0], arm: [[1.9, 0], [2.15, 0], [2.4, 0]], leg: [[1.35, 0], [0.95, 0], [0.5, 0]] });
+  b = K.balance(hang, { grip: hang.arms.map((a) => ({ p: a.e })) }); assert.equal(b.state, 'hang');
+  // auf der Bank sitzen
+  const sit = mk({ head: [1.2, 0], s: [1.05, 0], h: [0.52, 0], arm: [[1.05, 0], [0.8, 0], [0.6, 0.1]], leg: [[0.52, 0], [0.5, 0.42], [0.08, 0.42]] });
+  b = K.balance(sit, { tops: [{ y: 0.42, z0: -0.2, z1: 0.2 }] }); assert.equal(b.state, 'ok'); assert.ok(b.on.includes('po'));
+  // Hülle und Abstand
+  const H = K.hull([[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]); assert.equal(H.length, 4); assert.ok(Math.abs(K.inside(H, [0.5, 0.5]) - 0.5) < 1e-9 && K.inside(H, [1.5, 0.5]) < 0);
+  // Baukasten-Punkte → Skelett
+  const P = { h: [50, 56], s: [50, 30] }, J = { e: { root: [50, 30, 7.8], j: [50, 42, 8], e: [52, 55, 8] }, k: { root: [50, 56, 4], j: [50, 73, 4], e: [50, 90, 4] } }, sk = K.skel(P, J, 0.0244);
+  assert.ok(Math.abs(sk.legs[0].e[1]) < 1e-9 && sk.legs[1].e[0] === -sk.legs[0].e[0] && sk.s[1] > 1.4); assert.equal(K.balance(sk, K.envOf([['floor']], sk, 0.0244)).state, 'ok');
+});
+
+test('Bewegungsarten mit eigener Bahn: Sprung fliegt auf einer Parabel, Pendel und Wurf haben ihre Phasen', async () => {
+  const A = await import('../js/anim.js');
+  assert.ok(Math.abs(A.flyTime(0.3) - 0.4946) < 0.001, 'Flugzeit bei 30 cm'); assert.ok(Math.abs(A.swingTime(1) - 2.006) < 0.001, 'Pendel 1 m');
+  const P = { a: { h: [50, 70], s: [56, 50], ha: [52, 70], f: [50, 90] }, b: { h: [50, 53], s: [50, 30], ha: [50, 12] }, p: [['floor']], ed: 1 };
+  const m = { ...P, art: 'sprung', fly: 12 }; let top = 0, air = 0, n = 0;
+  for (let t = 0; t < 3; t += 0.01) { const ph = A.phase(m, t), J = A.joints(m, ph); n++; assert.ok(ph >= 0 && ph < 2.0001); if (ph > 1) { air++; top = Math.max(top, 90 - J.raw.f[1]); assert.ok(Math.abs(J.h[1] - J.raw.f[1] + 37) < 0.01, 'im Flug bleibt die Haltung gestreckt'); } else assert.ok(Math.abs(J.raw.f[1] - 90) < 1e-9, 'am Boden stehen die Füße'); }
+  assert.ok(Math.abs(top - 12) < 0.2, 'Scheitel = Sprunghöhe: ' + top); assert.ok(air / n > 0.2 && air / n < 0.5);
+  assert.equal(A.joints(P, 1).h[1], 53); assert.equal(A.phase({ ...P, art: 'schwung', dur: 2 }, 1), 1); assert.equal(A.phase({ ...P, art: 'schwung', dur: 2 }, 0), 0);
+  const w = { ...P, art: 'wurf', dur: 2 }; assert.ok(A.phase(w, 0.6) > 1 && A.phase(w, 1.9) < 0.2 && A.phase(w, 0.2) < 1);
+});
+
+test('Muskelmodell: Aktivierung aus Haltung und Last (js/muskel.js)', async () => {
+  const MU = await import('../js/muskel.js');
+  const arm = (x, sh, el, ha) => ({ root: [x, ...sh], j: [x, ...el], e: [x, ...ha] });
+  const mk = (h, s, head, a, l) => ({ h: [0, ...h], s: [0, ...s], head: [0, ...head], arms: [1, -1].map((g) => arm(g * 0.19, ...a)), legs: [1, -1].map((g) => arm(g * 0.1, ...l)) });
+  const A = (sk, o) => { const r = MU.analyse(sk, o), v = (k) => (r.keys[k] ? r.keys[k].a : 0); return { r, v, top: Object.entries(r.keys).sort((a, b) => b[1].a - a[1].a).map(([k]) => k) }; };
+  assert.ok(MU.ANZAHL >= 60, 'rund 60 Muskeln je Seite: ' + MU.ANZAHL);
+  const used = new Set([...MU.BEIN, ...MU.ARM, ...MU.RUMPF, ...MU.GURT].map((x) => x[1]));
+  for (const k of used) assert.ok(MUSF[k], 'unbekannter Schlüssel ' + k);
+  for (const k of Object.keys(MUSF)) assert.ok(used.has(k), 'kein Muskel für ' + k);
+  assert.equal(MU.fl(1), 1); assert.equal(MU.fp(1), 0); assert.ok(MU.fl(1.4) < MU.fl(1.2) && MU.fp(1.4) > MU.fp(1.2) && MU.fp(1.2) > 0);
+  const stand = mk([0.95, 0], [1.45, 0], [1.62, 0], [[1.45, 0], [1.15, 0], [0.9, 0.02]], [[0.93, 0], [0.5, 0.02], [0.08, 0]]);
+  const st = A(stand); assert.equal(st.r.state, 'ok'); for (const [k, o] of Object.entries(st.r.keys)) assert.ok(o.a < 0.1, 'im Stand arbeitet kaum etwas: ' + k + ' ' + o.a);
+  const sq = mk([0.5, -0.25], [0.95, 0.05], [1.1, 0.12], [[0.95, 0.05], [0.8, 0.3], [0.95, 0.5]], [[0.5, -0.25], [0.48, 0.2], [0.08, 0]]);
+  const s0 = A(sq), s60 = A({ ...sq, arms: [1, -1].map((g) => arm(g * 0.3, [0.95, 0.05], [0.8, 0.1], [0.97, 0.02])) }, { kg: 60, rack: 1 });
+  assert.ok(s0.v('quad') > 0.15 && s0.v('po') > 0.05 && s0.v('ruecken_u') > 0.1, 'Kniebeuge: Quadrizeps, Gesäß, Rückenstrecker');
+  assert.ok(s0.v('hueftb') < 0.05 && s0.r.mom.knie0 > 40 && s0.r.mom.huefte0 > 20, 'Kniebeuge braucht Strecker, keine Beuger');
+  assert.ok(s60.v('quad') > s0.v('quad') * 1.4 && s60.v('po') > s0.v('po') * 1.5, 'mit 60 kg auf den Schultern deutlich mehr');
+  assert.ok(s60.v('bizeps') < 0.15, 'die Stange liegt auf den Schultern, nicht in den Armen');
+  assert.ok(A(sq, { mass: 100 }).v('quad') > s0.v('quad'), 'schwerer Körper = mehr Arbeit');
+  const hang = mk([1.3, 0], [1.8, 0], [1.97, 0.03], [[1.8, 0], [2.05, 0.02], [2.3, 0]], [[1.28, 0], [0.85, 0.02], [0.43, 0]]);
+  const hg = A(hang, { env: { floor: false, grip: hang.arms.map((a) => ({ p: a.e })) } }); assert.equal(hg.top[0], 'unterarm', 'im Hang hält vor allem der Griff');
+  assert.equal(A(hang, { env: { floor: false } }).r.state, 'luft');
+  const pull = mk([1.5, 0], [2.0, -0.05], [2.17, 0], [[2.0, -0.05], [1.85, 0.0], [2.12, 0.05]], [[1.48, 0], [1.05, 0.05], [0.63, 0]]);
+  pull.arms.forEach((a, i) => { a.j[0] = (i ? -1 : 1) * 0.42; a.e[0] = (i ? -1 : 1) * 0.35; });
+  const pl = A(pull, { env: { floor: false, grip: pull.arms.map((a) => ({ p: a.e })) } }); assert.ok(pl.top.slice(0, 4).includes('lat') && pl.top.slice(0, 4).includes('bizeps'), 'Klimmzug: ' + pl.top.slice(0, 5));
+  const curl = { ...stand, arms: [1, -1].map((g) => arm(g * 0.19, [1.45, 0], [1.15, 0], [1.15, 0.27])) }, cu = A(curl, { kg: 20 });
+  assert.ok(cu.v('bizeps') > 0.15 && cu.v('bizeps') > cu.v('trizeps') * 3, 'Curl: Bizeps statt Trizeps'); assert.ok(cu.v('unterarm') > 0.05);
+  const lat = { ...stand, arms: [1, -1].map((g) => ({ root: [g * 0.19, 1.45, 0], j: [g * 0.49, 1.45, 0], e: [g * 0.74, 1.45, 0] })) };
+  assert.equal(A(lat, { kg: 10 }).top[0], 'schulter_s', 'Seitheben');
+  assert.ok(A(lat, { kg: 40 }).v('schulter_s') > 1, '20 kg je Hand am gestreckten Arm sind zu viel → über 100 %');
+  const eins = { ...lat, arms: [lat.arms[0], stand.arms[1]] }; assert.ok(A(eins, { kg: 0 }).v('schulter_s') > 0.1, 'einseitig zählt die arbeitende Seite');
+  const V = MU.verlauf([{ sk: stand }, { sk: sq }]); assert.equal(V.frames.length, 2); assert.ok(V.peak.quad === s0.v('quad') && V.mean.quad < V.peak.quad);
+  const tip = MU.vorschlag({ quad: 1, po: 0.5, schienbein: 0.9, bauch: 0.2, waden: 0.05 }); assert.deepEqual(tip.p, ['quad', 'po']); assert.deepEqual(tip.s, ['schienbein', 'bauch']);
+  for (const r of [s0.r, s60.r, pl.r, cu.r]) assert.ok(r.rest < 5, 'die Muskeln decken die Momente: Rest ' + r.rest);
+  const t0 = performance.now(); for (let i = 0; i < 100; i++) MU.analyse(sq, { kg: 40 }); assert.ok((performance.now() - t0) / 100 < 5, 'unter 5 ms je Haltung (hier am Rechner)');
+});

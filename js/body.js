@@ -255,26 +255,31 @@ function toesUp(side) {
   setWorldQuat(f, new Qn().setFromAxisAngle(X, th).multiply(f.getWorldQuaternion(new Qn()))); f.updateMatrixWorld(true);
 }
 function pose(m, t) {
-  const { P, J, stand, M, ed } = rebuild(m, t), b = B.bones, r = B.rest, fz = B.fz;
+  const tAll = t; t = Math.min(1, t); // über 1: Flugabschnitt einer Bewegungsart (m.art) – die Haltung bleibt die Endhaltung
+  const { P, J, stand, M, ed } = rebuild(m, tAll), b = B.bones, r = B.rest, fz = B.fz;
   for (const n of ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r']) b[n].quaternion.copy(r[n].l);
   b.spine_02.scale.setScalar(1 + 0.014 * breath); // Atmen (nur bewegte Figuren)
   // Rumpf: Drehung um die Querachse
   const ut = to3(P.s).sub(to3(P.h)).normalize(), d0 = B.shC.clone().sub(B.hipC).normalize(), ang = (v) => Math.atan2(v.z, v.y);
   const Q = new Qn().setFromAxisAngle(X, ang(ut) - ang(d0));
-  const A = m.a, Bp = { ...A, ...m.b }, tw = ((A.tw || 0) + ((Bp.tw ?? A.tw ?? 0) - (A.tw || 0)) * t) * Math.PI / 180;
+  const A = m.a, Bp = { ...A, ...m.b };
+  // Wert je Haltung über alle Zwischenhaltungen k (fehlt er, gilt der vorige) – Grad → Bogenmaß
+  const kv = (k) => { const seq = [A, ...(m.k || []), Bp]; let last = A[k] || 0; const v = seq.map((p) => (last = p[k] ?? last)); const x = Math.min(0.9999, Math.max(0, t)) * (v.length - 1), i = Math.floor(x); return (v[i] + (v[i + 1] - v[i]) * (x - i)) * DEG; };
+  // Drehen/Rundrücken/Kopf: alte Bewegungen wie bisher geradlinig von a nach b, Baukasten-Bewegungen (m.ed, ab v2.33) Haltung für Haltung
+  const lin = (k) => (m.ed ? kv(k) : ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180);
+  const tw = lin('tw');
   if (tw) Q.multiply(new Qn().setFromAxisAngle(d0, tw));
   const pel = b.pelvis; setWorldQuat(pel, Q.clone().multiply(r.pelvis.q));
   const hp = to3(P.h).sub(B.hipC.clone().sub(r.pelvis.p).applyQuaternion(Q)); pel.position.copy(pel.parent.worldToLocal(hp)); pel.updateMatrixWorld(true);
-  const cu = clampRom('ws', 'flex', 'ext', (A.c || 0) + ((Bp.c ?? A.c ?? 0) - (A.c || 0)) * t) * Math.PI / 180;
+  const cu = clampRom('ws', 'flex', 'ext', lin('c') / DEG) * DEG;
   if (cu) for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(X, cu / 3)).multiply(r[n].q); b[n].quaternion.copy(r[n].l).multiply(loc); }
   const shr = ((A.shr || 0) + ((Bp.shr ?? A.shr ?? 0) - (A.shr || 0)) * t) * Math.PI / 180;
   if (shr) for (const sd of ['l', 'r']) { const n = 'clavicle_' + sd, loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Z, shr * Math.sign(r[n].p.x || (sd === 'l' ? 1 : -1)))).multiply(r[n].q); b[n].quaternion.copy(r[n].l).multiply(loc); }
-  const hdA = ((A.hd || 0) + ((Bp.hd ?? A.hd ?? 0) - (A.hd || 0)) * t) * Math.PI / 180;
+  const hdA = lin('hd');
   if (hdA) { const loc = r.neck_01.q.clone().invert().multiply(new Qn().setFromAxisAngle(X, hdA)).multiply(r.neck_01.q); b.neck_01.quaternion.copy(r.neck_01.l).multiply(loc); }
   // Physio-Bewegungen: Kopf seitlich neigen (hs) / drehen (hr), Oberkörper gegen das Becken drehen (rt) – Grad
-  const iv = (k) => ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180, hsA = iv('hs'), hrA = iv('hr'), rtA = clampRom('ws', 'rot', 'rot', iv('rt') / DEG) * DEG, arA = iv('ar');
+  const iv = (k) => ((A[k] || 0) + ((Bp[k] ?? A[k] ?? 0) - (A[k] || 0)) * t) * Math.PI / 180, hsA = lin('hs'), hrA = lin('hr'), rtA = clampRom('ws', 'rot', 'rot', lin('rt') / DEG) * DEG, arA = iv('ar');
   // Handgelenk beugen (wf) / seitlich kippen (wd) – folgt auch den Zwischenhaltungen k (Handgelenke kreisen)
-  const kv = (k) => { const seq = [A, ...(m.k || []), Bp]; let last = A[k] || 0; const v = seq.map((p) => (last = p[k] ?? last)); const x = Math.min(0.9999, Math.max(0, t)) * (v.length - 1), i = Math.floor(x); return (v[i] + (v[i + 1] - v[i]) * (x - i)) * DEG; };
   // Baukasten 3D (optional je Haltung, Grad): sb = zur Seite neigen, wr = Handgelenk beugen, pr = Hand drehen, fr = Fuß drehen
   const sbA = clampRom('ws', 'seit', 'seit', kv('sb') / DEG) * DEG, wrA = clampRom('hand', 'flex', 'ext', kv('wr') / DEG) * DEG, prA = clampRom('ellbogen', 'sup', 'pro', kv('pr') / DEG) * DEG, frA = clampRom('huefte', 'aussen', 'innen', kv('fr') / DEG) * DEG;
   if (sbA) { for (const n of ['spine_01', 'spine_02', 'spine_03']) { const loc = r[n].q.clone().invert().multiply(new Qn().setFromAxisAngle(Z, sbA / 3 * fz)).multiply(r[n].q); b[n].quaternion.multiply(loc); } pel.updateMatrixWorld(true); }
@@ -368,8 +373,8 @@ function buildProps(m) {
     if (p[0] === 'band') for (const k of ['', '2']) { const o = cyl(0.008, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h['hand' + k], h['foot' + k])); }
     if (p[0] === 'cable') { const o = cyl(0.006, 1, COL.dark, 'y'), hb = cyl(0.014, 0.5, COL.steel); g.add(o, hb); const fx = new V3(0, y(p[2]), z(p[1])); dyn.push((h) => { const c = h.hand.clone().add(h.hand2).multiplyScalar(0.5); c.addScaledVector(h.fore, 0.08); hb.position.copy(c); hb.scale.x = Math.max(0.3, Math.abs(h.hand.x - h.hand2.x) / 0.5 + 0.3); between(o, c, fx); }); }
     if (p[0] === 'bb') { const o = new THREE.Group(), bar = cyl(0.014, 2.0, COL.steel); o.add(bar); for (const s of [-1, 1]) for (const [i, rr] of [[0, 0.21], [1, 0.21]]) { const pl = cyl(p[1] === 'k' ? 0.09 : rr, 0.035, i ? COL.dark : COL.hot); pl.position.x = s * (0.78 + i * 0.045); o.add(pl); } g.add(o); dyn.push((h) => { o.position.copy(h.hand).add(h.hand2).multiplyScalar(0.5).addScaledVector(h.fore.clone().add(h.fore2).normalize(), 0.085); }); }
-    if (p[0] === 'db') for (const k of p[2] === 1 ? [''] : ['', '2']) { const o = new THREE.Group(), ax = p[1] === 'z' ? 'z' : 'x'; o.add(cyl(0.013, 0.2, COL.steel, ax)); for (const s of [-1, 1]) { const w = cyl(0.05, 0.06, COL.hot, ax); w.position[ax] = s * 0.1; o.add(w); } g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.085)); }
-    if (p[0] === 'kb') for (const k of p[1] === 2 ? ['', '2'] : ['']) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), mat(COL.hot)); o.castShadow = true; g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.19)); }
+    if (p[0] === 'db') for (const k of p[2] === 1 ? [''] : ['', '2']) { const o = new THREE.Group(); o.userData.thr = 1; const ax = p[1] === 'z' ? 'z' : 'x'; o.add(cyl(0.013, 0.2, COL.steel, ax)); for (const s of [-1, 1]) { const w = cyl(0.05, 0.06, COL.hot, ax); w.position[ax] = s * 0.1; o.add(w); } g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.085)); }
+    if (p[0] === 'kb') for (const k of p[1] === 2 ? ['', '2'] : ['']) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), mat(COL.hot)); o.userData.thr = 1; o.castShadow = true; g.add(o); dyn.push((h) => o.position.copy(h['hand' + k]).addScaledVector(h['fore' + k], 0.19)); }
     if (p[0] === 'ring') for (const k of ['', '2']) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 10, 28), mat(COL.wood)), st = cyl(0.006, 1, COL.dark, 'y'); o.rotation.y = Math.PI / 2; g.add(o, st); dyn.push((h) => { const c = h['hand' + k].clone().addScaledVector(h['fore' + k], 0.07); o.position.copy(c).add(new V3(0, 0.1, 0)); between(st, o.position.clone().add(new V3(0, 0.1, 0)), new V3(c.x, 3, c.z)); }); }
     if (p[0] === 'wheel') { const o = cyl(0.09, 0.05, COL.hot), ax = cyl(0.012, 0.5, COL.steel); const w = new THREE.Group(); w.add(o, ax); g.add(w); dyn.push((h) => { w.position.copy(h.hand).add(h.hand2).multiplyScalar(0.5); w.position.y = 0.09; w.position.z += 0.02 * B.fz; }); }
     // Miniband um beide Knöchel; Band von der Hand zu einem festen Punkt (Tür/Sprossenwand): ['bandx', x, y, seitlich in m] – 5. Wert 'f' = am Boden befestigt (flacher Anker statt Pfosten)
@@ -377,7 +382,7 @@ function buildProps(m) {
     if (p[0] === 'bandv') { const fx = new V3(0, y(p[2]), z(p[1])), hk = cyl(0.03, 0.2, COL.dark, 'x'), post = cyl(0.025, fx.y + 0.15, COL.dark, 'y'); hk.position.copy(fx); post.position.set(0, (fx.y + 0.15) / 2, fx.z + 0.03 * B.fz); g.add(hk, post); for (const k of ['', '2']) { const o = cyl(0.008, 1, COL.hot, 'y'); g.add(o); dyn.push((h) => between(o, h['hand' + k].clone().addScaledVector(h['fore' + k], 0.07), fx)); } }
     // Gymnastikball zwischen Hand und Wand: ['ball', Radius in m] – liegt waagerecht vor der Hand
     // Ball: in den Händen (Standard), unter Po/Rücken (p[2] = 'hip') oder unter den Füßen ('feet')
-    if (p[0] === 'ball') { const o = new THREE.Mesh(new THREE.SphereGeometry(p[1], 28, 18), mat(COL.hot)); o.castShadow = true; g.add(o);
+    if (p[0] === 'ball') { const o = new THREE.Mesh(new THREE.SphereGeometry(p[1], 28, 18), mat(COL.hot)); o.userData.thr = !p[2]; o.castShadow = true; g.add(o);
       dyn.push(p[2] === 'hip' ? () => { B.bones.pelvis.getWorldPosition(o.position); o.position.y = Math.max(p[1], o.position.y - p[1] - 0.09); o.position.x = 0; }
         : p[2] === 'feet' ? (h) => { o.position.copy(h.foot).add(h.foot2).multiplyScalar(0.5); o.position.y = Math.max(p[1], o.position.y - p[1] - 0.06); o.position.x = 0; }
           : p[2] === 'floor' ? (h) => { o.position.copy(h.hand); o.position.y = p[1]; } // liegt am Boden, die Hand ruht obenauf
@@ -386,6 +391,10 @@ function buildProps(m) {
     if (p[0] === 'bandx') { const o = cyl(0.008, 1, COL.hot, 'y'), post = cyl(0.025, 2.1, COL.dark, 'y'), fx = new V3(Math.sign(B.rest['upperarm_' + B.near].p.x) * p[3], y(p[2]), z(p[1])); post.position.set(fx.x, 1.05, fx.z); if (p[4] === 'f') { post.scale.set(2.4, 0.03, 2.4); post.position.y = 0.03; } g.add(o, post); dyn.push((h) => between(o, h.hand.clone().addScaledVector(h.fore, 0.07), fx)); }
     if (p[0] === 'rope') { const o = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.007, 6, 40, Math.PI * 1.55), mat(COL.hot)); o.rotation.y = Math.PI / 2; g.add(o); dyn.push((h, t) => { o.position.set(0, h.hand.y, h.hand.z); o.rotation.set(0, Math.PI / 2, 0); o.rotateZ(t * Math.PI * 2 + 0.7); }); }
   }
+  // Werfen (m.art 'wurf'): im Flugabschnitt (t > 1) verlässt das Gerät die Hand und fliegt auf einer Wurfparabel in Richtung der Handbewegung
+  if (m.art === 'wurf') { const T = g.children.filter((o) => o.userData.thr), A = m.a, Bp = { ...A, ...m.b }, dv = new V3(0, -((Bp.ha || A.ha)[1] - A.ha[1]), ((Bp.ha || A.ha)[0] - A.ha[0]) * B.fz);
+    if (dv.length() < 1) dv.set(0, 0.5, B.fz); dv.normalize(); dv.y = Math.max(dv.y, 0.3); dv.normalize();
+    dyn.push((h, t) => { if (!(t > 1)) return; const tau = (t - 1) * 0.75; for (const o of T) { o.position.addScaledVector(dv, 5 * tau); o.position.y = Math.max(0.09, o.position.y - 4.905 * tau * tau); } }); }
   return { g, dyn };
 }
 
@@ -396,7 +405,7 @@ function setMove(m) {
   const M = meta(m); B.floor.visible = B.disc.visible = M.floor; curl(M.grip ? 0.95 : 0.42);
   if (!m._fit) {
     const bb = new THREE.Box3(), v = new V3();
-    for (const t of keyTimes(m)) { const h = pose(m, t); m._p.dyn.forEach((f) => f(h, t)); for (const n of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'pelvis', 'lowerarm_l', 'calf_l', 'calf_r']) bb.expandByPoint(B.bones[n].getWorldPosition(v)); const hd = B.bones.Head.getWorldPosition(v).clone(), up = new V3(0, 0.2, 0).applyQuaternion(B.bones.Head.getWorldQuaternion(new Qn())); bb.expandByPoint(hd.add(up)); }
+    for (const t of [...keyTimes(m), ...(m.art === 'sprung' ? [1.5] : [])]) { const h = pose(m, t); m._p.dyn.forEach((f) => f(h, t)); for (const n of ['Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'pelvis', 'lowerarm_l', 'calf_l', 'calf_r']) bb.expandByPoint(B.bones[n].getWorldPosition(v)); const hd = B.bones.Head.getWorldPosition(v).clone(), up = new V3(0, 0.2, 0).applyQuaternion(B.bones.Head.getWorldQuaternion(new Qn())); bb.expandByPoint(hd.add(up)); }
     m._p.g.children.forEach((o) => { if (!o.geometry || (o.geometry.type !== 'PlaneGeometry' && !(o.geometry.parameters && o.geometry.parameters.height > 2))) bb.expandByPoint(o.position); });
     if (M.floor) bb.min.y = Math.min(bb.min.y, 0);
     bb.min.x = Math.min(bb.min.x, -0.35); bb.max.x = Math.max(bb.max.x, 0.35);
@@ -427,8 +436,11 @@ function dress(m, rest, fem, fat, plain, bare) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * vHot * 0.16;');
   };
 }
+/** Vorübergehende Einfärbung für eine Übung (Baukasten: Muskel-Aktivierung der gewählten Haltung). Verfällt nach 4 s von selbst. */
+let HEAT = null;
+export function setHeat(id, map) { HEAT = map && id ? { id, map, t: performance.now() } : null; }
 function paint(e) {
-  const mp = e.map, ms = mp ? null : musclesOf(e), key = mp ? JSON.stringify(mp) : ms.p.join() + '|' + ms.s.join();
+  const mp = e.map || (HEAT && HEAT.id === e.id && performance.now() - HEAT.t < 4000 ? HEAT.map : null), ms = mp ? null : musclesOf(e), key = mp ? JSON.stringify(mp) : ms.p.join() + '|' + ms.s.join();
   if (B.hot === key) return; B.hot = key;
   const rl = (l, w) => l.flatMap((k) => (HOT[k] || []).map(([re, side, near]) => [re, side, near || 0, w]));
   const rules = mp ? Object.entries(mp).flatMap(([g, w]) => rl(HOT[g] ? [g] : Object.keys(MUSF).filter((k) => MUSF[k][1] === g), w * 0.9)) : [...rl(ms.p, 0.9), ...rl(ms.s, 0.4)];
@@ -496,7 +508,8 @@ function paintAll(ts) {
       if (cv.width !== w) { cv.width = w; cv.height = H; }
       const m = moveOf(e), pt = pace ? pace(e, m) : null; breath = ds.still || ds.t != null ? 0 : Math.sin(ts / 1000 * 1.9); shoot(e, ds.still ? 0.5 : ds.t != null ? +ds.t : pt != null ? pt : phase(m, ts / 1000), w, H, az + (+ds.turn || 0), +ds.zoom || 1);
       // data-pick: Lage der Gelenke im Bild merken (0…1), damit der Baukasten erkennt, welches Körperteil angetippt wurde
-      if (ds.pick != null) { const v = new V3(); cv._pts = { near: B.near, p: Object.fromEntries(PICK.map((n) => { B.bones[n].getWorldPosition(v).project(B.cam); return [n, [(v.x + 1) / 2, (1 - v.y) / 2]]; })) }; }
+      if (ds.pick != null) { const v = new V3(), M = new THREE.Matrix4().multiplyMatrices(B.cam.projectionMatrix, B.cam.matrixWorldInverse), U = B.U, fz = B.fz;
+        cv._pts = { near: B.near, proj: (q, h, l) => { v.set(q, h, (l - 50 * U) * fz).applyMatrix4(M); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, p: Object.fromEntries(PICK.map((n) => { B.bones[n].getWorldPosition(v).project(B.cam); return [n, [(v.x + 1) / 2, (1 - v.y) / 2]]; })) }; }
       if (blit(cv, w, H)) done(cv);
     } catch (err) { warnOnce(err); }
   }
@@ -536,7 +549,7 @@ async function revive() {
   if (reviving || !B) return; reviving = true;
   try { await setLook(JSON.parse(B.key), true); } catch (e) { failed = true; console.warn('3D-Figur nicht verfügbar:', e.message); } finally { reviving = false; }
 }
-function done(cv) { if (!cv.classList.contains('ok')) { cv.classList.add('ok'); const s = cv.parentNode.querySelector('svg'); if (s) s.remove(); } }
+function done(cv) { if (!cv.classList.contains('ok')) { cv.classList.add('ok'); const s = cv.parentNode.querySelector('svg:not(.ed3ov)'); if (s) s.remove(); } }
 
 /** Startet die 3D-Figur. finder(id) liefert die Übung, sex 'm' oder 'f'. */
 export function initBody(finder, look) {
@@ -560,7 +573,7 @@ export const setSex = setLook;
 /** Standbild einer Übung neu zeichnen lassen (nach dem Bearbeiten ihrer Animation). */
 export function forget(id) { cache.delete(id); cache.delete(id + '#full'); document.querySelectorAll(`canvas.b3[data-ex="${id}"]:not([data-live])`).forEach((c) => c.classList.remove('ok')); }
 /** Körpermaße der geladenen Figur in Bild-Einheiten (für den Baukasten), sonst null. */
-export function dims() { if (!B) return null; const u = B.U; return { U: u, torso: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u, sho: Math.abs(B.rest.upperarm_l.p.x), hip: Math.abs(B.rest.thigh_l.p.x), foot: B.rest.foot_l.p.y / u }; }
+export function dims() { if (!B) return null; const u = B.U; return { U: u, torso: B.len.torso / u, a1: B.len.a1 / u, a2: B.len.a2 / u, l1: B.len.l1 / u, l2: B.len.l2 / u, sho: Math.abs(B.rest.upperarm_l.p.x), hip: Math.abs(B.rest.thigh_l.p.x), foot: B.rest.foot_l.p.y / u, tws: B.fz * Math.sign(B.rest['upperarm_' + B.near].p.x) || 1 }; }
 /** Haltung einer Bibliotheks-Bewegung so, wie die 3D-Figur sie zeigt (2D, echte Maße) – Vorlage für den Baukasten. */
 export function realPose(m, t) { if (!B) return null; const { P, J, M } = rebuild(m, t); return { P, J, M }; }
 /** fn(e, m) → Bewegungsstand 0…1 oder null (dann läuft die normale Schleife) – für das Tempo im Training. */

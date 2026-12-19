@@ -520,7 +520,17 @@ export function keyTimes(m) {
   if (!m.k || !m.k.length) return [0, 0.5, 1]; const n = m.k.length + 1, kd = m.kd && m.kd.length === n ? m.kd : Array(n).fill(1), tot = kd.reduce((x, y) => x + y, 0);
   let c = 0; return [0, ...kd.slice(0, -1).map((d) => (c += d) / tot), 1];
 }
+/** Bewegungsarten mit eigener Bahn (m.art, v2.32): 'sprung' (m.fly = Sprunghöhe in Bild-Einheiten), 'schwung' (Pendel), 'wurf' (Gerät verlässt die Hand),
+ *  'hang' (hängt am Griff), 'lauf' (Schritte im Kreis). Eine Phase über 1 heißt: Endhaltung b plus Sonderabschnitt (Flug) mit Anteil s = t − 1. */
+export const GRAV = 9.81;
+/** Flugzeit eines Sprungs mit der Höhe h (m): hoch und wieder herunter, T = 2·√(2h/g). */
+export const flyTime = (h) => 2 * Math.sqrt(2 * Math.max(0.02, h) / GRAV);
+/** Schwingungsdauer eines Pendels der Länge l (m): T = 2π·√(l/g). */
+export const swingTime = (l) => 2 * Math.PI * Math.sqrt(Math.max(0.2, l) / GRAV);
+const UNIT = 0.0244; // m je Bild-Einheit (Mann, wie DEFD im Baukasten)
+function shiftUp(J, dy) { const mv = (p) => p && [p[0], p[1] - dy, ...p.slice(2)]; for (const k of ['h', 's', 'head']) J[k] = mv(J[k]); for (const k of ['arm', 'arm2', 'leg', 'leg2']) J[k] = J[k].map(mv); for (const g of ['raw', 'hint']) for (const k in J[g]) J[g][k] = mv(J[g][k]); return J; }
 export function joints(m, t) {
+  if (t > 1) { const s = Math.min(1, t - 1), J = joints(m, 1); return m.art === 'sprung' ? shiftUp(J, (m.fly || 10) * 4 * s * (1 - s)) : J; }
   let a = m.a, b = { ...a, ...m.b };
   if (m.k) { const seq = [m.a, ...m.k.map((p) => ({ ...m.a, ...p })), b], x = keyPos(m, t), i = Math.floor(x); a = seq[i]; b = { ...a, ...seq[i + 1] }; t = x - i; if (!m.loop) t += (t * t * (3 - 2 * t) - t) * 0.4; }
   const g = (k, k0) => mix(a[k] || a[k0], b[k] || b[k0] || a[k] || a[k0], t);
@@ -571,6 +581,10 @@ const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 export const lowers = (m) => { const b = { ...m.a, ...m.b }; let d = b.s[1] - m.a.s[1]; if (Math.abs(d) < 2 && b.ha && m.a.ha) d = b.ha[1] - m.a.ha[1]; return d >= 0; };
 export function phase(m, time) {
   const d = m.dur || (m.hold ? 3 : 2.4), x = (time / d) % 1;
+  if (m.art === 'sprung') { // Abdruck (beschleunigt) → Flug (Wurfparabel, Dauer aus der Höhe) → Landen und zurück in die Hocke
+    const T = flyTime((m.fly || 10) * UNIT), tot = T + 0.95, u = ((time / tot) % 1) * tot; if (u < 0.35) return (u / 0.35) ** 2; if (u < 0.35 + T) return 1 + Math.max(1e-4, (u - 0.35) / T); return (1 - (u - 0.35 - T) / 0.6) ** 2 * (u - 0.35 - T < 0.6 ? 1 : 0); }
+  if (m.art === 'schwung') return (1 - Math.cos(x * Math.PI * 2)) / 2; // Pendel: an den Umkehrpunkten am langsamsten, unten am schnellsten
+  if (m.art === 'wurf') return x < 0.22 ? (x / 0.22) ** 2 : x < 0.62 ? 1 + Math.max(1e-4, (x - 0.22) / 0.4) : x < 0.7 ? 1 : ease(1 - (x - 0.7) / 0.3); // ausholen → loslassen → Flug des Geräts → zurück
   if (m.loop) return x; // Kreis: gleichmäßig von a über alle Zwischenhaltungen zurück nach a, ohne Umkehr
   if (m.lin) return x < 0.5 ? ease(x * 2) : ease(2 - x * 2);
   // stay: in die Endhaltung gehen, dort halten, zurück (Halten im Baukasten)
