@@ -36,7 +36,8 @@ export const volume = (s) => Math.round(s.items.reduce((a, it) => a + (it.t ? 0 
 export function metric(it, e) {
   const n = it.sets.filter((x) => x.done && x.v > 0);
   if (!n.length) return null;
-  if (e ? e.t : it.t) return { v: Math.max(...n.map((x) => x.v)), unit: 's' };
+  // Zählweise der Einheit (seit v2.36 je Übung umstellbar); alte Einträge ohne t: Vorgabe der Übung
+  if (it.t != null ? it.t : e && e.t) return { v: Math.max(...n.map((x) => x.v)), unit: 's' };
   if (n.some((x) => x.w > 0)) return { v: Math.max(...n.map((x) => (x.w || 0) * (1 + x.v / 30))), unit: 'kg' };
   return { v: Math.max(...n.map((x) => x.v)), unit: 'wdh' };
 }
@@ -67,9 +68,9 @@ export function muscles(log, since, by) {
 }
 /** Wochen in Folge mit mindestens einer Einheit (die laufende zählt, wenn schon trainiert). */
 /** Stand einer Herausforderung { k: w|m|k|s|x, a: Beginn, e: Ende, x: Übung } – Einheiten, Minuten, kcal, Sätze oder Wdh/Sekunden einer Übung im Zeitraum. */
-export function chalVal(log, ch) {
+export function chalVal(log, ch, by) {
   const L = log.filter((s) => s.date >= ch.a && s.date < ch.e);
-  if (ch.k === 'x') return Math.round(L.reduce((a, s) => a + s.items.reduce((b, it) => b + (it.ex === ch.x ? it.sets.reduce((c, x) => c + (x.done ? x.v : 0), 0) : 0), 0), 0));
+  if (ch.k === 'x') return Math.round(L.reduce((a, s) => a + s.items.reduce((b, it) => b + (it.ex === ch.x && (!by || !by[ch.x] || it.t == null || !it.t === !by[ch.x].t) ? it.sets.reduce((c, x) => c + (x.done ? x.v : 0), 0) : 0), 0), 0));
   return ch.k === 'w' ? L.length : ch.k === 'm' ? Math.round(L.reduce((a, s) => a + s.dur, 0) / 60) : ch.k === 'k' ? L.reduce((a, s) => a + (s.kcal || 0), 0) : L.reduce((a, s) => a + s.items.reduce((b, it) => b + (it.warm ? 0 : it.sets.filter((x) => x.done).length), 0), 0);
 }
 /** Vergleichs-Karte für Trainingspartner: letzte 4 Wochen + Bestwerte je Übung ({ id: [Wert, Einheit] }). */

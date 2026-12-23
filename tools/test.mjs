@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
 import { GOALS, SKILLS, EQ_SETS, EQ_EXTRA, eqOf, eqLabel, canDo, MUS, MUSF, EQ, generate, musclesOf, overlap, inGroup, defItem, restFor, REST, SKILL_X, loadOf, LOAD } from '../js/plans.js';
 const STUDIO = EQ_SETS.find((s) => s.id === 'studio').eq;
-import { kcal, metric, trend, bmr, tdee } from '../js/stats.js';
+import { kcal, metric, trend, bmr, tdee, chalVal } from '../js/stats.js';
 
 const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 test('Übungsdaten sind vollständig', () => {
@@ -735,4 +735,13 @@ test('Muskelmodell: Aktivierung aus Haltung und Last (js/muskel.js)', async () =
   const tip = MU.vorschlag({ quad: 1, po: 0.5, schienbein: 0.9, bauch: 0.2, waden: 0.05 }); assert.deepEqual(tip.p, ['quad', 'po']); assert.deepEqual(tip.s, ['schienbein', 'bauch']);
   for (const r of [s0.r, s60.r, pl.r, cu.r]) assert.ok(r.rest < 5, 'die Muskeln decken die Momente: Rest ' + r.rest);
   const t0 = performance.now(); for (let i = 0; i < 100; i++) MU.analyse(sq, { kg: 40 }); assert.ok((performance.now() - t0) / 100 < 5, 'unter 5 ms je Haltung (hier am Rechner)');
+});
+
+test('Zählweise je Einheit: Zeit-Übung in Wiederholungen und umgekehrt (v2.36)', () => {
+  const S = [{ v: 12, done: 1 }], hm = 'hampelmann';
+  assert.equal(metric({ ex: hm, t: 0, sets: S }, by[hm]).unit, 'wdh');
+  assert.equal(metric({ ex: hm, t: 1, sets: S }, by[hm]).unit, 's');
+  assert.equal(metric({ ex: hm, sets: S }, by[hm]).unit, 's'); // alte Einträge ohne t
+  const log = [{ date: 5, items: [{ ex: hm, t: 1, sets: [{ v: 30, done: 1 }] }, { ex: hm, t: 0, sets: S }] }], ch = { k: 'x', x: hm, a: 0, e: 10 };
+  assert.equal(chalVal(log, ch, by), 30); // Sekunden und Wiederholungen nicht zusammenzählen
 });

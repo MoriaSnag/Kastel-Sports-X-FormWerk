@@ -796,3 +796,11 @@ span.ed3v { display: flex; align-items: center; justify-content: center; }
 .ed3ml { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--mu); }
 .ed3ml i { display: inline-block; width: 12px; height: 3px; margin-right: 5px; border-radius: 2px; vertical-align: middle; }
 .ed3ml i.m0 { background: var(--ac); } .ed3ml i.m1 { background: var(--ac2); } .ed3ml i.m2 { background: var(--ok); }
+
+/* v2.36 – Takt/Timer je Übung an oder aus, Übung tauschen */
+.gd { margin: 4px 0 12px; }
+.gdr { display: flex; align-items: center; gap: 10px; min-height: 44px; } .gdr > span { flex: none; min-width: 48px; font-size: 14px; font-weight: 700; text-align: left; }
+.gdr .seg { flex: 1; margin: 0; } .gdr select { flex: 1.1; min-width: 0; min-height: 42px; }
+.gd .hint { margin: 6px 0 0; } .gdu { margin: 0 auto; }
+.gdr select { font-size: 14px; padding-left: 10px; padding-right: 6px; }
+.wtit { display: flex; align-items: center; gap: 8px; } .wtit h2 { flex: 1; min-width: 0; margin: 0; } .wtit .ic { flex: none; background: var(--c2); }
